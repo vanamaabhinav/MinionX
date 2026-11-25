@@ -60,15 +60,9 @@ public class MinionVisual {
                 if (skin.getSkullTexture() != null) {
                     skullTexture = skin.getSkullTexture();
                 }
-                if (skin.hasArmorMaterial()) {
-                    armorMat = skin.getArmorMaterial();
-                }
+                armorMat = resolveSkinArmorMaterial(armorMat, skin);
                 if (skin.hasArmorColor()) {
                     armorColor = skin.getArmorColor();
-                    // If skin specifies armor color, ensure armor material is leather so full dyeing set takes effect
-                    if (armorMat == null || !armorMat.name().startsWith("LEATHER_")) {
-                        armorMat = Material.LEATHER_CHESTPLATE;
-                    }
                 }
                 if (skin.hasHandItem()) {
                     handItem = skin.getHandItem();
@@ -113,6 +107,25 @@ public class MinionVisual {
             com.minionx.MinionX.getInstance().getMinionManager().linkEntity(stand.getUniqueId(), minion);
         }
         return stand;
+    }
+
+    /**
+     * Resolves the effective armor material after applying a cosmetic skin override.
+     * Explicit non-leather skin materials (Gold, Iron, Diamond, Netherite, Chainmail)
+     * are preserved even if an armorColor field is present.
+     */
+    public static Material resolveSkinArmorMaterial(Material baseArmorMat, MinionSkin skin) {
+        Material armorMat = baseArmorMat;
+        if (skin != null) {
+            if (skin.hasArmorMaterial()) {
+                armorMat = skin.getArmorMaterial();
+            }
+            if (skin.hasArmorColor() && !skin.hasArmorMaterial()
+                    && (armorMat == null || !armorMat.name().startsWith("LEATHER_"))) {
+                armorMat = Material.LEATHER_CHESTPLATE;
+            }
+        }
+        return armorMat;
     }
 
     /**

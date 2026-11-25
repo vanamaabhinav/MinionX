@@ -984,12 +984,14 @@ public class MinionCreatorListener implements Listener {
         }
 
         if (slot == 49) {
+            Material mat = session.getArmorMaterial();
+            Color colorToSave = (mat == null || mat.name().startsWith("LEATHER_")) ? session.getLeatherColor() : null;
             MinionSkin skin = new MinionSkin(
                     session.getId(),
                     session.getDisplayName(),
                     session.getSkullTexture(),
-                    session.getLeatherColor(),
-                    session.getArmorMaterial(),
+                    colorToSave,
+                    mat,
                     session.getHandItem(),
                     session.getDescription()
             );

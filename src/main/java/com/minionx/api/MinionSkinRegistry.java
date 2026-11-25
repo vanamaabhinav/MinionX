@@ -298,8 +298,11 @@ public class MinionSkinRegistry {
         if (skin.hasArmorMaterial()) {
             config.set(path + ".armor-material", skin.getArmorMaterial().name());
         }
-        if (skin.hasArmorColor()) {
+        boolean isLeather = !skin.hasArmorMaterial() || skin.getArmorMaterial().name().startsWith("LEATHER_");
+        if (isLeather && skin.hasArmorColor()) {
             config.set(path + ".armor-color", ColorUtil.toHexString(skin.getArmorColor()));
+        } else {
+            config.set(path + ".armor-color", null);
         }
         if (skin.hasHandItem() && skin.getHandItem().getType() != Material.AIR) {
             config.set(path + ".hand-item", skin.getHandItem().getType().name());

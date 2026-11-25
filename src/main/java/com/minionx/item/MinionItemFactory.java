@@ -275,7 +275,10 @@ public class MinionItemFactory {
             for (String l : skin.getDescription()) {
                 lore.add(ColorUtil.color(l));
             }
-            if (skin.hasArmorColor()) {
+            boolean isLeather = !skin.hasArmorMaterial() || skin.getArmorMaterial().name().startsWith("LEATHER_");
+            if (skin.hasArmorMaterial() && !isLeather) {
+                lore.add(ColorUtil.color("&7Armor Material: &f" + skin.getArmorMaterial().name()));
+            } else if (skin.hasArmorColor()) {
                 lore.add(ColorUtil.color("&7Armor Color: &f" + ColorUtil.toHexString(skin.getArmorColor())));
             } else if (skin.hasArmorMaterial()) {
                 lore.add(ColorUtil.color("&7Armor Material: &f" + skin.getArmorMaterial().name()));

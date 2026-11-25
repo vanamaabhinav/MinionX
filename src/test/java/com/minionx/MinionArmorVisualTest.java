@@ -1,6 +1,8 @@
 package com.minionx;
 
+import com.minionx.api.MinionSkin;
 import com.minionx.visual.MinionVisual;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,5 +81,28 @@ public class MinionArmorVisualTest {
         assertNull(MinionVisual.getMatchingChestplate(Material.AIR));
         assertNull(MinionVisual.getMatchingLeggings(Material.AIR));
         assertNull(MinionVisual.getMatchingBoots(Material.AIR));
+    }
+
+    @Test
+    @DisplayName("Custom skins with non-leather armor (Gold/Diamond) must not be overwritten to Leather")
+    void testCustomSkinPreservesNonLeatherArmorEvenWithDefaultColor() {
+        MinionSkin goldWithColor = new MinionSkin(
+                "gold_knight", "Gold Knight", null,
+                Color.fromRGB(240, 180, 40), Material.GOLDEN_CHESTPLATE, null, null);
+        assertEquals(Material.GOLDEN_CHESTPLATE,
+                MinionVisual.resolveSkinArmorMaterial(Material.LEATHER_CHESTPLATE, goldWithColor));
+
+        MinionSkin diamondSkin = new MinionSkin(
+                "diamond_guard", "Diamond Guard", null,
+                null, Material.DIAMOND_CHESTPLATE, null, null);
+        assertEquals(Material.DIAMOND_CHESTPLATE,
+                MinionVisual.resolveSkinArmorMaterial(Material.LEATHER_CHESTPLATE, diamondSkin));
+
+        // Color-only skin without explicit armor material still renders with Leather
+        MinionSkin colorOnlySkin = new MinionSkin(
+                "red_dye", "Red Dye", null,
+                Color.RED, null, null, null);
+        assertEquals(Material.LEATHER_CHESTPLATE,
+                MinionVisual.resolveSkinArmorMaterial(Material.IRON_CHESTPLATE, colorOnlySkin));
     }
 }
