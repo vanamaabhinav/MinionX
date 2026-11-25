@@ -52,6 +52,13 @@ settings:
   # Set to 0 to disable offline simulation catchup entirely.
   # Players with permission "minionx.offline.unlimited" or OPs bypass this cap.
   max-offline-hours: 168
+  # Maximum working area expansion radius allowed for minions.
+  # Minions operate on a default base 5x5 working area (radius 2).
+  # Each Minion Expander adds +1 radius (7x7).
+  # Only up to a 9x9 area (radius 4, +2 expansion) is supported and valid.
+  # Expanding beyond 9x9 is restricted to prevent unloaded chunk lag spikes,
+  # cross-claim intrusion, and to preserve vanilla farmland water hydration limits (4 blocks).
+  max-working-radius: 4
   # Visual animations, sounds, and particles
   enable-animations: true
   enable-sounds: true
@@ -337,6 +344,24 @@ gui:
     - "&7Total Harvested: &e%harvested%"
     - "&7Items Stored: &f%stored% &7/ &e%capacity%"
     - "&7Status: %status%"
+
+  # Configurable footer lines appended to upgrades when equipped in the Minion GUI (Slots 37 & 46).
+  # Supported Placeholders: %name%, %id%
+  upgrade-equipped-lore:
+    - "&7"
+    - "&aCurrently Equipped"
+    - "&eClick to retrieve upgrade!"
+
+  # Configurable footer lines appended to automated shipping hoppers when equipped in the Minion GUI (Slot 28).
+  # Supported Placeholders: %name%, %id%, %ratio%, %coins%
+  shipping-equipped-lore:
+    - "&7"
+    - "&7Equipped: &f%name%"
+    - "&7Sell Ratio: &e%ratio%% of NPC sell price"
+    - "&7Stored Coins: &6%coins% coins"
+    - "&7"
+    - "&eClick to collect stored coins!"
+    - "&cShift-Click with empty hand to remove hopper!"
 
   minion-menu:
     slots:

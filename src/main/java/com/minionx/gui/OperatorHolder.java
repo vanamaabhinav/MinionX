@@ -19,6 +19,24 @@ public class OperatorHolder implements InventoryHolder {
         STORAGES_CATALOG
     }
 
+    public static class MinionsCatalogContext {
+        private final String filter;
+        private final int page;
+
+        public MinionsCatalogContext(String filter, int page) {
+            this.filter = filter;
+            this.page = page;
+        }
+
+        public String getFilter() {
+            return filter;
+        }
+
+        public int getPage() {
+            return page;
+        }
+    }
+
     private final ViewType viewType;
     private final Object context;
 

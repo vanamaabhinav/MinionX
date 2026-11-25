@@ -184,6 +184,10 @@ public class MinionCreatorListener implements Listener {
             handleFuelPresetSelectorClick(event, (Player) event.getWhoClicked(), presetHolder.getSession());
             return;
         }
+        if (event.getInventory().getHolder() instanceof UpgradePresetSelectorHolder upgradePresetHolder) {
+            handleUpgradePresetSelectorClick(event, (Player) event.getWhoClicked(), upgradePresetHolder.getSession());
+            return;
+        }
         if (event.getInventory().getHolder() instanceof UpgradeCreatorHolder upgradeHolder) {
             handleUpgradeCreatorClick(event, (Player) event.getWhoClicked(), upgradeHolder.getSession());
             return;
@@ -206,6 +210,9 @@ public class MinionCreatorListener implements Listener {
 
         MinionCreatorSession session = holder.getSession();
         ItemStack cursor = event.getCursor();
+        if (cursor == null || cursor.getType() == Material.AIR) {
+            cursor = resolveCursorOrKeybindItem(event, player);
+        }
 
         // 1. Minion Identity (Name & ID) - Slot 2
         if (slot == 2) {
@@ -852,6 +859,9 @@ public class MinionCreatorListener implements Listener {
         event.setCancelled(true);
         if (slot < 0) return;
         ItemStack cursor = event.getCursor();
+        if (cursor == null || cursor.getType() == Material.AIR) {
+            cursor = resolveCursorOrKeybindItem(event, player);
+        }
 
         if (slot == 2) {
             promptChat(player, () -> MinionSkinCreatorGUI.open(player, session),
@@ -1002,7 +1012,7 @@ public class MinionCreatorListener implements Listener {
         event.setCancelled(true);
         if (slot < 0) return;
 
-        if (slot == 0) {
+        if (slot == 0 || slot == 45) {
             player.closeInventory();
             OperatorGUI.openMain(player);
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
@@ -1068,7 +1078,7 @@ public class MinionCreatorListener implements Listener {
             return;
         }
 
-        if (slot == 8) {
+        if (slot == 8 || slot == 49) {
             CustomMinionStorage storage = new CustomMinionStorage(
                     session.getId(),
                     session.getDisplayName(),
@@ -1091,6 +1101,9 @@ public class MinionCreatorListener implements Listener {
         int slot = event.getRawSlot();
         if (slot < 0) return;
         ItemStack cursor = event.getCursor();
+        if (cursor == null || cursor.getType() == Material.AIR) {
+            cursor = resolveCursorOrKeybindItem(event, player);
+        }
 
         // Allow player clicking items in their own inventory (slots 54-89) to change fuel icon
         if (slot >= 54) {
@@ -1181,7 +1194,7 @@ public class MinionCreatorListener implements Listener {
         }
 
         // Slot 8: Browse and load existing preset fuels
-        if (slot == 8) {
+        if (slot == 8 || slot == 49) {
             FuelPresetSelectorGUI.open(player, session);
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
             return;
@@ -1275,14 +1288,24 @@ public class MinionCreatorListener implements Listener {
     private void handleUpgradeCreatorClick(InventoryClickEvent event, Player player, UpgradeCreatorSession session) {
         int slot = event.getRawSlot();
         if (slot >= 54) {
-            if (event.isShiftClick()) {
-                event.setCancelled(true);
+            ItemStack clicked = event.getCurrentItem();
+            if (clicked != null && clicked.getType() != Material.AIR) {
+                session.applyIconFrom(clicked);
+                String itemName = (clicked.hasItemMeta() && clicked.getItemMeta().hasDisplayName())
+                        ? clicked.getItemMeta().getDisplayName()
+                        : clicked.getType().name();
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet upgrade icon to: &e" + itemName));
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+                UpgradeCreatorGUI.open(player, session);
             }
             return;
         }
         event.setCancelled(true);
         if (slot < 0) return;
         ItemStack cursor = event.getCursor();
+        if (cursor == null || cursor.getType() == Material.AIR) {
+            cursor = resolveCursorOrKeybindItem(event, player);
+        }
 
         // Slot 45 or 48: Cancel & Return
         if (slot == 45 || slot == 48) {
@@ -1326,11 +1349,34 @@ public class MinionCreatorListener implements Listener {
             return;
         }
 
-        // Slot 6: Glow Toggle
+        // Slot 6: Custom Model Data Tuner
         if (slot == 6) {
+            int cmd = session.getCustomModelData();
+            if (event.isShiftClick()) {
+                if (event.isLeftClick()) cmd += 100;
+                else cmd = 0;
+            } else {
+                if (event.isLeftClick()) cmd += 1;
+                else cmd = Math.max(0, cmd - 1);
+            }
+            session.setCustomModelData(cmd);
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+            UpgradeCreatorGUI.open(player, session);
+            return;
+        }
+
+        // Slot 7: Glow Toggle
+        if (slot == 7) {
             session.setGlowing(!session.isGlowing());
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.3f);
             UpgradeCreatorGUI.open(player, session);
+            return;
+        }
+
+        // Slot 8: Preset Upgrade Selector
+        if (slot == 8) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+            UpgradePresetSelectorGUI.open(player, session);
             return;
         }
 
@@ -1387,9 +1433,20 @@ public class MinionCreatorListener implements Listener {
             return;
         }
 
-        // Slots 20-24: Multi-Item Spreading Shelf
+        // Slot 18: Previous Spreading Page
+        if (slot == 18) {
+            if (session.getSpreadingPage() > 0) {
+                session.setSpreadingPage(session.getSpreadingPage() - 1);
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+                UpgradeCreatorGUI.open(player, session);
+            }
+            return;
+        }
+
+        // Slots 20-24: Multi-Item Spreading Shelf (Current Page)
         if (slot >= 20 && slot <= 24) {
-            int idx = slot - 20;
+            int page = session.getSpreadingPage();
+            int idx = page * 5 + (slot - 20);
             var items = session.getSpreadingItems();
             if (idx < items.size()) {
                 if (event.getAction() == org.bukkit.event.inventory.InventoryAction.DROP_ONE_SLOT ||
@@ -1423,15 +1480,29 @@ public class MinionCreatorListener implements Listener {
                 session.setSpreadingItem(idx, updated);
                 UpgradeCreatorGUI.open(player, session);
                 return;
-            } else if (idx == items.size()) {
-                BonusDropEntry newEntry = (cursor != null && cursor.getType() != Material.AIR)
-                        ? BonusDropEntry.fromItemStack(cursor, 0.10)
-                        : new BonusDropEntry(UpgradeCreatorGUI.PRESET_SPREADING[0], 1, 0.10);
-                session.addSpreadingItem(newEntry);
-                player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f);
-                UpgradeCreatorGUI.open(player, session);
-                return;
             }
+        }
+
+        // Slot 25: Add Spreading Drop
+        if (slot == 25) {
+            BonusDropEntry newEntry = (cursor != null && cursor.getType() != Material.AIR)
+                    ? BonusDropEntry.fromItemStack(cursor, 0.10)
+                    : new BonusDropEntry(UpgradeCreatorGUI.PRESET_SPREADING[session.getSpreadingItems().size() % UpgradeCreatorGUI.PRESET_SPREADING.length], 1, 0.10);
+            session.addSpreadingItem(newEntry);
+            session.setSpreadingPage(session.getTotalSpreadingPages() - 1);
+            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f);
+            UpgradeCreatorGUI.open(player, session);
+            return;
+        }
+
+        // Slot 26: Next Spreading Page
+        if (slot == 26) {
+            if (session.getSpreadingPage() < session.getTotalSpreadingPages() - 1) {
+                session.setSpreadingPage(session.getSpreadingPage() + 1);
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+                UpgradeCreatorGUI.open(player, session);
+            }
+            return;
         }
 
         // Slot 49: Save & Deploy
@@ -1491,5 +1562,52 @@ public class MinionCreatorListener implements Listener {
                 player.getWorld().dropItemNaturally(player.getLocation(), drop);
             }
         }
+    }
+
+    private void handleUpgradePresetSelectorClick(InventoryClickEvent event, Player player, UpgradeCreatorSession session) {
+        event.setCancelled(true);
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= 54) return;
+
+        if (slot == 49) {
+            UpgradeCreatorGUI.open(player, session);
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
+            return;
+        }
+
+        ItemStack clicked = event.getCurrentItem();
+        if (clicked == null || clicked.getType() == Material.AIR) return;
+
+        CustomUpgrade upgrade = UpgradeRegistry.fromItemStack(clicked);
+        if (upgrade == null && clicked.hasItemMeta() && clicked.getItemMeta().hasLore()) {
+            for (String l : clicked.getItemMeta().getLore()) {
+                if (l.contains("Identifier: ")) {
+                    String id = org.bukkit.ChatColor.stripColor(l.substring(l.indexOf("Identifier: ") + 12)).trim();
+                    upgrade = UpgradeRegistry.get(id);
+                    break;
+                }
+            }
+        }
+
+        if (upgrade != null) {
+            session.loadFromUpgrade(upgrade);
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aLoaded preset upgrade &e" + upgrade.getDisplayName() + " &ainto Upgrade Studio!"));
+            player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.4f);
+            UpgradeCreatorGUI.open(player, session);
+        }
+    }
+
+    private static ItemStack resolveCursorOrKeybindItem(InventoryClickEvent event, Player player) {
+        if (event.getClick() == org.bukkit.event.inventory.ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
+            return player.getInventory().getItem(event.getHotbarButton());
+        }
+        if (event.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND) {
+            return player.getInventory().getItemInOffHand();
+        }
+        ItemStack cursor = event.getCursor();
+        if (cursor != null && cursor.getType() != Material.AIR) {
+            return cursor;
+        }
+        return null;
     }
 }

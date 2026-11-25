@@ -137,15 +137,39 @@ public class OperatorGUI {
          * Opens the Minions Catalog category.
          */
         public static void openMinionsCatalog(Player player) {
-                openMinionsCatalog(player, null);
+                openMinionsCatalog(player, null, 0);
         }
 
         /**
          * Opens the Minions Catalog with an optional category filter.
          */
         public static void openMinionsCatalog(Player player, String categoryFilter) {
-                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.MINIONS_CATALOG, categoryFilter);
-                Inventory inv = Bukkit.createInventory(holder, 54, MINIONS_TITLE);
+                openMinionsCatalog(player, categoryFilter, 0);
+        }
+
+        /**
+         * Opens the Minions Catalog with category filter and pagination.
+         */
+        public static void openMinionsCatalog(Player player, String categoryFilter, int page) {
+                List<MinionDefinition> defs = new ArrayList<>(MinionRegistry.getAll());
+                if (categoryFilter != null) {
+                        if ("CUSTOM".equalsIgnoreCase(categoryFilter)) {
+                                defs.removeIf(d -> !MinionRegistry.isCustom(d.getId()));
+                        } else {
+                                defs.removeIf(d -> !d.getArchetype().name().equalsIgnoreCase(categoryFilter));
+                        }
+                }
+
+                int pageSize = 28;
+                int totalPages = Math.max(1, (int) Math.ceil((double) defs.size() / pageSize));
+                int currentPage = Math.max(0, Math.min(totalPages - 1, page));
+
+                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.MINIONS_CATALOG,
+                                new OperatorHolder.MinionsCatalogContext(categoryFilter, currentPage));
+                Inventory inv = Bukkit.createInventory(holder, 54,
+                                MINIONS_TITLE + (totalPages > 1
+                                                ? ColorUtil.color(" &8(" + (currentPage + 1) + "/" + totalPages + ")")
+                                                : ""));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)
@@ -174,16 +198,6 @@ public class OperatorGUI {
                                                 + "Custom Minions"),
                                 List.of(ColorUtil.color("&7Minions created via Creator Studio."))));
 
-                // Center Catalog
-                List<MinionDefinition> defs = new ArrayList<>(MinionRegistry.getAll());
-                if (categoryFilter != null) {
-                        if ("CUSTOM".equalsIgnoreCase(categoryFilter)) {
-                                defs.removeIf(d -> !MinionRegistry.isCustom(d.getId()));
-                        } else {
-                                defs.removeIf(d -> !d.getArchetype().name().equalsIgnoreCase(categoryFilter));
-                        }
-                }
-
                 int[] slots = {
                                 10, 11, 12, 13, 14, 15, 16,
                                 19, 20, 21, 22, 23, 24, 25,
@@ -191,7 +205,10 @@ public class OperatorGUI {
                                 37, 38, 39, 40, 41, 42, 43
                 };
 
-                for (int i = 0; i < defs.size() && i < slots.length; i++) {
+                int startIndex = currentPage * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, defs.size());
+
+                for (int i = startIndex; i < endIndex; i++) {
                         MinionDefinition def = defs.get(i);
                         int max = def.getMaxTier();
                         ItemStack item = MinionItemFactory.createCustomMinionItem(def, max, 0);
@@ -209,11 +226,21 @@ public class OperatorGUI {
                                 meta.setLore(lore);
                                 item.setItemMeta(meta);
                         }
-                        inv.setItem(slots[i], item);
+                        inv.setItem(slots[i - startIndex], item);
+                }
+
+                if (currentPage > 0) {
+                        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&ePrevious Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + currentPage + "."))));
                 }
 
                 inv.setItem(49, createNamedItem(Material.ARROW, ColorUtil.color("&cBack to Main Menu"),
                                 List.of(ColorUtil.color("&7Return to the main operator interface."))));
+
+                if (currentPage < totalPages - 1) {
+                        inv.setItem(53, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + (currentPage + 2) + "."))));
+                }
 
                 player.openInventory(inv);
         }
@@ -298,8 +325,23 @@ public class OperatorGUI {
          * Opens the Fuel Supplies category.
          */
         public static void openFuelsCatalog(Player player) {
-                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.FUELS_CATALOG);
-                Inventory inv = Bukkit.createInventory(holder, 54, FUELS_TITLE);
+                openFuelsCatalog(player, 0);
+        }
+
+        /**
+         * Opens the Fuel Supplies category at a specific page.
+         */
+        public static void openFuelsCatalog(Player player, int page) {
+                List<CustomFuel> allFuels = new ArrayList<>(FuelRegistry.getAll());
+                int pageSize = 21;
+                int totalPages = Math.max(1, (int) Math.ceil((double) allFuels.size() / pageSize));
+                int currentPage = Math.max(0, Math.min(totalPages - 1, page));
+
+                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.FUELS_CATALOG, currentPage);
+                Inventory inv = Bukkit.createInventory(holder, 54,
+                                FUELS_TITLE + (totalPages > 1
+                                                ? ColorUtil.color(" &8(" + (currentPage + 1) + "/" + totalPages + ")")
+                                                : ""));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)
@@ -312,11 +354,17 @@ public class OperatorGUI {
                                                 ColorUtil.color("&eLeft-Click: &fGet Fuel"),
                                                 ColorUtil.color("&bRight-Click: &fCustomize in Fuel Studio"))));
 
-                int[] slots = { 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34 };
-                int idx = 0;
-                for (CustomFuel fuel : FuelRegistry.getAll()) {
-                        if (idx >= slots.length)
-                                break;
+                int[] slots = {
+                                10, 11, 12, 13, 14, 15, 16,
+                                19, 20, 21, 22, 23, 24, 25,
+                                28, 29, 30, 31, 32, 33, 34
+                };
+
+                int startIndex = currentPage * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, allFuels.size());
+
+                for (int i = startIndex; i < endIndex; i++) {
+                        CustomFuel fuel = allFuels.get(i);
                         ItemStack fuelItem = MinionItemFactory.createFuelItem(fuel);
                         ItemMeta meta = fuelItem.getItemMeta();
                         if (meta != null) {
@@ -328,7 +376,12 @@ public class OperatorGUI {
                                 meta.setLore(lore);
                                 fuelItem.setItemMeta(meta);
                         }
-                        inv.setItem(slots[idx++], fuelItem);
+                        inv.setItem(slots[i - startIndex], fuelItem);
+                }
+
+                if (currentPage > 0) {
+                        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&ePrevious Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + currentPage + "."))));
                 }
 
                 inv.setItem(49, createNamedItem(Material.ARROW, ColorUtil.color("&cBack to Main Menu"),
@@ -341,6 +394,11 @@ public class OperatorGUI {
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open Fuel Studio"))));
 
+                if (currentPage < totalPages - 1) {
+                        inv.setItem(53, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + (currentPage + 2) + "."))));
+                }
+
                 player.openInventory(inv);
         }
 
@@ -348,8 +406,23 @@ public class OperatorGUI {
          * Opens the Upgrades category.
          */
         public static void openUpgradesCatalog(Player player) {
-                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.UPGRADES_CATALOG);
-                Inventory inv = Bukkit.createInventory(holder, 54, UPGRADES_TITLE);
+                openUpgradesCatalog(player, 0);
+        }
+
+        /**
+         * Opens the Upgrades category at a specific page.
+         */
+        public static void openUpgradesCatalog(Player player, int page) {
+                List<CustomUpgrade> allUpgrades = new ArrayList<>(UpgradeRegistry.getAll());
+                int pageSize = 21;
+                int totalPages = Math.max(1, (int) Math.ceil((double) allUpgrades.size() / pageSize));
+                int currentPage = Math.max(0, Math.min(totalPages - 1, page));
+
+                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.UPGRADES_CATALOG, currentPage);
+                Inventory inv = Bukkit.createInventory(holder, 54,
+                                UPGRADES_TITLE + (totalPages > 1
+                                                ? ColorUtil.color(" &8(" + (currentPage + 1) + "/" + totalPages + ")")
+                                                : ""));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)
@@ -360,12 +433,23 @@ public class OperatorGUI {
                                 List.of(ColorUtil.color("&7Click any upgrade item to receive it directly."),
                                                 ColorUtil.color("&7Shift-Click to receive 64 items."))));
 
-                int[] slots = { 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34 };
-                int idx = 0;
-                for (CustomUpgrade upgrade : UpgradeRegistry.getAll()) {
-                        if (idx >= slots.length)
-                                break;
-                        inv.setItem(slots[idx++], MinionItemFactory.createUpgradeItem(upgrade));
+                int[] slots = {
+                                10, 11, 12, 13, 14, 15, 16,
+                                19, 20, 21, 22, 23, 24, 25,
+                                28, 29, 30, 31, 32, 33, 34
+                };
+
+                int startIndex = currentPage * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, allUpgrades.size());
+
+                for (int i = startIndex; i < endIndex; i++) {
+                        CustomUpgrade upgrade = allUpgrades.get(i);
+                        inv.setItem(slots[i - startIndex], MinionItemFactory.createUpgradeItem(upgrade));
+                }
+
+                if (currentPage > 0) {
+                        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&ePrevious Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + currentPage + "."))));
                 }
 
                 inv.setItem(49, createNamedItem(Material.ARROW, ColorUtil.color("&cBack to Main Menu"),
@@ -376,6 +460,11 @@ public class OperatorGUI {
                                                 ColorUtil.color("&7auto-sellers, smelters, and accessories live!"),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to launch Creator Studio!"))));
+
+                if (currentPage < totalPages - 1) {
+                        inv.setItem(53, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + (currentPage + 2) + "."))));
+                }
 
                 player.openInventory(inv);
         }
@@ -513,20 +602,43 @@ public class OperatorGUI {
         }
 
         public static void openStoragesCatalog(Player player) {
-                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.STORAGES_CATALOG);
-                Inventory inv = Bukkit.createInventory(holder, 54, STORAGES_TITLE);
+                openStoragesCatalog(player, 0);
+        }
+
+        public static void openStoragesCatalog(Player player, int page) {
+                List<CustomMinionStorage> allStorages = new ArrayList<>(MinionStorageRegistry.getAll());
+                int pageSize = 28;
+                int totalPages = Math.max(1, (int) Math.ceil((double) allStorages.size() / pageSize));
+                int currentPage = Math.max(0, Math.min(totalPages - 1, page));
+
+                OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.STORAGES_CATALOG, currentPage);
+                Inventory inv = Bukkit.createInventory(holder, 54,
+                                STORAGES_TITLE + (totalPages > 1
+                                                ? ColorUtil.color(" &8(" + (currentPage + 1) + "/" + totalPages + ")")
+                                                : ""));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)
                         inv.setItem(i, border);
 
-                int slot = 10;
-                for (CustomMinionStorage st : MinionStorageRegistry.getAll()) {
-                        if (slot > 43)
-                                break;
-                        if (slot % 9 == 8)
-                                slot += 2;
+                inv.setItem(4, createNamedItem(Material.BARREL, ColorUtil.color("&6Minion Storages Catalog"),
+                                List.of(ColorUtil.color("&7Browse, test, and obtain all Minion Storages"),
+                                                ColorUtil.color("&7(Small, Medium, Large, Max, Custom 1-27 slots)."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eLeft-click to get 1x &8| &eShift-click to get 64x"))));
 
+                int[] contentSlots = {
+                                10, 11, 12, 13, 14, 15, 16,
+                                19, 20, 21, 22, 23, 24, 25,
+                                28, 29, 30, 31, 32, 33, 34,
+                                37, 38, 39, 40, 41, 42, 43
+                };
+
+                int startIndex = currentPage * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, allStorages.size());
+
+                for (int i = startIndex; i < endIndex; i++) {
+                        CustomMinionStorage st = allStorages.get(i);
                         ItemStack item = MinionItemFactory.createStorageItem(st, 1);
                         ItemMeta meta = item.getItemMeta();
                         if (meta != null) {
@@ -538,20 +650,30 @@ public class OperatorGUI {
                                 meta.setLore(lore);
                                 item.setItemMeta(meta);
                         }
-                        inv.setItem(slot++, item);
+                        inv.setItem(contentSlots[i - startIndex], item);
                 }
 
-                // Slot 45: Back
-                inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&eBack to Hub"),
-                                List.of(ColorUtil.color("&7Return to Main Hub."))));
+                if (currentPage > 0) {
+                        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&ePrevious Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + currentPage + "."))));
+                }
 
-                // Slot 49: Create Custom Storage Studio Button
-                inv.setItem(49, createNamedItem(Material.ANVIL, ColorUtil.color("&a&lCREATE CUSTOM STORAGE"),
+                // Slot 49: Back to Main Hub
+                inv.setItem(49, createNamedItem(Material.ARROW, ColorUtil.color("&cBack to Main Menu"),
+                                List.of(ColorUtil.color("&7Return to the main operator interface."))));
+
+                // Slot 50: Create Custom Storage Studio Button
+                inv.setItem(50, createNamedItem(Material.ANVIL, ColorUtil.color("&a&lCREATE CUSTOM STORAGE"),
                                 List.of(ColorUtil.color("&7Design a brand new minion storage"),
                                                 ColorUtil.color("&7with customizable 1-27 slot capacity,"),
                                                 ColorUtil.color("&7symmetrical GUI layouts, and block types!"),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to launch Storage Creator Studio"))));
+
+                if (currentPage < totalPages - 1) {
+                        inv.setItem(53, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page"),
+                                        List.of(ColorUtil.color("&7Go to page " + (currentPage + 2) + "."))));
+                }
 
                 player.openInventory(inv);
         }

@@ -127,7 +127,8 @@ upgrades:
     lore:
       - "&7Increases production speed by &a+5%&7."
       - "&7Expands working area by &a+1 block&7."
-      - "&7(5x5 -> 7x7 -> 9x9 when stacked!)"
+      - "&7(5x5 -> 7x7 -> 9x9 max when stacked!)"
+      - "&8Notice: Maximum working area supported is 9x9."
 
   flycatcher:
     display-name: "&dFlycatcher"
@@ -147,6 +148,14 @@ upgrades:
     lore:
       - "&7Increases production speed by &a+40%&7."
 
+  # ==============================================================================
+  # AUTOMATED SHIPPING HOPPERS (Equipped strictly in Slot 28)
+  # IMPORTANT: The AUTO_SELLER behavior is strictly standalone. It cannot be
+  # combined with other utility behaviors (such as Compactor, Auto-Smelter,
+  # or Speed Buffs). If declared alongside other behaviors, AUTO_SELLER takes
+  # precedence and all utility behaviors are automatically removed.
+  # Custom hoppers can use custom materials (e.g. GOLD_INGOT) and custom-model-data.
+  # ==============================================================================
   budget_hopper:
     display-name: "&eBudget Hopper"
     material: HOPPER

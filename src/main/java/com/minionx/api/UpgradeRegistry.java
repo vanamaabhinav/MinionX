@@ -94,20 +94,35 @@ public class UpgradeRegistry {
                     }
                 }
 
-                if (!spreadingItems.isEmpty()) {
-                    behaviors.add(CustomUpgrade.UpgradeBehavior.ITEM_SPREADING);
-                }
-                if (speedBuff > 0) {
-                    behaviors.add(CustomUpgrade.UpgradeBehavior.SPEED_BUFF);
-                }
-                if (areaExpansion > 0) {
-                    behaviors.add(CustomUpgrade.UpgradeBehavior.EXPANDER);
-                }
-                if (sellRatio > 0) {
+                boolean isAutoSeller = sellRatio > 0 || behaviors.contains(CustomUpgrade.UpgradeBehavior.AUTO_SELLER);
+                if (isAutoSeller) {
+                    if (behaviors.size() > 1 || !spreadingItems.isEmpty() || speedBuff > 0 || areaExpansion > 0) {
+                        if (org.bukkit.Bukkit.getServer() != null) {
+                            org.bukkit.Bukkit.getLogger().warning("[MinionX] Upgrade '" + key + "' declares AUTO_SELLER alongside utility behaviors. "
+                                    + "Automated shipping hoppers must be standalone; stripping non-selling properties.");
+                        }
+                        behaviors.clear();
+                        spreadingItems.clear();
+                        speedBuff = 0.0;
+                        areaExpansion = 0;
+                    }
                     behaviors.add(CustomUpgrade.UpgradeBehavior.AUTO_SELLER);
-                }
-                if (behaviors.isEmpty()) {
-                    behaviors.add(CustomUpgrade.UpgradeBehavior.SPEED_BUFF);
+                    if (sellRatio <= 0.0) {
+                        sellRatio = key.contains("enchanted") ? 0.90 : 0.50;
+                    }
+                } else {
+                    if (!spreadingItems.isEmpty()) {
+                        behaviors.add(CustomUpgrade.UpgradeBehavior.ITEM_SPREADING);
+                    }
+                    if (speedBuff > 0) {
+                        behaviors.add(CustomUpgrade.UpgradeBehavior.SPEED_BUFF);
+                    }
+                    if (areaExpansion > 0) {
+                        behaviors.add(CustomUpgrade.UpgradeBehavior.EXPANDER);
+                    }
+                    if (behaviors.isEmpty()) {
+                        behaviors.add(CustomUpgrade.UpgradeBehavior.SPEED_BUFF);
+                    }
                 }
 
                 CustomUpgrade upgrade = new CustomUpgrade(key, displayName, mat, behaviors, speedBuff, chance, sellRatio, areaExpansion, spreadingItems, lore, glow, customModelData);

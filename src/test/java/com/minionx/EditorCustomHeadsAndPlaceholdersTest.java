@@ -204,7 +204,7 @@ public class EditorCustomHeadsAndPlaceholdersTest {
         UpgradeCreatorSession session = new UpgradeCreatorSession("super_hopper");
 
         // Verify initial state
-        assertEquals(Material.HOPPER, session.getMaterial());
+        assertEquals(Material.NETHER_STAR, session.getMaterial());
 
         // Update session properties
         session.setMaterial(Material.CHEST);

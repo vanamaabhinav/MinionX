@@ -122,11 +122,33 @@ public class OfflineCalculator {
                 ? MinionRegistry.get(minion.getCustomDefinitionId())
                 : (minion.getType() != null ? MinionRegistry.get(minion.getType().name().toLowerCase()) : null);
 
+        boolean hasSmelter = minion.hasUpgrade(MinionUpgradeType.AUTO_SMELTER)
+                || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
+
         ItemStack baseDrop = determineDropItem(minion, def);
         int xpPerHarvest = def != null && def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1;
 
-        boolean hasSecondary = def != null && def.hasSecondaryDrop() && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
-        long secChanceMicros = (def != null && hasSecondary) ? (long) (def.getSecondaryDropChance() * 1_000_000.0) : 0L;
+        // Multi-drop definitions handling
+        List<MinionDefinition.DropEntry> extraDrops = new ArrayList<>();
+        if (def != null && def.getDrops() != null && def.getDrops().size() > 1) {
+            for (int i = 1; i < def.getDrops().size(); i++) {
+                extraDrops.add(def.getDrops().get(i));
+            }
+        }
+
+        Map<MinionDefinition.DropEntry, String> dropChannelKeys = new LinkedHashMap<>();
+        Map<MinionDefinition.DropEntry, Long> dropRemainders = new LinkedHashMap<>();
+        for (int i = 0; i < extraDrops.size(); i++) {
+            MinionDefinition.DropEntry d = extraDrops.get(i);
+            String chKey = (i == 0 && def.hasSecondaryDrop()) ? "secondary" : ("extra_drop_" + i + "_" + d.getItem().getType().name().toLowerCase());
+            dropChannelKeys.put(d, chKey);
+            dropRemainders.put(d, minion.getChannelRemainder(chKey));
+        }
+
+        // Fallback for legacy definitions without getDrops() but with secondaryDropItem
+        boolean legacySecondary = extraDrops.isEmpty() && def != null && def.hasSecondaryDrop() && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
+        long legacySecChanceMicros = legacySecondary ? (long) (def.getSecondaryDropChance() * 1_000_000.0) : 0L;
+        long curSecRem = legacySecondary ? minion.getChannelRemainder("secondary") : 0L;
 
         List<BonusDropEntry> activeBonusDrops = new ArrayList<>();
         if (com.minionx.util.FeatureToggle.isUpgradesEnabled()) {
@@ -140,7 +162,6 @@ public class OfflineCalculator {
             }
         }
 
-        long curSecRem = minion.getChannelRemainder("secondary");
         Map<BonusDropEntry, Long> bonusRemainders = new LinkedHashMap<>();
         for (BonusDropEntry b : activeBonusDrops) {
             String chKey = getBonusChannelKey(b);
@@ -160,13 +181,35 @@ public class OfflineCalculator {
             ItemStack baseStack = baseDrop.clone();
             cycleDrops.add(baseStack);
 
-            long nextSecRem = curSecRem + secChanceMicros;
-            long secDropCount = nextSecRem / 1_000_000L;
-            nextSecRem = nextSecRem % 1_000_000L;
-            if (secDropCount > 0 && def != null && def.getSecondaryDropItem() != null) {
-                ItemStack secStack = def.getSecondaryDropItem().clone();
-                secStack.setAmount((int) secDropCount);
-                cycleDrops.add(secStack);
+            Map<MinionDefinition.DropEntry, Long> nextDropRemainders = new LinkedHashMap<>();
+            for (MinionDefinition.DropEntry d : extraDrops) {
+                long curRem = dropRemainders.getOrDefault(d, 0L);
+                long nextRem = curRem + (long) (d.getChance() * 1_000_000.0);
+                long dropCount = nextRem / 1_000_000L;
+                nextRem = nextRem % 1_000_000L;
+                if (dropCount > 0) {
+                    ItemStack dropStack = d.createDrop((int) Math.min(64, dropCount));
+                    if (hasSmelter) {
+                        dropStack = CompressionManager.applyAutoSmelt(dropStack);
+                    }
+                    cycleDrops.add(dropStack);
+                }
+                nextDropRemainders.put(d, nextRem);
+            }
+
+            long nextLegacySecRem = curSecRem;
+            if (legacySecondary) {
+                nextLegacySecRem = curSecRem + legacySecChanceMicros;
+                long secDropCount = nextLegacySecRem / 1_000_000L;
+                nextLegacySecRem = nextLegacySecRem % 1_000_000L;
+                if (secDropCount > 0 && def.getSecondaryDropItem() != null) {
+                    ItemStack secStack = def.getSecondaryDropItem().clone();
+                    secStack.setAmount((int) secDropCount);
+                    if (hasSmelter) {
+                        secStack = CompressionManager.applyAutoSmelt(secStack);
+                    }
+                    cycleDrops.add(secStack);
+                }
             }
 
             Map<BonusDropEntry, Long> nextBonusRemainders = new LinkedHashMap<>();
@@ -205,7 +248,8 @@ public class OfflineCalculator {
             }
 
             // Cycle succeeded! Commit working remainders
-            curSecRem = nextSecRem;
+            dropRemainders.putAll(nextDropRemainders);
+            curSecRem = nextLegacySecRem;
             bonusRemainders.putAll(nextBonusRemainders);
             successfulHarvests++;
             actualAdded += baseStack.getAmount();
@@ -215,7 +259,13 @@ public class OfflineCalculator {
             }
         }
 
-        if (hasSecondary) minion.setChannelRemainder("secondary", curSecRem);
+        for (Map.Entry<MinionDefinition.DropEntry, Long> entry : dropRemainders.entrySet()) {
+            String chKey = dropChannelKeys.get(entry.getKey());
+            if (chKey != null) {
+                minion.setChannelRemainder(chKey, entry.getValue());
+            }
+        }
+        if (legacySecondary) minion.setChannelRemainder("secondary", curSecRem);
         for (Map.Entry<BonusDropEntry, Long> entry : bonusRemainders.entrySet()) {
             minion.setChannelRemainder(getBonusChannelKey(entry.getKey()), entry.getValue());
         }

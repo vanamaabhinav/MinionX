@@ -149,18 +149,36 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleMinionsCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        String currentFilter = null;
+        int currentPage = 0;
+        if (holder != null && holder.getContext() instanceof OperatorHolder.MinionsCatalogContext ctx) {
+            currentFilter = ctx.getFilter();
+            currentPage = ctx.getPage();
+        }
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openMinionsCatalog(player, currentFilter, currentPage - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
             return;
         }
 
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openMinionsCatalog(player, currentFilter, currentPage + 1);
+            return;
+        }
+
         // Category tabs
-        if (slot == 1) { OperatorGUI.openMinionsCatalog(player, null); return; }
-        if (slot == 2) { OperatorGUI.openMinionsCatalog(player, "MINER"); return; }
-        if (slot == 3) { OperatorGUI.openMinionsCatalog(player, "FORAGING"); return; }
-        if (slot == 4) { OperatorGUI.openMinionsCatalog(player, "FARMING"); return; }
-        if (slot == 5) { OperatorGUI.openMinionsCatalog(player, "COMBAT"); return; }
-        if (slot == 6) { OperatorGUI.openMinionsCatalog(player, "CUSTOM"); return; }
+        if (slot == 1) { OperatorGUI.openMinionsCatalog(player, null, 0); return; }
+        if (slot == 2) { OperatorGUI.openMinionsCatalog(player, "MINER", 0); return; }
+        if (slot == 3) { OperatorGUI.openMinionsCatalog(player, "FORAGING", 0); return; }
+        if (slot == 4) { OperatorGUI.openMinionsCatalog(player, "FARMING", 0); return; }
+        if (slot == 5) { OperatorGUI.openMinionsCatalog(player, "COMBAT", 0); return; }
+        if (slot == 6) { OperatorGUI.openMinionsCatalog(player, "CUSTOM", 0); return; }
 
         String customId = MinionItemFactory.getCustomMinionId(clicked);
         MinionDefinition def = customId != null ? MinionRegistry.get(customId) : null;
@@ -224,8 +242,21 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleFuelsCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openFuelsCatalog(player, page - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openFuelsCatalog(player, page + 1);
             return;
         }
 
@@ -254,8 +285,21 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleUpgradesCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openUpgradesCatalog(player, page - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openUpgradesCatalog(player, page + 1);
             return;
         }
 
@@ -347,14 +391,35 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleStoragesCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
-        if (slot == 45) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            if (page > 0) {
+                OperatorGUI.openStoragesCatalog(player, page - 1);
+            } else {
+                OperatorGUI.openMain(player);
+            }
+            return;
+        }
+
+        if ((slot == 48 || slot == 49) && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
             return;
         }
 
-        if (slot == 49) {
+        if ((slot == 49 || slot == 50) && clicked.getType() == Material.ANVIL) {
             player.closeInventory();
             MinionStorageCreatorGUI.open(player, null);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openStoragesCatalog(player, page + 1);
+            return;
+        }
+
+        if (clicked.getType() == Material.BARREL && slot == 4) {
             return;
         }
 
