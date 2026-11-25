@@ -608,7 +608,7 @@ public class Minion {
 
         // 4. Check if Automated Shipping hopper is equipped to auto-sell overflow
         if (hasAutoSeller()) {
-            return true;
+            return com.minionx.api.PriceRegistry.getPrice(item) > 0.0;
         }
 
         return false;
@@ -680,8 +680,8 @@ public class Minion {
         if (hasAutoSeller() && toAdd.getAmount() > 0) {
             double unitPrice = com.minionx.api.PriceRegistry.getPrice(toAdd);
             if (unitPrice <= 0.0) {
-                // Items without a configured price in prices.yml cannot be sold or destroyed
-                // for free; overflow handling stops when unpriced items remain.
+                // Items explicitly set to 0.0 or invalid cannot be sold or destroyed for free;
+                // overflow handling halts to protect unpriced items from being voided.
                 return false;
             }
             CustomUpgrade hopper = getShippingUpgrade();

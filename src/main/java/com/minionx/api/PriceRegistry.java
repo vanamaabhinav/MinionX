@@ -95,6 +95,13 @@ public class PriceRegistry {
         if (config == null) return;
 
         defaultPrice = config.getDouble("default-price", 1.0);
+        if (MinionX.getInstance() != null && MinionX.getInstance().getConfig() != null) {
+            if (MinionX.getInstance().getConfig().contains("prices.default-price")) {
+                defaultPrice = MinionX.getInstance().getConfig().getDouble("prices.default-price", defaultPrice);
+            } else if (MinionX.getInstance().getConfig().contains("default-price")) {
+                defaultPrice = MinionX.getInstance().getConfig().getDouble("default-price", defaultPrice);
+            }
+        }
 
         // 1. Load standard prices map
         ConfigurationSection sec = config.getConfigurationSection("prices");
