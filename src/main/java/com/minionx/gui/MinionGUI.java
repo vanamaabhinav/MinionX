@@ -1,15 +1,13 @@
 package com.minionx.gui;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
-import com.destroystokyo.paper.profile.ProfileProperty;
 import com.minionx.MinionX;
 import com.minionx.api.CustomFuel;
 import com.minionx.api.CustomUpgrade;
 import com.minionx.api.MinionDefinition;
-import com.minionx.api.MinionRegistry;
 import com.minionx.api.MinionTier;
 import com.minionx.core.Minion;
 import com.minionx.util.ColorUtil;
+import com.minionx.util.SkullUtil;
 import com.minionx.util.UpgradeCostHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -20,10 +18,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Builds the authentic 54-slot Hypixel-style Minion chest interface.
@@ -41,8 +37,8 @@ public class MinionGUI {
      * Creates and opens the Minion GUI for the player.
      */
     public static void open(Player player, Minion minion) {
-        // Authentic Hypixel title: Name Minion Tier (e.g. Cobblestone Minion I)
-        String title = minion.getDisplayName() + " Minion " + MinionTier.toRoman(minion.getTier());
+        // Formatted Minion title without duplicate "Minion" word
+        String title = ColorUtil.formatMinionTitle(minion.getDisplayName()) + " " + MinionTier.toRoman(minion.getTier());
         Inventory inv = Bukkit.createInventory(new MinionHolder(minion), 54, title);
 
         // Fillers: Sleek Black Stained Glass Pane
@@ -53,7 +49,7 @@ public class MinionGUI {
 
         inv.setItem(MinionGUIConfig.getIdealLayoutSlot(), createIdealLayoutItem(minion));
         inv.setItem(MinionGUIConfig.getHeadSlot(), createHeadItem(minion));
-        inv.setItem(MinionGUIConfig.getNextTierSlot(), createNextTierInfoItem(minion));
+        inv.setItem(MinionGUIConfig.getNextTierSlot(), createNextTierInfoItem(minion, player));
 
         // Left Column: Modifiers & Automation (Colored Panes or Background Panes if Disabled)
         // Slot 10: Minion Skin
@@ -123,7 +119,7 @@ public class MinionGUI {
 
         // Bottom Row: Quick Actions
         inv.setItem(MinionGUIConfig.getCollectAllSlot(), createCollectAllItem(minion));
-        inv.setItem(MinionGUIConfig.getUpgradeTierSlot(), createQuickUpgradeItem(minion));
+        inv.setItem(MinionGUIConfig.getUpgradeTierSlot(), createQuickUpgradeItem(minion, player));
         inv.setItem(MinionGUIConfig.getPickupSlot(), createPickupItem());
 
         player.openInventory(inv);
@@ -143,6 +139,7 @@ public class MinionGUI {
             lore.add(ColorUtil.color("&8• &7Equip &aMinion Expander &7for &a+" + (dim + 2) + "x" + (dim + 2)));
         } else {
             lore.add(ColorUtil.color("&8• &bMaximized Working Area (9x9)!"));
+            lore.add(ColorUtil.color("&8• &7Only up to 9x9 (Radius 4) is valid."));
         }
         lore.add(ColorUtil.color("&7"));
         lore.add(ColorUtil.color("&eClick to view layout guide!"));
@@ -155,24 +152,18 @@ public class MinionGUI {
         SkullMeta meta = (SkullMeta) item.getItemMeta();
         if (meta != null) {
             String texture = null;
-            if (minion.getCustomDefinitionId() != null) {
-                MinionDefinition def = MinionRegistry.get(minion.getCustomDefinitionId());
-                if (def != null) {
-                    texture = def.getSkullTexture(minion.getTier());
-                }
+            MinionDefinition def = minion.getDefinition();
+            if (def != null) {
+                texture = def.getSkullTexture(minion.getTier());
             } else if (minion.getType() != null) {
                 texture = minion.getType().getSkullTexture();
             }
 
             if (texture != null && !texture.isEmpty()) {
-                try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(texture.getBytes(StandardCharsets.UTF_8)));
-                    profile.setProperty(new ProfileProperty("textures", texture));
-                    meta.setPlayerProfile(profile);
-                } catch (Exception ignored) {}
+                SkullUtil.applySkin(meta, texture);
             }
 
-            meta.setDisplayName(ColorUtil.color("&a" + minion.getDisplayName() + " Minion " + MinionTier.toRoman(minion.getTier())));
+            meta.setDisplayName(ColorUtil.color("&a" + ColorUtil.formatMinionTitle(minion.getDisplayName()) + " " + MinionTier.toRoman(minion.getTier())));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("gui.head-lore") : null;
@@ -181,6 +172,10 @@ public class MinionGUI {
             if (configuredLore != null && !configuredLore.isEmpty()) {
                 for (String line : configuredLore) {
                     lore.add(ColorUtil.color(line
+                            .replace("%tier%", String.valueOf(minion.getTier()))
+                            .replace("%tier_roman%", MinionTier.toRoman(minion.getTier()))
+                            .replace("%minion_tier%", String.valueOf(minion.getTier()))
+                            .replace("%minion_tier_roman%", MinionTier.toRoman(minion.getTier()))
                             .replace("%delay%", String.format("%.1f", minion.getEffectiveActionDelay()))
                             .replace("%harvested%", String.valueOf(minion.getTotalHarvested()))
                             .replace("%stored%", String.valueOf(minion.getTotalStoredCount()))
@@ -202,7 +197,7 @@ public class MinionGUI {
         return item;
     }
 
-    private static ItemStack createNextTierInfoItem(Minion minion) {
+    private static ItemStack createNextTierInfoItem(Minion minion, Player player) {
         int currentTier = minion.getTier();
         if (currentTier >= minion.getMaxTier()) {
             return createNamedItem(Material.BEDROCK, ColorUtil.color("&cMax Tier Reached"),
@@ -217,16 +212,28 @@ public class MinionGUI {
         int curCap = minion.getMaxCapacity();
         int nextCap = def != null ? def.getMaxCapacity(nextTier) : MinionTier.getMaxCapacity(nextTier);
 
-        UpgradeCostHelper.Requirement req = UpgradeCostHelper.getRequirement(minion);
-        String costDisplay = req.getRequiredAmount() + "x " + req.getDisplayName();
+        List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(minion);
+        List<String> lore = new ArrayList<>();
+        lore.add(ColorUtil.color("&7Action Delay: &f" + String.format("%.1f", curDelay) + "s &8-> &a" + String.format("%.1f", nextDelay) + "s"));
+        lore.add(ColorUtil.color("&7Storage: &f" + curCap + " &8-> &a" + nextCap));
+        lore.add(ColorUtil.color("&7"));
+        lore.add(ColorUtil.color("&7Crafting Requirements:"));
+        for (UpgradeCostHelper.Requirement r : reqs) {
+            int have = player != null ? UpgradeCostHelper.countMatchingItems(player, r) : 0;
+            boolean met = have >= r.getRequiredAmount();
+            String icon = met ? "&a✔" : "&c✖";
+            String color = met ? "&a" : "&c";
+            lore.add(ColorUtil.color(" &7• " + color + r.getRequiredAmount() + "x " + r.getDisplayName()
+                    + (player != null ? " &7(Have: " + color + Math.min(have, r.getRequiredAmount()) + "&7/" + r.getRequiredAmount() + ") " + icon : "")));
+        }
+        if (UpgradeCostHelper.exceedsPlayerInventory(reqs)) {
+            int totalSlots = UpgradeCostHelper.getTotalRequiredSlots(reqs);
+            lore.add(ColorUtil.color("&c⚠ Exceeds 36-slot inventory (" + totalSlots + "/36 slots)!"));
+        }
+        lore.add(ColorUtil.color("&7"));
+        lore.add(ColorUtil.color("&eClick or use Quick-Upgrade below to upgrade!"));
 
-        return createNamedItem(Material.GOLD_INGOT, ColorUtil.color("&aNext Tier: &eTier " + MinionTier.toRoman(nextTier)),
-                List.of(ColorUtil.color("&7Action Delay: &f" + String.format("%.1f", curDelay) + "s &8-> &a" + String.format("%.1f", nextDelay) + "s"),
-                        ColorUtil.color("&7Storage: &f" + curCap + " &8-> &a" + nextCap),
-                        ColorUtil.color("&7"),
-                        ColorUtil.color("&7Crafting Cost: &e" + costDisplay),
-                        ColorUtil.color("&7"),
-                        ColorUtil.color("&eClick or use Quick-Upgrade below to upgrade!")));
+        return createNamedItem(Material.GOLD_INGOT, ColorUtil.color("&aNext Tier: &eTier " + MinionTier.toRoman(nextTier)), lore);
     }
 
     private static ItemStack createEmptySkinPane() {
@@ -305,23 +312,59 @@ public class MinionGUI {
         return fuelItem;
     }
 
-    private static ItemStack createActiveShippingItem(Minion minion) {
+    public static ItemStack createActiveShippingItem(Minion minion) {
         CustomUpgrade hopper = minion.getShippingUpgrade();
         String name = hopper != null ? hopper.getDisplayName() : "&eAutomated Shipping";
+        String id = hopper != null ? hopper.getId() : "unknown";
         double ratio = (hopper != null && hopper.getSellRatio() > 0) ? hopper.getSellRatio() * 100.0 : 50.0;
         double coins = minion.getShippingCoins();
 
-        List<String> lore = new ArrayList<>();
-        lore.add(ColorUtil.color("&7Equipped: &f" + (hopper != null ? hopper.getDisplayName() : "Hopper")));
-        lore.add(ColorUtil.color("&7Sell Ratio: &e" + (int) Math.round(ratio) + "% of NPC sell price"));
-        lore.add(ColorUtil.color("&7Stored Coins: &6" + String.format("%,.1f", coins) + " coins"));
-        lore.add(ColorUtil.color("&7"));
-        if (coins > 0) {
-            lore.add(ColorUtil.color("&eClick to collect stored coins!"));
-        }
-        lore.add(ColorUtil.color("&cShift-Click with empty hand to remove hopper!"));
+        FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
+        List<String> configuredLore = config != null ? config.getStringList("gui.shipping-equipped-lore") : null;
 
-        return createNamedItem(Material.HOPPER, ColorUtil.color(name), lore);
+        List<String> lore = new ArrayList<>();
+        if (hopper != null && hopper.getLore() != null && !hopper.getLore().isEmpty()) {
+            for (String l : hopper.getLore()) {
+                lore.add(ColorUtil.color(l));
+            }
+        }
+
+        if (configuredLore != null && !configuredLore.isEmpty()) {
+            for (String line : configuredLore) {
+                lore.add(ColorUtil.color(line
+                        .replace("%name%", ColorUtil.color(name))
+                        .replace("%id%", id)
+                        .replace("%ratio%", String.valueOf((int) Math.round(ratio)))
+                        .replace("%coins%", String.format("%,.1f", coins))));
+            }
+        } else {
+            lore.add(ColorUtil.color("&7"));
+            lore.add(ColorUtil.color("&7Equipped: &f" + (hopper != null ? hopper.getDisplayName() : "Hopper")));
+            lore.add(ColorUtil.color("&7Sell Ratio: &e" + (int) Math.round(ratio) + "% of NPC sell price"));
+            lore.add(ColorUtil.color("&7Stored Coins: &6" + String.format("%,.1f", coins) + " coins"));
+            lore.add(ColorUtil.color("&7"));
+            if (coins > 0) {
+                lore.add(ColorUtil.color("&eClick to collect stored coins!"));
+            }
+            lore.add(ColorUtil.color("&cShift-Click with empty hand to remove hopper!"));
+        }
+
+        Material mat = (hopper != null && hopper.getMaterial() != null) ? hopper.getMaterial() : Material.HOPPER;
+        ItemStack item = createNamedItem(mat, ColorUtil.color(name), lore);
+        if (hopper != null && Bukkit.getServer() != null && item.hasItemMeta()) {
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                if (hopper.getCustomModelData() > 0) {
+                    meta.setCustomModelData(hopper.getCustomModelData());
+                }
+                if (hopper.isGlowing()) {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.DURABILITY, 1, true);
+                    meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+                }
+                item.setItemMeta(meta);
+            }
+        }
+        return item;
     }
 
     private static ItemStack createShippingPane() {
@@ -334,7 +377,7 @@ public class MinionGUI {
                         ColorUtil.color("&eClick with a hopper on cursor to equip!")));
     }
 
-    private static ItemStack createUpgradeSlotItem(CustomUpgrade upgrade, int slotIndex) {
+    public static ItemStack createUpgradeSlotItem(CustomUpgrade upgrade, int slotIndex) {
         if (upgrade == null) {
             return createNamedItem(Material.BLUE_STAINED_GLASS_PANE, ColorUtil.color("&9Minion Upgrade " + slotIndex),
                     List.of(ColorUtil.color("&7Utility slot for function-altering upgrades."),
@@ -345,28 +388,74 @@ public class MinionGUI {
                             ColorUtil.color("&eClick or Shift-Click with an upgrade to insert!")));
         }
 
-        return createNamedItem(upgrade.getMaterial(), ColorUtil.color("&a" + upgrade.getDisplayName()),
-                List.of(ColorUtil.color("&7Active upgrade installed."),
-                        ColorUtil.color("&7"),
-                        ColorUtil.color("&eClick to retrieve upgrade!")));
+        String name = upgrade.getDisplayName();
+        String id = upgrade.getId();
+
+        FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
+        List<String> configuredLore = config != null ? config.getStringList("gui.upgrade-equipped-lore") : null;
+
+        List<String> lore = new ArrayList<>();
+        if (upgrade.getLore() != null && !upgrade.getLore().isEmpty()) {
+            for (String l : upgrade.getLore()) {
+                lore.add(ColorUtil.color(l));
+            }
+        }
+
+        if (configuredLore != null && !configuredLore.isEmpty()) {
+            for (String line : configuredLore) {
+                lore.add(ColorUtil.color(line
+                        .replace("%name%", ColorUtil.color(name))
+                        .replace("%id%", id)));
+            }
+        } else {
+            lore.add(ColorUtil.color("&7"));
+            lore.add(ColorUtil.color("&aCurrently Equipped"));
+            lore.add(ColorUtil.color("&eClick to retrieve upgrade!"));
+        }
+
+        Material mat = upgrade.getMaterial() != null ? upgrade.getMaterial() : Material.IRON_INGOT;
+        ItemStack item = createNamedItem(mat, ColorUtil.color(name), lore);
+        if (Bukkit.getServer() != null && item.hasItemMeta()) {
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                if (upgrade.getCustomModelData() > 0) {
+                    meta.setCustomModelData(upgrade.getCustomModelData());
+                }
+                if (upgrade.isGlowing()) {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.DURABILITY, 1, true);
+                    meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+                }
+                item.setItemMeta(meta);
+            }
+        }
+        return item;
     }
 
     private static ItemStack createLockedStoragePane(Minion minion, int slotIndex) {
         int unlockTier = getUnlockTierForStorageSlot(minion, slotIndex);
+        if (unlockTier <= 0) {
+            int maxSlots = minion.getDefinition() != null
+                    ? minion.getDefinition().getStorageSlots(minion.getMaxTier())
+                    : MinionTier.getStorageSlots(minion.getMaxTier());
+            String maxRoman = MinionTier.toRoman(minion.getMaxTier());
+            return createNamedItem(Material.GRAY_STAINED_GLASS_PANE, ColorUtil.color("&8Slot Unavailable"),
+                    List.of(ColorUtil.color("&7Max storage for this minion is &e" + maxSlots + " slots"),
+                            ColorUtil.color("&7at Max Tier &e" + maxRoman + "&7.")));
+        }
         String roman = MinionTier.toRoman(unlockTier);
         return createNamedItem(Material.RED_STAINED_GLASS_PANE, ColorUtil.color("&cLocked Slot &7(Tier " + roman + ")"),
                 List.of(ColorUtil.color("&7Requires &eTier " + roman + " &7to unlock!"),
                         ColorUtil.color("&7Upgrade this minion to unlock more storage.")));
     }
 
-    private static int getUnlockTierForStorageSlot(Minion minion, int slotIndex) {
+    public static int getUnlockTierForStorageSlot(Minion minion, int slotIndex) {
         for (int t = 1; t <= minion.getMaxTier(); t++) {
             int slotsAtTier = minion.getDefinition() != null ? minion.getDefinition().getStorageSlots(t) : MinionTier.getStorageSlots(t);
             if (slotsAtTier > slotIndex) {
                 return t;
             }
         }
-        return minion.getMaxTier();
+        return -1;
     }
 
     private static ItemStack createCollectAllItem(Minion minion) {
@@ -379,7 +468,7 @@ public class MinionGUI {
                         ColorUtil.color("&eClick to collect all!")));
     }
 
-    private static ItemStack createQuickUpgradeItem(Minion minion) {
+    private static ItemStack createQuickUpgradeItem(Minion minion, Player player) {
         int currentTier = minion.getTier();
         if (currentTier >= minion.getMaxTier()) {
             return createNamedItem(Material.BEDROCK, ColorUtil.color("&cMax Tier Reached"),
@@ -388,17 +477,25 @@ public class MinionGUI {
         }
 
         int nextTier = currentTier + 1;
-        UpgradeCostHelper.Requirement req = UpgradeCostHelper.getRequirement(minion);
-        String costDisplay = req.getRequiredAmount() + "x " + req.getDisplayName();
+        List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(minion);
+        List<String> lore = new ArrayList<>();
+        lore.add(ColorUtil.color("&7Clicking this instantly levels up the"));
+        lore.add(ColorUtil.color("&7minion to &eTier " + MinionTier.toRoman(nextTier) + "&7, provided you have"));
+        lore.add(ColorUtil.color("&7the required resources in your personal inventory."));
+        lore.add(ColorUtil.color("&7"));
+        lore.add(ColorUtil.color("&7Required Items:"));
+        for (UpgradeCostHelper.Requirement r : reqs) {
+            int have = player != null ? UpgradeCostHelper.countMatchingItems(player, r) : 0;
+            boolean met = have >= r.getRequiredAmount();
+            String icon = met ? "&a✔" : "&c✖";
+            String color = met ? "&a" : "&c";
+            lore.add(ColorUtil.color(" &7• " + color + r.getRequiredAmount() + "x " + r.getDisplayName()
+                    + (player != null ? " &7(Have: " + color + Math.min(have, r.getRequiredAmount()) + "&7/" + r.getRequiredAmount() + ") " + icon : "")));
+        }
+        lore.add(ColorUtil.color("&7"));
+        lore.add(ColorUtil.color("&eClick to quick-upgrade!"));
 
-        return createNamedItem(Material.DIAMOND, ColorUtil.color("&aQuick-Upgrade Minion"),
-                List.of(ColorUtil.color("&7Clicking this instantly levels up the"),
-                        ColorUtil.color("&7minion to &eTier " + MinionTier.toRoman(nextTier) + "&7, provided you have"),
-                        ColorUtil.color("&7the required resources in your personal inventory."),
-                        ColorUtil.color("&7"),
-                        ColorUtil.color("&7Required: &e" + costDisplay),
-                        ColorUtil.color("&7"),
-                        ColorUtil.color("&eClick to quick-upgrade!")));
+        return createNamedItem(Material.DIAMOND, ColorUtil.color("&aQuick-Upgrade Minion"), lore);
     }
 
     private static ItemStack createPickupItem() {
@@ -412,23 +509,27 @@ public class MinionGUI {
 
     private static ItemStack createPane(Material material, String name) {
         ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(name);
-            item.setItemMeta(meta);
+        if (Bukkit.getServer() != null) {
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                meta.setDisplayName(name);
+                item.setItemMeta(meta);
+            }
         }
         return item;
     }
 
     private static ItemStack createNamedItem(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(name);
-            if (lore != null) {
-                meta.setLore(lore);
+        if (Bukkit.getServer() != null) {
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                meta.setDisplayName(name);
+                if (lore != null) {
+                    meta.setLore(lore);
+                }
+                item.setItemMeta(meta);
             }
-            item.setItemMeta(meta);
         }
         return item;
     }

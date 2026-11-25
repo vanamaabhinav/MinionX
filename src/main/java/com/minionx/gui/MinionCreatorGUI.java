@@ -1,22 +1,28 @@
 package com.minionx.gui;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
-import com.destroystokyo.paper.profile.ProfileProperty;
 import com.minionx.api.MinionArchetype;
+import com.minionx.api.MinionDefinition;
+import com.minionx.api.MinionRegistry;
+import com.minionx.api.MinionSkin;
+import com.minionx.api.MinionSkinRegistry;
+import com.minionx.api.MinionTier;
 import com.minionx.util.ColorUtil;
+import com.minionx.util.SkullUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 
 /**
  * Builds the 54-slot In-Game Minion Creator Studio GUI.
@@ -86,13 +92,16 @@ public class MinionCreatorGUI {
                             ColorUtil.color("&aClick with any solid block on cursor to set target"),
                             ColorUtil.color("&eOr click to cycle common ores"))));
         } else if (session.getArchetype() == MinionArchetype.COMBAT) {
-            inv.setItem(10, createNamedItem(Material.SPAWNER, ColorUtil.color("&cTarget Mob (Combat)"),
+            Material mobIcon = resolveMobEggIcon(session.getTargetMob(), Material.SPAWNER);
+            inv.setItem(10, createNamedItem(mobIcon, ColorUtil.color("&cTarget Mob (Combat)"),
                     List.of(ColorUtil.color("&7Target Mob: &f" + session.getTargetMob()),
                             ColorUtil.color("&7"),
-                            ColorUtil.color("&8Hostile mob spawned and slain for loot and combat XP."),
+                            ColorUtil.color("&8Mob spawned and slain for loot and combat XP."),
                             ColorUtil.color("&7"),
-                            ColorUtil.color("&aLeft-Click: &fCycle vanilla mobs"),
-                            ColorUtil.color("&dRight-Click: &fEnter MythicMob ID in chat"))));
+                            ColorUtil.color("&aLeft-Click: &fCycle preset mobs"),
+                            ColorUtil.color("&dRight-Click: &fEnter Vanilla Mob or MythicMob ID"),
+                            ColorUtil.color("&eShift-Click: &fBrowse all Vanilla Mobs"),
+                            ColorUtil.color("&bCursor Drop: &fClick with any Spawn Egg"))));
         } else if (session.getArchetype() == MinionArchetype.FORAGING) {
             Material woodMat = session.getTargetBlock() != null ? session.getTargetBlock() : Material.OAK_LOG;
             inv.setItem(10, createNamedItem(woodMat, ColorUtil.color("&2Target Wood (Foraging)"),
@@ -104,13 +113,16 @@ public class MinionCreatorGUI {
                             ColorUtil.color("&eOr click to cycle vanilla log types"))));
         } else {
             if (session.getTargetMob() != null) {
-                inv.setItem(10, createNamedItem(Material.LEAD, ColorUtil.color("&eTarget Animal (Husbandry)"),
+                Material animalIcon = resolveMobEggIcon(session.getTargetMob(), Material.LEAD);
+                inv.setItem(10, createNamedItem(animalIcon, ColorUtil.color("&eTarget Animal (Husbandry)"),
                         List.of(ColorUtil.color("&7Animal Mob: &f" + session.getTargetMob()),
                                 ColorUtil.color("&7"),
                                 ColorUtil.color("&8Livestock managed and harvested by this minion."),
                                 ColorUtil.color("&7"),
                                 ColorUtil.color("&aLeft-Click: &fCycle farm animals & crops"),
-                                ColorUtil.color("&dRight-Click: &fEnter custom entity in chat"))));
+                                ColorUtil.color("&dRight-Click: &fEnter Vanilla Mob ID in chat"),
+                                ColorUtil.color("&eShift-Click: &fBrowse all Vanilla Mobs"),
+                                ColorUtil.color("&bCursor Drop: &fClick with any Spawn Egg"))));
             } else {
                 Material cropMat = session.getTargetBlock() != null ? session.getTargetBlock() : Material.WHEAT;
                 inv.setItem(10, createNamedItem(cropMat, ColorUtil.color("&eTarget Crop (Farming)"),
@@ -118,7 +130,8 @@ public class MinionCreatorGUI {
                                 ColorUtil.color("&7"),
                                 ColorUtil.color("&8Crop planted, grown, and harvested by this minion."),
                                 ColorUtil.color("&7"),
-                                ColorUtil.color("&aClick with crop/seed on cursor to set target"),
+                                ColorUtil.color("&aClick with crop/seed or Spawn Egg on cursor to set target"),
+                                ColorUtil.color("&eShift-Click: &fBrowse all Vanilla Mobs"),
                                 ColorUtil.color("&eOr click to cycle crops & animals"))));
             }
         }
@@ -130,6 +143,19 @@ public class MinionCreatorGUI {
         List<String> dLore = new ArrayList<>();
         dLore.add(ColorUtil.color("&7Primary Drop: &f" + dropDispName));
         dLore.add(ColorUtil.color("&7Amount: &fx" + drop.getAmount()));
+        if (dMeta != null && dMeta.hasLore() && dMeta.getLore() != null && !dMeta.getLore().isEmpty()) {
+            dLore.add(ColorUtil.color("&7Custom Lore:"));
+            for (String l : dMeta.getLore()) {
+                dLore.add(ColorUtil.color("  " + l));
+            }
+        }
+        if (dMeta != null && dMeta.hasEnchants()) {
+            dLore.add(ColorUtil.color("&7Enchantments: &b" + dMeta.getEnchants().size() + " active"));
+        }
+        if (drop.getType() == Material.PLAYER_HEAD) {
+            String headTex = SkullUtil.extractTexture(drop);
+            dLore.add(ColorUtil.color("&7Custom Head: &e" + (headTex != null ? "Textured" : "Steve / Vanilla")));
+        }
         dLore.add(ColorUtil.color("&7"));
         dLore.add(ColorUtil.color("&8Guaranteed item produced on every minion harvest cycle."));
         dLore.add(ColorUtil.color("&8Preserves lore, NBT tags, enchants & custom model data."));
@@ -151,6 +177,19 @@ public class MinionCreatorGUI {
             List<String> sLore = new ArrayList<>();
             sLore.add(ColorUtil.color("&7Secondary Drop: &f" + secName));
             sLore.add(ColorUtil.color("&7Drop Chance: &e" + pct + "%"));
+            if (secMeta != null && secMeta.hasLore() && secMeta.getLore() != null && !secMeta.getLore().isEmpty()) {
+                sLore.add(ColorUtil.color("&7Custom Lore:"));
+                for (String l : secMeta.getLore()) {
+                    sLore.add(ColorUtil.color("  " + l));
+                }
+            }
+            if (secMeta != null && secMeta.hasEnchants()) {
+                sLore.add(ColorUtil.color("&7Enchantments: &b" + secMeta.getEnchants().size() + " active"));
+            }
+            if (secClone.getType() == Material.PLAYER_HEAD) {
+                String headTex = SkullUtil.extractTexture(secClone);
+                sLore.add(ColorUtil.color("&7Custom Head: &e" + (headTex != null ? "Textured" : "Steve / Vanilla")));
+            }
             sLore.add(ColorUtil.color("&7"));
             sLore.add(ColorUtil.color("&8Bonus drop rolled on each harvest cycle."));
             sLore.add(ColorUtil.color("&7"));
@@ -172,25 +211,33 @@ public class MinionCreatorGUI {
                             ColorUtil.color("&7Examples: Apples/Saplings for Wood, Seeds for Wheat, Leather for Cow."))));
         }
 
-        // Slot 15: Skull Texture / Head
+        // Slot 15: Skull Texture / Head & Skin Display
         int selectedTier = session.getSelectedTier();
         String currentSkull = session.getEffectiveSkullTexture(selectedTier);
         List<String> skullLore = new ArrayList<>();
-        skullLore.add(ColorUtil.color("&7Skin: &f" + (currentSkull != null ? "Custom Skin Configured" : "Default")));
+        skullLore.add(ColorUtil.color("&7Skin Display: &a" + (currentSkull != null ? "✔ Active on Preview" : "Default")));
         if (session.isPerTierMode()) {
-            skullLore.add(ColorUtil.color("&bTarget Tier: &eTier " + selectedTier));
+            skullLore.add(ColorUtil.color("&bTarget Tier: &eTier " + selectedTier + " &7(" + session.getTierStyles().size() + " styled)"));
         }
         skullLore.add(ColorUtil.color("&7"));
         skullLore.add(ColorUtil.color("&8Head skin rendered on the minion armor stand."));
         skullLore.add(ColorUtil.color("&7"));
         skullLore.add(ColorUtil.color("&aLeft-Click: &fEnter skin name/Base64 in chat"));
         skullLore.add(ColorUtil.color("&eRight-Click: &fCycle preset heads"));
+        skullLore.add(ColorUtil.color("&bShift-Click: &fBrowse Skins & Tier Head Families"));
         skullLore.add(ColorUtil.color("&dClick with Player Head on cursor to copy"));
         if (session.isPerTierMode()) {
             skullLore.add(ColorUtil.color("&3[Per-Tier Mode: Setting head specifically for Tier " + selectedTier + "]"));
         }
         String skullTitle = session.isPerTierMode() ? "&bSkull Texture (Tier " + selectedTier + ")" : "&bSkull Texture";
-        inv.setItem(15, createNamedItem(Material.PLAYER_HEAD, ColorUtil.color(skullTitle), skullLore));
+        ItemStack skullSlotItem = SkullUtil.createSkull(currentSkull);
+        ItemMeta sSlotMeta = skullSlotItem.getItemMeta();
+        if (sSlotMeta != null) {
+            sSlotMeta.setDisplayName(ColorUtil.color(skullTitle));
+            sSlotMeta.setLore(skullLore);
+            skullSlotItem.setItemMeta(sSlotMeta);
+        }
+        inv.setItem(15, skullSlotItem);
 
         // Slot 16: Armor & Color
         inv.setItem(16, createArmorItem(session));
@@ -285,7 +332,8 @@ public class MinionCreatorGUI {
                         ColorUtil.color("&cRight-Click: &fPrevious Tier (-1)"))));
 
         // Slot 34: Max Tier Cap
-        inv.setItem(34, createNamedItem(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ColorUtil.color("&6Max Tier Cap"),
+        inv.setItem(34, com.minionx.util.ServerCompatibilityUtil.createCleanDisplayItem(
+                Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ColorUtil.color("&6Max Tier Cap"),
                 List.of(ColorUtil.color("&7Maximum Tier: &eTier " + com.minionx.api.MinionTier.toRoman(session.getMaxTier()) + " &7(" + session.getMaxTier() + ")"),
                         ColorUtil.color("&7"),
                         ColorUtil.color("&8Sets the highest attainable tier for this minion."),
@@ -346,11 +394,7 @@ public class MinionCreatorGUI {
         if (meta != null) {
             String texture = session.getEffectiveSkullTexture(session.getSelectedTier());
             if (texture != null && !texture.isEmpty()) {
-                try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID());
-                    profile.setProperty(new ProfileProperty("textures", texture));
-                    meta.setPlayerProfile(profile);
-                } catch (Exception ignored) {}
+                SkullUtil.applySkin(meta, texture);
             }
             meta.setDisplayName(ColorUtil.color(session.getDisplayName()));
 
@@ -435,6 +479,393 @@ public class MinionCreatorGUI {
         return item;
     }
 
+    public static final int MOBS_PER_PAGE = 45;
+
+    /**
+     * Inventory holder tracking active Vanilla Mob Browser state and page index.
+     */
+    public static class MobBrowserHolder implements org.bukkit.inventory.InventoryHolder {
+        private final MinionCreatorSession session;
+        private final int page;
+
+        public MobBrowserHolder(MinionCreatorSession session, int page) {
+            this.session = session;
+            this.page = Math.max(0, page);
+        }
+
+        public MinionCreatorSession getSession() {
+            return session;
+        }
+
+        public int getPage() {
+            return page;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+    }
+
+    /**
+     * Returns all farmable, living vanilla entity types sorted alphabetically for the Studio browser.
+     */
+    public static List<org.bukkit.entity.EntityType> getBrowseableVanillaMobs() {
+        List<org.bukkit.entity.EntityType> mobs = new ArrayList<>();
+        for (org.bukkit.entity.EntityType type : org.bukkit.entity.EntityType.values()) {
+            if (MinionCreatorListener.isAllowedMobTarget(type)) {
+                mobs.add(type);
+            }
+        }
+        mobs.sort(java.util.Comparator.comparing(Enum::name));
+        return mobs;
+    }
+
+    /**
+     * Opens a paginated browser displaying every supported vanilla mob without requiring Spawn Eggs.
+     */
+    public static void openMobBrowser(Player player, MinionCreatorSession session, int page) {
+        if (session == null) {
+            return;
+        }
+        List<org.bukkit.entity.EntityType> mobs = getBrowseableVanillaMobs();
+        int totalPages = Math.max(1, (int) Math.ceil(mobs.size() / (double) MOBS_PER_PAGE));
+        int clampedPage = Math.max(0, Math.min(page, totalPages - 1));
+
+        MobBrowserHolder holder = new MobBrowserHolder(session, clampedPage);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                ColorUtil.color("&8Select Vanilla Mob (" + (clampedPage + 1) + "/" + totalPages + ")"));
+
+        ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, border);
+        }
+
+        int start = clampedPage * MOBS_PER_PAGE;
+        int end = Math.min(mobs.size(), start + MOBS_PER_PAGE);
+        for (int i = start; i < end; i++) {
+            org.bukkit.entity.EntityType type = mobs.get(i);
+            Material icon = resolveMobEggIcon(type.name(), Material.SPAWNER);
+            boolean selected = type.name().equalsIgnoreCase(session.getTargetMob());
+            List<String> lore = new ArrayList<>();
+            lore.add(ColorUtil.color("&7Entity ID: &f" + type.name()));
+            if (selected) {
+                lore.add(ColorUtil.color("&a✔ Currently Selected"));
+            }
+            lore.add(ColorUtil.color("&7"));
+            lore.add(ColorUtil.color("&eClick to set as minion target"));
+            inv.setItem(i - start, createNamedItem(icon,
+                    ColorUtil.color((selected ? "&a" : "&e") + formatEntityDisplay(type.name())), lore));
+        }
+
+        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&e« Back to Minion Studio"),
+                List.of(ColorUtil.color("&7Return without changing mob."),
+                        ColorUtil.color("&7"),
+                        ColorUtil.color("&eClick to Return"))));
+
+        if (clampedPage > 0) {
+            inv.setItem(48, createNamedItem(Material.ARROW, ColorUtil.color("&e« Previous Page"),
+                    List.of(ColorUtil.color("&7Go to page " + clampedPage + " of " + totalPages))));
+        }
+
+        inv.setItem(49, createNamedItem(Material.BOOK,
+                ColorUtil.color("&bVanilla Mob Browser &7(" + (clampedPage + 1) + "/" + totalPages + ")"),
+                List.of(ColorUtil.color("&7Available Mobs: &e" + mobs.size()),
+                        ColorUtil.color("&7"),
+                        ColorUtil.color("&8Click any mob to assign it and auto-fill default loot."))));
+
+        if (clampedPage + 1 < totalPages) {
+            inv.setItem(50, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page »"),
+                    List.of(ColorUtil.color("&7Go to page " + (clampedPage + 2) + " of " + totalPages))));
+        }
+
+        player.openInventory(inv);
+    }
+
+    private static String formatEntityDisplay(String name) {
+        String[] parts = name.toLowerCase(java.util.Locale.ROOT).split("_");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (!p.isEmpty()) {
+                sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1)).append(" ");
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    /**
+     * Resolves the matching vanilla Spawn Egg icon for a mob target, falling back cleanly
+     * for MythicMob IDs or entities without spawn eggs.
+     */
+    public static Material resolveMobEggIcon(String targetMob, Material fallback) {
+        if (targetMob == null || targetMob.trim().isEmpty()) {
+            return fallback;
+        }
+        String normalized = targetMob.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("MUSHROOM_COW".equals(normalized) || "MOOSHROOM".equals(normalized)) {
+            Material mat = Material.matchMaterial("MOOSHROOM_SPAWN_EGG");
+            if (mat != null && mat.isItem()) return mat;
+        } else if ("SNOWMAN".equals(normalized) || "SNOW_GOLEM".equals(normalized)) {
+            Material mat = Material.matchMaterial("SNOW_GOLEM_SPAWN_EGG");
+            if (mat != null && mat.isItem()) return mat;
+        }
+        Material egg = Material.matchMaterial(normalized + "_SPAWN_EGG");
+        if (egg != null && egg.isItem()) {
+            return egg;
+        }
+        return fallback;
+    }
+
+    public static final int HEADS_PER_PAGE = 45;
+    public static final String SKIN_CATEGORY_COSMETIC = "__COSMETIC_SKINS__";
+
+    /**
+     * Inventory holder tracking grouped Head & Skin Browser navigation in Minion Studio.
+     */
+    public static class HeadBrowserHolder implements org.bukkit.inventory.InventoryHolder {
+        private final MinionCreatorSession session;
+        private final String category;
+        private final int page;
+
+        public HeadBrowserHolder(MinionCreatorSession session, String category, int page) {
+            this.session = session;
+            this.category = category;
+            this.page = Math.max(0, page);
+        }
+
+        public MinionCreatorSession getSession() {
+            return session;
+        }
+
+        public String getCategory() {
+            return category;
+        }
+
+        public int getPage() {
+            return page;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+    }
+
+    /**
+     * Returns built-in minion family IDs sorted alphabetically for grouped head selection.
+     */
+    public static List<MinionDefinition> getBrowseableHeadFamilies() {
+        List<MinionDefinition> families = new ArrayList<>();
+        for (MinionDefinition def : MinionRegistry.getAll()) {
+            if (!MinionRegistry.isCustom(def.getId()) && def.getDefaultSkullTexture() != null) {
+                families.add(def);
+            }
+        }
+        families.sort(Comparator.comparing(MinionDefinition::getId));
+        return families;
+    }
+
+    /**
+     * Opens the grouped Head & Skin Display Browser in Minion Creator Studio.
+     * Categories organize all tier skins per family (e.g., all Cobblestone tiers in one section)
+     * plus a dedicated Cosmetic Skins section from skins.yml.
+     */
+    public static void openHeadBrowser(Player player, MinionCreatorSession session, String category, int page) {
+        if (session == null) {
+            return;
+        }
+        if (SKIN_CATEGORY_COSMETIC.equals(category)) {
+            openCosmeticSkinsBrowser(player, session, page);
+            return;
+        }
+        if (category != null && !category.isBlank()) {
+            MinionDefinition fam = MinionRegistry.get(category);
+            if (fam != null) {
+                openFamilyHeadsBrowser(player, session, fam);
+                return;
+            }
+        }
+
+        List<MinionDefinition> families = getBrowseableHeadFamilies();
+        int itemsPerPage = HEADS_PER_PAGE - 1; // Slot 0 reserved for Cosmetic Skins section on page 0
+        int totalPages = Math.max(1, (int) Math.ceil(families.size() / (double) itemsPerPage));
+        int clampedPage = Math.max(0, Math.min(page, totalPages - 1));
+
+        HeadBrowserHolder holder = new HeadBrowserHolder(session, null, clampedPage);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                ColorUtil.color("&8Skin & Head Families (" + (clampedPage + 1) + "/" + totalPages + ")"));
+
+        ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, border);
+        }
+
+        int slot = 0;
+        if (clampedPage == 0) {
+            List<MinionSkin> cosmeticSkins = new ArrayList<>(MinionSkinRegistry.getAll());
+            String previewTex = !cosmeticSkins.isEmpty() ? cosmeticSkins.get(0).getSkullTexture() : session.getSkullTexture();
+            inv.setItem(slot++, createSkullButton(previewTex,
+                    ColorUtil.color("&d✦ Cosmetic Skins &8(" + cosmeticSkins.size() + " skins)"),
+                    List.of(ColorUtil.color("&7Browse all themed cosmetic skins from &fskins.yml&7."),
+                            ColorUtil.color("&7Includes matching armor colors and hand tools."),
+                            ColorUtil.color("&7"),
+                            ColorUtil.color("&eClick to open Cosmetic Skins section"))));
+        }
+
+        int start = clampedPage * itemsPerPage;
+        int end = Math.min(families.size(), start + (clampedPage == 0 ? itemsPerPage : HEADS_PER_PAGE));
+        for (int i = start; i < end && slot < HEADS_PER_PAGE; i++) {
+            MinionDefinition fam = families.get(i);
+            int tierCount = Math.max(1, countDistinctTierHeads(fam));
+            String famName = fam.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+            inv.setItem(slot++, createSkullButton(fam.getSkullTexture(1),
+                    ColorUtil.color("&a" + famName + " Skins &8(" + tierCount + " Tiers)"),
+                    List.of(ColorUtil.color("&7All &e" + tierCount + " &7tier heads for &f" + famName + "&7 in one section."),
+                            ColorUtil.color("&7"),
+                            ColorUtil.color("&aLeft-Click: &fBrowse Tier I–" + MinionTier.toRoman(fam.getMaxTier()) + " heads"),
+                            ColorUtil.color("&bShift-Click: &fCopy ALL Tier Skins at once!"))));
+        }
+
+        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&e« Back to Minion Studio"),
+                List.of(ColorUtil.color("&7Return without changing head skin."))));
+        if (clampedPage > 0) {
+            inv.setItem(48, createNamedItem(Material.ARROW, ColorUtil.color("&e« Previous Page"),
+                    List.of(ColorUtil.color("&7Go to page " + clampedPage + " of " + totalPages))));
+        }
+        inv.setItem(49, createNamedItem(Material.BOOK,
+                ColorUtil.color("&bSkin & Head Display Browser"),
+                List.of(ColorUtil.color("&7Each minion family groups all its tier"),
+                        ColorUtil.color("&7heads cleanly into a single section."),
+                        ColorUtil.color("&7"),
+                        ColorUtil.color("&eShift-Click any family to copy all tiers!"))));
+        if (clampedPage + 1 < totalPages) {
+            inv.setItem(50, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page »"),
+                    List.of(ColorUtil.color("&7Go to page " + (clampedPage + 2) + " of " + totalPages))));
+        }
+
+        player.openInventory(inv);
+    }
+
+    private static void openFamilyHeadsBrowser(Player player, MinionCreatorSession session, MinionDefinition family) {
+        String famName = family.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+        HeadBrowserHolder holder = new HeadBrowserHolder(session, family.getId(), 0);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                ColorUtil.color("&8" + famName + " Heads Section"));
+
+        ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, border);
+        }
+
+        int maxT = Math.min(HEADS_PER_PAGE, Math.max(1, family.getMaxTier()));
+        for (int t = 1; t <= maxT; t++) {
+            String tex = family.getSkullTexture(t);
+            String targetNote = session.isPerTierMode()
+                    ? "for Tier " + session.getSelectedTier()
+                    : "for All Tiers (base skin)";
+            inv.setItem(t - 1, createSkullButton(tex,
+                    ColorUtil.color("&e" + famName + " &7— &bTier " + MinionTier.toRoman(t)),
+                    List.of(ColorUtil.color("&7Tier Number: &e" + t),
+                            ColorUtil.color("&7"),
+                            ColorUtil.color("&aLeft-Click: &fApply head " + targetNote),
+                            ColorUtil.color("&bShift-Click: &fCopy ALL " + famName + " Tier Skins!"))));
+        }
+
+        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&e« Back to Categories"),
+                List.of(ColorUtil.color("&7Return to skin & head sections."))));
+        inv.setItem(49, createNamedItem(Material.BOOK,
+                ColorUtil.color("&b" + famName + " Section &8(" + maxT + " Tiers)"),
+                List.of(ColorUtil.color("&7All " + famName + " tier heads appear together here."))));
+        inv.setItem(50, createNamedItem(Material.NETHER_STAR,
+                ColorUtil.color("&a&l[✦] Copy All " + famName + " Tier Skins"),
+                List.of(ColorUtil.color("&7Enables &bPer-Tier Style Mode &7and copies"),
+                        ColorUtil.color("&7every Tier I–" + MinionTier.toRoman(maxT) + " head from &f" + famName + "&7"),
+                        ColorUtil.color("&7directly into your minion!"),
+                        ColorUtil.color("&7"),
+                        ColorUtil.color("&aClick to apply full Tier progression"))));
+
+        player.openInventory(inv);
+    }
+
+    private static void openCosmeticSkinsBrowser(Player player, MinionCreatorSession session, int page) {
+        List<MinionSkin> skins = new ArrayList<>(MinionSkinRegistry.getAll());
+        skins.sort(Comparator.comparing(MinionSkin::getId));
+        int totalPages = Math.max(1, (int) Math.ceil(skins.size() / (double) HEADS_PER_PAGE));
+        int clampedPage = Math.max(0, Math.min(page, totalPages - 1));
+
+        HeadBrowserHolder holder = new HeadBrowserHolder(session, SKIN_CATEGORY_COSMETIC, clampedPage);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                ColorUtil.color("&8Cosmetic Skins (" + (clampedPage + 1) + "/" + totalPages + ")"));
+
+        ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, border);
+        }
+
+        int start = clampedPage * HEADS_PER_PAGE;
+        int end = Math.min(skins.size(), start + HEADS_PER_PAGE);
+        for (int i = start; i < end; i++) {
+            MinionSkin skin = skins.get(i);
+            List<String> lore = new ArrayList<>();
+            lore.add(ColorUtil.color("&7ID: &f" + skin.getId()));
+            if (skin.hasArmorMaterial()) {
+                lore.add(ColorUtil.color("&7Armor: &e" + skin.getArmorMaterial().name()));
+            }
+            if (skin.hasHandItem()) {
+                lore.add(ColorUtil.color("&7Tool: &e" + skin.getHandItem().getType().name()));
+            }
+            lore.add(ColorUtil.color("&7"));
+            lore.add(ColorUtil.color("&aLeft-Click: &fCopy head skin only"));
+            lore.add(ColorUtil.color("&bShift-Click: &fCopy full look (Head + Armor + Tool)"));
+            inv.setItem(i - start, createSkullButton(skin.getSkullTexture(),
+                    ColorUtil.color(skin.getDisplayName()), lore));
+        }
+
+        inv.setItem(45, createNamedItem(Material.ARROW, ColorUtil.color("&e« Back to Categories"),
+                List.of(ColorUtil.color("&7Return to skin & head sections."))));
+        if (clampedPage > 0) {
+            inv.setItem(48, createNamedItem(Material.ARROW, ColorUtil.color("&e« Previous Page"),
+                    List.of(ColorUtil.color("&7Go to page " + clampedPage + " of " + totalPages))));
+        }
+        inv.setItem(49, createNamedItem(Material.BOOK,
+                ColorUtil.color("&dCosmetic Skins &7(" + (clampedPage + 1) + "/" + totalPages + ")"),
+                List.of(ColorUtil.color("&7Total Skins: &e" + skins.size()))));
+        if (clampedPage + 1 < totalPages) {
+            inv.setItem(50, createNamedItem(Material.ARROW, ColorUtil.color("&eNext Page »"),
+                    List.of(ColorUtil.color("&7Go to page " + (clampedPage + 2) + " of " + totalPages))));
+        }
+
+        player.openInventory(inv);
+    }
+
+    private static int countDistinctTierHeads(MinionDefinition fam) {
+        Map<Integer, MinionDefinition.TierStyle> styles = fam.getTierStyles();
+        if (styles == null || styles.isEmpty()) {
+            return fam.getMaxTier();
+        }
+        int count = 0;
+        for (int t = 1; t <= fam.getMaxTier(); t++) {
+            if (fam.getSkullTexture(t) != null) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static ItemStack createSkullButton(String texture, String name, List<String> lore) {
+        ItemStack skull = SkullUtil.createSkull(texture);
+        ItemMeta meta = skull.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(name);
+            if (lore != null) {
+                meta.setLore(lore);
+            }
+            meta.addItemFlags(ItemFlag.HIDE_ITEM_SPECIFICS, ItemFlag.HIDE_ATTRIBUTES);
+            skull.setItemMeta(meta);
+        }
+        return skull;
+    }
+
     private static ItemStack createNamedItem(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
@@ -443,6 +874,7 @@ public class MinionCreatorGUI {
             if (lore != null) {
                 meta.setLore(lore);
             }
+            meta.addItemFlags(ItemFlag.HIDE_ITEM_SPECIFICS, ItemFlag.HIDE_ATTRIBUTES);
             item.setItemMeta(meta);
         }
         return item;

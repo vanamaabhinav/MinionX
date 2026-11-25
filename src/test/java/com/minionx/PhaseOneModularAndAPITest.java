@@ -266,4 +266,101 @@ public class PhaseOneModularAndAPITest {
         assertFalse(com.minionx.listener.CustomItemProtectionListener.isProtectedItem(plainBread));
         assertFalse(com.minionx.listener.CustomItemProtectionListener.isCustomFuel(null));
     }
+
+    @Test
+    @DisplayName("Regular vanilla blocks matching upgrade icons must never be treated or blocked as MinionX upgrades")
+    void testPlainAndRenamedVanillaItemsSeparateFromCustomUpgrades() {
+        com.minionx.api.UpgradeRegistry.load();
+
+        for (Material mat : List.of(
+                Material.FURNACE,
+                Material.DROPPER,
+                Material.DISPENSER,
+                Material.PISTON,
+                Material.DIAMOND,
+                Material.HOPPER,
+                Material.STRING,
+                Material.NETHER_STAR)) {
+            ItemStack plain = new ItemStack(mat);
+            assertNull(com.minionx.api.UpgradeRegistry.fromItemStack(plain),
+                    "Plain vanilla " + mat + " must not resolve to a CustomUpgrade");
+            assertNull(com.minionx.api.MinionUpgradeType.fromItemStack(plain),
+                    "Plain vanilla " + mat + " must not resolve to a MinionUpgradeType");
+            assertFalse(com.minionx.listener.CustomItemProtectionListener.isCustomUpgrade(plain),
+                    "Plain vanilla " + mat + " must not be flagged as custom upgrade");
+            assertFalse(com.minionx.listener.CustomItemProtectionListener.isProtectedItem(plain),
+                    "Plain vanilla " + mat + " must not be blocked from placing/crafting");
+        }
+
+        // Renamed regular Furnace (no PDC, non-upgrade name) must also remain placeable/craftable
+        ItemStack renamedFurnace = itemWithMeta(Material.FURNACE, "Kitchen Furnace", null);
+        assertNull(com.minionx.api.UpgradeRegistry.fromItemStack(renamedFurnace));
+        assertFalse(com.minionx.listener.CustomItemProtectionListener.isCustomUpgrade(renamedFurnace));
+        assertFalse(com.minionx.listener.CustomItemProtectionListener.isProtectedItem(renamedFurnace));
+
+        // Genuine Auto-Smelter (via PDC key or display name) MUST still be detected and protected
+        ItemStack pdcAutoSmelter = itemWithMeta(Material.FURNACE, null, "auto_smelter");
+        assertNotNull(com.minionx.api.UpgradeRegistry.fromItemStack(pdcAutoSmelter));
+        assertEquals(com.minionx.api.MinionUpgradeType.AUTO_SMELTER,
+                com.minionx.api.MinionUpgradeType.fromItemStack(pdcAutoSmelter));
+        assertTrue(com.minionx.listener.CustomItemProtectionListener.isCustomUpgrade(pdcAutoSmelter));
+        assertTrue(com.minionx.listener.CustomItemProtectionListener.isProtectedItem(pdcAutoSmelter));
+
+        ItemStack namedAutoSmelter = itemWithMeta(Material.FURNACE, "§6Auto-Smelter", null);
+        assertNotNull(com.minionx.api.UpgradeRegistry.fromItemStack(namedAutoSmelter));
+        assertEquals(com.minionx.api.MinionUpgradeType.AUTO_SMELTER,
+                com.minionx.api.MinionUpgradeType.fromItemStack(namedAutoSmelter));
+        assertTrue(com.minionx.listener.CustomItemProtectionListener.isCustomUpgrade(namedAutoSmelter));
+        assertTrue(com.minionx.listener.CustomItemProtectionListener.isProtectedItem(namedAutoSmelter));
+    }
+
+    private static ItemStack itemWithMeta(Material material, String displayName, String upgradePdcId) {
+        org.bukkit.persistence.PersistentDataContainer pdc = (org.bukkit.persistence.PersistentDataContainer) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.persistence.PersistentDataContainer.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.persistence.PersistentDataContainer.class},
+                (proxy, method, args) -> {
+                    String m = method.getName();
+                    if ("get".equals(m) && args != null && args.length >= 2
+                            && com.minionx.item.MinionItemFactory.UPGRADE_KEY.equals(args[0])) {
+                        return upgradePdcId;
+                    }
+                    if ("has".equals(m) && args != null && args.length >= 1
+                            && com.minionx.item.MinionItemFactory.UPGRADE_KEY.equals(args[0])) {
+                        return upgradePdcId != null;
+                    }
+                    if ("isEmpty".equals(m)) {
+                        return upgradePdcId == null;
+                    }
+                    return null;
+                });
+
+        org.bukkit.inventory.meta.ItemMeta meta = (org.bukkit.inventory.meta.ItemMeta) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.inventory.meta.ItemMeta.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.inventory.meta.ItemMeta.class},
+                (proxy, method, args) -> {
+                    String m = method.getName();
+                    if ("hasDisplayName".equals(m)) {
+                        return displayName != null;
+                    }
+                    if ("getDisplayName".equals(m)) {
+                        return displayName;
+                    }
+                    if ("getPersistentDataContainer".equals(m)) {
+                        return pdc;
+                    }
+                    return null;
+                });
+
+        return new ItemStack(material) {
+            @Override
+            public boolean hasItemMeta() {
+                return true;
+            }
+
+            @Override
+            public org.bukkit.inventory.meta.ItemMeta getItemMeta() {
+                return meta;
+            }
+        };
+    }
 }

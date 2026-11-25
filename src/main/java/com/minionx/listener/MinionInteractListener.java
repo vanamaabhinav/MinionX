@@ -4,7 +4,7 @@ import com.minionx.MinionX;
 import com.minionx.core.Minion;
 import com.minionx.core.OfflineCoordinator;
 import com.minionx.gui.MinionGUI;
-import com.minionx.hook.IslandHookManager;
+import com.minionx.hook.ProtectionHookManager;
 import com.minionx.util.ColorUtil;
 import com.minionx.visual.MinionHologram;
 import com.minionx.visual.MinionVisual;
@@ -15,12 +15,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockDispenseArmorEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -54,8 +56,8 @@ public class MinionInteractListener implements Listener {
             return;
         }
 
-        // Check island/owner access permissions
-        if (!IslandHookManager.canAccessMinion(player, minion)) {
+        // Check protection/owner access permissions
+        if (!ProtectionHookManager.canAccessMinion(player, minion)) {
             String noAccessMsg = MinionX.getInstance().getMessage(
                     "no-minion-access-permission", "&cYou do not have permission to access this minion!");
             player.sendMessage(ColorUtil.color(noAccessMsg));
@@ -146,8 +148,38 @@ public class MinionInteractListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockDispenseArmor(BlockDispenseArmorEvent event) {
+        if (isMinionArmorStand(event.getTargetEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onArmorStandManipulate(PlayerArmorStandManipulateEvent event) {
+        if (isMinionArmorStand(event.getRightClicked())) {
+            event.setCancelled(true);
+        }
+    }
+
+    public static boolean isMinionArmorStand(Entity entity) {
+        if (!(entity instanceof ArmorStand as)) return false;
+        try {
+            PersistentDataContainer pdc = as.getPersistentDataContainer();
+            if (pdc.get(MinionVisual.MINION_ENTITY_KEY, PersistentDataType.STRING) != null
+                    || pdc.get(MinionHologram.HOLOGRAM_KEY, PersistentDataType.STRING) != null) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return MinionX.getInstance() != null
+                && MinionX.getInstance().getMinionManager() != null
+                && MinionX.getInstance().getMinionManager().getMinionByEntityId(entity.getUniqueId()) != null;
+    }
+
     private Minion getMinionFromEntity(Entity entity) {
         if (!(entity instanceof ArmorStand as)) return null;
+        if (MinionX.getInstance() == null || MinionX.getInstance().getMinionManager() == null) return null;
 
         PersistentDataContainer pdc = as.getPersistentDataContainer();
         String minionIdStr = pdc.get(MinionVisual.MINION_ENTITY_KEY, PersistentDataType.STRING);

@@ -95,6 +95,13 @@ public class PriceRegistry {
         if (config == null) return;
 
         defaultPrice = config.getDouble("default-price", 1.0);
+        if (MinionX.getInstance() != null && MinionX.getInstance().getConfig() != null) {
+            if (MinionX.getInstance().getConfig().contains("prices.default-price")) {
+                defaultPrice = MinionX.getInstance().getConfig().getDouble("prices.default-price", defaultPrice);
+            } else if (MinionX.getInstance().getConfig().contains("default-price")) {
+                defaultPrice = MinionX.getInstance().getConfig().getDouble("default-price", defaultPrice);
+            }
+        }
 
         // 1. Load standard prices map
         ConfigurationSection sec = config.getConfigurationSection("prices");
@@ -206,6 +213,31 @@ public class PriceRegistry {
             } catch (Throwable ignored) {}
         }
 
+        // 2d. Match by native custom item hook ID (ItemsAdder, MMOItems, EcoItems)
+        try {
+            String customId = CustomItemHook.identifyCustomItem(item);
+            if (customId != null) {
+                String upperCustomId = customId.toUpperCase();
+                if (PRICES.containsKey(upperCustomId)) {
+                    return PRICES.get(upperCustomId);
+                }
+                int firstColon = upperCustomId.indexOf(':');
+                if (firstColon != -1 && firstColon < upperCustomId.length() - 1) {
+                    String sub = upperCustomId.substring(firstColon + 1);
+                    if (PRICES.containsKey(sub)) {
+                        return PRICES.get(sub);
+                    }
+                    int secondColon = sub.indexOf(':');
+                    if (secondColon != -1 && secondColon < sub.length() - 1) {
+                        String shortId = sub.substring(secondColon + 1);
+                        if (PRICES.containsKey(shortId)) {
+                            return PRICES.get(shortId);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
         // 3. Match against Compression Recipes (Super Compactor compressed enchanted items)
         try {
             for (CompressionManager.CompressionRecipe recipe : CompressionManager.getAllRecipes()) {
@@ -232,6 +264,11 @@ public class PriceRegistry {
     public static double getPrice(Material material) {
         if (material == null || material.isAir()) return 0.0;
         return PRICES.getOrDefault(material.name().toUpperCase(), defaultPrice);
+    }
+
+    public static double getPrice(String key) {
+        if (key == null || key.trim().isEmpty()) return 0.0;
+        return PRICES.getOrDefault(key.toUpperCase(), defaultPrice);
     }
 
     public static void setPrice(Material material, double price) {

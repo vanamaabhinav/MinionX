@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Global repeating task executing the autonomous action cycle for all active minions.
- * Supports MINER, COMBAT, FORAGING (trees & chopping), and FARMING (crops, stems, canes, cacti, mushrooms).
+ * Supports MINER, COMBAT, FORAGING (trees and chopping), and FARMING (crops, stems, canes, cacti, mushrooms).
  * Utilizes a bounded generational priority-queue scheduler with wall-clock due-times and incremental compaction.
  */
 public class MinionTickTask extends BukkitRunnable {
@@ -106,7 +106,7 @@ public class MinionTickTask extends BukkitRunnable {
         int inspected = 0;
         Iterator<ScheduledMinion> it = actionQueue.iterator();
         while (it.hasNext() && inspected < MAX_COMPACTION_ENTRIES_PER_TICK) {
-            if (System.nanoTime() - compStart >= MAX_COMPACTION_BUDGET_NANOS) {
+            if (inspected >= 20 && System.nanoTime() - compStart >= MAX_COMPACTION_BUDGET_NANOS) {
                 break;
             }
             inspected++;
@@ -683,7 +683,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         // 4. Advance growth of growing crops
         if (!growingCrops.isEmpty()) {
-            advanceCropGrowth(minion, growingCrops.getFirst());
+            advanceCropGrowth(minion, growingCrops.get(0));
             return;
         }
 
@@ -824,7 +824,7 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         if (!growingStems.isEmpty()) {
-            Block target = growingStems.getFirst();
+            Block target = growingStems.get(0);
             if (target.getBlockData() instanceof Ageable ageable) {
                 ageable.setAge(Math.min(7, ageable.getAge() + 2));
                 target.setBlockData(ageable);
@@ -1052,7 +1052,7 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         if (minion.wasLastActionPlace() && !harvestableMushrooms.isEmpty()) {
-            Block target = harvestableMushrooms.getFirst();
+            Block target = harvestableMushrooms.get(0);
             MinionAnimation.playMineAnimation(minion, target);
             target.setType(Material.AIR);
 
@@ -1063,7 +1063,7 @@ public class MinionTickTask extends BukkitRunnable {
             minion.setState(MinionState.IDLE);
             MinionHologram.updateHologram(minion);
         } else if (!plantableSpots.isEmpty()) {
-            Block target = plantableSpots.getFirst();
+            Block target = plantableSpots.get(0);
             target.setType(mushroomMat);
             MinionAnimation.playPlaceAnimation(minion, target);
 
@@ -1072,7 +1072,7 @@ public class MinionTickTask extends BukkitRunnable {
             minion.setState(MinionState.IDLE);
             MinionHologram.updateHologram(minion);
         } else if (!harvestableMushrooms.isEmpty()) {
-            Block target = harvestableMushrooms.getFirst();
+            Block target = harvestableMushrooms.get(0);
             MinionAnimation.playMineAnimation(minion, target);
             target.setType(Material.AIR);
 
@@ -1189,7 +1189,7 @@ public class MinionTickTask extends BukkitRunnable {
         // 2. Once pen reaches cap (or if no spawn space), SLAUGHTER A MOB IN RANGE
         if (!inRangeMobs.isEmpty()) {
             updateObstructionState(minion, isPartiallyObstructed);
-            Entity target = inRangeMobs.getFirst();
+            Entity target = inRangeMobs.get(0);
             minion.untrackSpawnedMob(target.getUniqueId());
             MinionAnimation.playMineAnimation(minion, target.getLocation().getBlock());
             target.remove();
@@ -1239,22 +1239,29 @@ public class MinionTickTask extends BukkitRunnable {
         for (ItemStack item : rolled) {
             ItemStack drop = item.clone();
             if (hasSmelter) {
-                if (drop.getType() == Material.COBBLESTONE) drop = new ItemStack(Material.STONE, drop.getAmount());
-                else if (drop.getType() == Material.RAW_IRON) drop = new ItemStack(Material.IRON_INGOT, drop.getAmount());
-                else if (drop.getType() == Material.RAW_GOLD) drop = new ItemStack(Material.GOLD_INGOT, drop.getAmount());
-                else if (drop.getType() == Material.RAW_COPPER) drop = new ItemStack(Material.COPPER_INGOT, drop.getAmount());
-                else if (drop.getType().name().endsWith("_LOG") || drop.getType().name().endsWith("_WOOD")) {
-                    drop = new ItemStack(Material.CHARCOAL, drop.getAmount());
-                }
+                drop = CompressionManager.applyAutoSmelt(drop);
             }
             finalDrops.add(drop);
         }
 
-        // Diamond Spreading check
-        boolean hasSpreading = minion.hasUpgrade(MinionUpgradeType.DIAMOND_SPREADING)
-                || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.DIAMOND_SPREADING);
-        if (hasSpreading && Math.random() < 0.10) {
-            finalDrops.add(new ItemStack(Material.DIAMOND, 1));
+        // Evaluate Spreading & Bonus Drops
+        if (com.minionx.util.FeatureToggle.isUpgradesEnabled()) {
+            CustomUpgrade u1 = minion.getCustomUpgrade1();
+            if (u1 != null && u1.isSpreading()) {
+                for (com.minionx.api.BonusDropEntry b : u1.getSpreadingItems()) {
+                    if (Math.random() < b.getChance()) {
+                        finalDrops.add(b.createItemStack());
+                    }
+                }
+            }
+            CustomUpgrade u2 = minion.getCustomUpgrade2();
+            if (u2 != null && u2.isSpreading()) {
+                for (com.minionx.api.BonusDropEntry b : u2.getSpreadingItems()) {
+                    if (Math.random() < b.getChance()) {
+                        finalDrops.add(b.createItemStack());
+                    }
+                }
+            }
         }
 
         int totalXp = (xpPerCount > 0 ? xpPerCount : 1) * harvestCount;
@@ -1350,11 +1357,7 @@ public class MinionTickTask extends BukkitRunnable {
         boolean hasSmelter = minion.hasUpgrade(MinionUpgradeType.AUTO_SMELTER)
                 || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
         if (hasSmelter) {
-            if (drop.getType() == Material.COBBLESTONE) return new ItemStack(Material.STONE, drop.getAmount());
-            if (drop.getType() == Material.RAW_IRON) return new ItemStack(Material.IRON_INGOT, drop.getAmount());
-            if (drop.getType().name().endsWith("_LOG") || drop.getType().name().endsWith("_WOOD")) {
-                return new ItemStack(Material.CHARCOAL, drop.getAmount());
-            }
+            return CompressionManager.applyAutoSmelt(drop);
         }
         return drop;
     }
@@ -1421,7 +1424,7 @@ public class MinionTickTask extends BukkitRunnable {
 
     private static <T> T getRandomElement(List<T> list) {
         if (list == null || list.isEmpty()) return null;
-        if (list.size() == 1) return list.getFirst();
+        if (list.size() == 1) return list.get(0);
         return list.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(list.size()));
     }
 

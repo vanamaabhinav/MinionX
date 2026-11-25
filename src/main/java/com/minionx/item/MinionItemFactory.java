@@ -1,12 +1,9 @@
 package com.minionx.item;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
-import com.destroystokyo.paper.profile.ProfileProperty;
 import com.minionx.MinionX;
 import com.minionx.api.*;
-import com.minionx.api.MinionSkin;
 import com.minionx.util.ColorUtil;
-import org.bukkit.Bukkit;
+import com.minionx.util.SkullUtil;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -20,7 +17,6 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Creates custom items representing Minions, Upgrades, and Fuels.
@@ -39,30 +35,30 @@ public class MinionItemFactory {
     public static final NamespacedKey SKIN_KEY = new NamespacedKey("minionx", "skin_type");
     public static final NamespacedKey STORAGE_KEY = new NamespacedKey("minionx", "storage_type");
 
-
     /**
      * Creates a placeable minion item for a built-in MinionType.
      */
     public static ItemStack createMinionItem(MinionType type, int tier, int harvested) {
-        if (type == null) return new ItemStack(Material.PLAYER_HEAD);
+        if (type == null)
+            return new ItemStack(Material.PLAYER_HEAD);
         MinionDefinition def = MinionRegistry.get(type.name().toLowerCase());
         int maxTier = def != null ? def.getMaxTier() : type.getMaxTier();
-        tier = Math.clamp(tier, 1, maxTier);
+        tier = Math.max(1, Math.min(maxTier, tier));
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
 
         if (meta != null) {
             String texture = def != null ? def.getSkullTexture(tier) : type.getSkullTexture();
             if (texture != null && !texture.isEmpty()) {
-                try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(texture.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                    profile.setProperty(new ProfileProperty("textures", texture));
-                    meta.setPlayerProfile(profile);
-                } catch (Exception ignored) {}
+                SkullUtil.applySkin(meta, texture);
             }
 
             String roman = MinionTier.toRoman(tier);
-            meta.setDisplayName(ColorUtil.color("&a" + type.getDisplayName() + " Minion " + roman));
+            String typeName = (def != null && MinionRegistry.hasCustomDisplayNameOverride(type.name())
+                    && def.getDisplayName() != null && !def.getDisplayName().isEmpty())
+                            ? def.getDisplayName()
+                            : type.getDisplayName();
+            meta.setDisplayName(ColorUtil.color("&a" + ColorUtil.formatMinionTitle(typeName) + " " + roman));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("item-lore.minion-item") : null;
@@ -75,7 +71,7 @@ public class MinionItemFactory {
             if (configuredLore != null && !configuredLore.isEmpty()) {
                 for (String line : configuredLore) {
                     lore.add(ColorUtil.color(line
-                            .replace("%type%", type.getDisplayName())
+                            .replace("%type%", typeName)
                             .replace("%tier%", String.valueOf(tier))
                             .replace("%tier_roman%", roman)
                             .replace("%delay%", String.format("%.1f", delay))
@@ -111,23 +107,21 @@ public class MinionItemFactory {
      * Creates a placeable minion item for a custom data-driven MinionDefinition.
      */
     public static ItemStack createCustomMinionItem(MinionDefinition def, int tier, int harvested) {
-        if (def == null) return new ItemStack(Material.PLAYER_HEAD);
-        tier = Math.clamp(tier, 1, def.getMaxTier());
+        if (def == null)
+            return new ItemStack(Material.PLAYER_HEAD);
+        tier = Math.max(1, Math.min(def.getMaxTier(), tier));
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
 
         if (meta != null) {
             String texture = def.getSkullTexture(tier);
             if (texture != null && !texture.isEmpty()) {
-                try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(texture.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                    profile.setProperty(new ProfileProperty("textures", texture));
-                    meta.setPlayerProfile(profile);
-                } catch (Exception ignored) {}
+                SkullUtil.applySkin(meta, texture);
             }
 
             String roman = MinionTier.toRoman(tier);
-            meta.setDisplayName(ColorUtil.color("&a" + def.getDisplayName() + " Minion " + roman));
+            meta.setDisplayName(
+                    ColorUtil.color("&a" + ColorUtil.formatMinionTitle(def.getDisplayName()) + " " + roman));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("item-lore.minion-item") : null;
@@ -175,57 +169,71 @@ public class MinionItemFactory {
     }
 
     public static boolean isMinionItem(ItemStack item) {
-        if (item == null || item.getType() != Material.PLAYER_HEAD) return false;
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) return false;
-        PersistentDataContainer pdc = meta.getPersistentDataContainer();
-        return pdc.has(IS_MINION_KEY, PersistentDataType.BYTE);
+        if (item == null || item.getType() != Material.PLAYER_HEAD)
+            return false;
+        try {
+            ItemMeta meta = item.getItemMeta();
+            if (meta == null)
+                return false;
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            return pdc.has(IS_MINION_KEY, PersistentDataType.BYTE);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     public static MinionType getMinionType(ItemStack item) {
-        if (!isMinionItem(item)) return null;
+        if (!isMinionItem(item))
+            return null;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         String typeStr = pdc.get(MINION_TYPE_KEY, PersistentDataType.STRING);
         return MinionType.fromString(typeStr);
     }
 
     public static String getCustomMinionId(ItemStack item) {
-        if (!isMinionItem(item)) return null;
+        if (!isMinionItem(item))
+            return null;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         return pdc.get(CUSTOM_MINION_ID_KEY, PersistentDataType.STRING);
     }
 
     public static int getMinionTier(ItemStack item) {
-        if (!isMinionItem(item)) return 1;
+        if (!isMinionItem(item))
+            return 1;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         Integer tier = pdc.get(MINION_TIER_KEY, PersistentDataType.INTEGER);
         return tier != null ? tier : 1;
     }
 
     public static int getMinionHarvested(ItemStack item) {
-        if (!isMinionItem(item)) return 0;
+        if (!isMinionItem(item))
+            return 0;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         Integer count = pdc.get(MINION_HARVESTED_KEY, PersistentDataType.INTEGER);
         return count != null ? count : 0;
     }
 
     public static String getSkinId(ItemStack item) {
-        if (item == null) return null;
+        if (item == null)
+            return null;
         ItemMeta meta = item.getItemMeta();
-        if (meta == null) return null;
+        if (meta == null)
+            return null;
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         return pdc.get(SKIN_KEY, PersistentDataType.STRING);
     }
 
     /**
-     * Creates a custom Minion Skin item that can be placed into the minion skin slot.
+     * Creates a custom Minion Skin item that can be placed into the minion skin
+     * slot.
      */
 
     /**
      * Creates a placeable Minion Storage item.
      */
     public static ItemStack createStorageItem(com.minionx.api.CustomMinionStorage storage) {
-        if (storage == null) return new ItemStack(Material.CHEST);
+        if (storage == null)
+            return new ItemStack(Material.CHEST);
         ItemStack item = new ItemStack(storage.getMaterial() != null ? storage.getMaterial() : Material.CHEST);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -246,7 +254,8 @@ public class MinionItemFactory {
     }
 
     public static String getStorageId(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return null;
+        if (item == null || !item.hasItemMeta())
+            return null;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         return pdc.get(STORAGE_KEY, PersistentDataType.STRING);
     }
@@ -256,17 +265,14 @@ public class MinionItemFactory {
     }
 
     public static ItemStack createSkinItem(MinionSkin skin) {
-        if (skin == null) return new ItemStack(Material.AIR);
+        if (skin == null)
+            return new ItemStack(Material.AIR);
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
         if (meta != null) {
             String texture = skin.getSkullTexture();
             if (texture != null && !texture.isEmpty()) {
-                try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(texture.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                    profile.setProperty(new ProfileProperty("textures", texture));
-                    meta.setPlayerProfile(profile);
-                } catch (Exception ignored) {}
+                SkullUtil.applySkin(meta, texture);
             }
 
             meta.setDisplayName(ColorUtil.color("&d" + skin.getDisplayName()));
@@ -274,7 +280,10 @@ public class MinionItemFactory {
             for (String l : skin.getDescription()) {
                 lore.add(ColorUtil.color(l));
             }
-            if (skin.hasArmorColor()) {
+            boolean isLeather = !skin.hasArmorMaterial() || skin.getArmorMaterial().name().startsWith("LEATHER_");
+            if (skin.hasArmorMaterial() && !isLeather) {
+                lore.add(ColorUtil.color("&7Armor Material: &f" + skin.getArmorMaterial().name()));
+            } else if (skin.hasArmorColor()) {
                 lore.add(ColorUtil.color("&7Armor Color: &f" + ColorUtil.toHexString(skin.getArmorColor())));
             } else if (skin.hasArmorMaterial()) {
                 lore.add(ColorUtil.color("&7Armor Material: &f" + skin.getArmorMaterial().name()));
@@ -296,10 +305,12 @@ public class MinionItemFactory {
     }
 
     public static String getFuelId(ItemStack item) {
-        if (item == null) return null;
+        if (item == null)
+            return null;
         try {
             ItemMeta meta = item.getItemMeta();
-            if (meta == null) return null;
+            if (meta == null)
+                return null;
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             return pdc.get(FUEL_KEY, PersistentDataType.STRING);
         } catch (Throwable t) {
@@ -308,10 +319,12 @@ public class MinionItemFactory {
     }
 
     public static String getUpgradeId(ItemStack item) {
-        if (item == null) return null;
+        if (item == null)
+            return null;
         try {
             ItemMeta meta = item.getItemMeta();
-            if (meta == null) return null;
+            if (meta == null)
+                return null;
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             return pdc.get(UPGRADE_KEY, PersistentDataType.STRING);
         } catch (Throwable t) {
@@ -323,7 +336,8 @@ public class MinionItemFactory {
      * Creates a custom Upgrade item from a CustomUpgrade definition.
      */
     public static ItemStack createUpgradeItem(CustomUpgrade upgrade) {
-        if (upgrade == null) return new ItemStack(Material.AIR);
+        if (upgrade == null)
+            return new ItemStack(Material.AIR);
         ItemStack item = new ItemStack(upgrade.getMaterial());
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -349,7 +363,8 @@ public class MinionItemFactory {
     }
 
     /**
-     * Creates a custom Upgrade item (Auto-Smelter, Compactor, Diamond Spreading, etc.).
+     * Creates a custom Upgrade item (Auto-Smelter, Compactor, Diamond Spreading,
+     * etc.).
      */
     public static ItemStack createUpgradeItem(MinionUpgradeType upgrade) {
         CustomUpgrade custom = UpgradeRegistry.get(upgrade.name().toLowerCase());
@@ -379,7 +394,8 @@ public class MinionItemFactory {
      * Creates a custom Fuel item from a CustomFuel definition.
      */
     public static ItemStack createFuelItem(CustomFuel fuel) {
-        if (fuel == null) return new ItemStack(Material.AIR);
+        if (fuel == null)
+            return new ItemStack(Material.AIR);
         ItemStack item = new ItemStack(fuel.getMaterial());
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -418,7 +434,8 @@ public class MinionItemFactory {
             meta.setDisplayName(ColorUtil.color("&b" + fuel.getDisplayName()));
             List<String> lore = new ArrayList<>();
             lore.add(ColorUtil.color("&7Increases minion speed by &a+" + (int) (fuel.getSpeedBuff() * 100) + "%.&7"));
-            lore.add(ColorUtil.color("&7Duration: &e" + (fuel.isPermanent() ? "Permanent" : (fuel.getDurationMillis() / (3600 * 1000L)) + " hours")));
+            lore.add(ColorUtil.color("&7Duration: &e"
+                    + (fuel.isPermanent() ? "Permanent" : (fuel.getDurationMillis() / (3600 * 1000L)) + " hours")));
             lore.add(ColorUtil.color("&7"));
             lore.add(ColorUtil.color("&ePlace in a Minion's fuel slot!"));
             meta.setLore(lore);

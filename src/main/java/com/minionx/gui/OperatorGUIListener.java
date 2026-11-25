@@ -24,6 +24,15 @@ import java.util.HashMap;
 @SuppressWarnings("deprecation")
 public class OperatorGUIListener implements Listener {
 
+    private final java.util.Map<java.util.UUID, Long> clickDebounce = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @EventHandler
+    public void onInventoryClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof OperatorHolder) {
+            clickDebounce.remove(event.getPlayer().getUniqueId());
+        }
+    }
+
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getInventory().getHolder() instanceof OperatorHolder holder)) {
@@ -36,6 +45,13 @@ public class OperatorGUIListener implements Listener {
             return;
         }
 
+        long now = System.currentTimeMillis();
+        Long lastClick = clickDebounce.get(player.getUniqueId());
+        if (lastClick != null && (now - lastClick) < 75L) {
+            return;
+        }
+        clickDebounce.put(player.getUniqueId(), now);
+
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || clicked.getType() == Material.AIR || clicked.getType() == Material.BLACK_STAINED_GLASS_PANE || clicked.getType() == Material.GRAY_STAINED_GLASS_PANE) {
             return;
@@ -45,7 +61,7 @@ public class OperatorGUIListener implements Listener {
 
         // 1. Main Hub View
         if (holder.getViewType() == OperatorHolder.ViewType.MAIN) {
-            handleMainClick(player, slot, clicked);
+            handleMainClick(player, slot, clicked, event.isShiftClick());
             return;
         }
 
@@ -91,60 +107,90 @@ public class OperatorGUIListener implements Listener {
         }
     }
 
-    private void handleMainClick(Player player, int slot, ItemStack clicked) {
-        if (slot == 20) {
+    private void handleMainClick(Player player, int slot, ItemStack clicked, boolean isShiftClick) {
+        if (slot == 10) {
             OperatorGUI.openMinionsCatalog(player);
-        } else if (slot == 22) {
+        } else if (slot == 11) {
             OperatorGUI.openFuelsCatalog(player);
-        } else if (slot == 24) {
+        } else if (slot == 13) {
             OperatorGUI.openUpgradesCatalog(player);
-        } else if (slot == 28) {
-            OperatorGUI.openSkinsCatalog(player, 0);
-        } else if (slot == 30) {
-            OperatorGUI.openKitsCatalog(player);
-        } else if (slot == 32) {
-            MinionCreatorGUI.open(player, null);
-        } else if (slot == 34) {
+        } else if (slot == 15) {
             OperatorGUI.openStoragesCatalog(player);
-        } else if (slot == 48 && clicked.getType() == Material.TNT) {
-            int count = MinionX.getInstance().getMinionManager().killAndPurgeAll();
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSuccessfully killed and purged " + count + " active minions, holograms, and tasks!"));
-            player.playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
-            OperatorGUI.openMain(player);
+        } else if (slot == 16) {
+            OperatorGUI.openSkinsCatalog(player, 0);
+        } else if (slot == 19) {
+            MinionCreatorGUI.open(player, null);
+        } else if (slot == 21 && clicked.getType() == Material.BEACON) {
+            TierEditorGUI.openOverview(player);
+        } else if (slot == 22) {
+            MinionSkinCreatorGUI.open(player, null);
+        } else if (slot == 23) {
+            FuelCreatorGUI.open(player, null);
+        } else if (slot == 25) {
+            UpgradeCreatorGUI.open(player, null);
+        } else if (slot == 30) {
+            player.closeInventory();
+            MinionStorageCreatorGUI.open(player, null);
+        } else if (slot == 32) {
+            OperatorGUI.openKitsCatalog(player);
         } else if (slot == 45 && clicked.getType() == Material.BARRIER) {
             player.closeInventory();
-        } else if (slot == 49 && clicked.getType() == Material.BEACON) {
-            TierEditorGUI.openOverview(player);
-        } else if (slot == 50) {
-            MinionSkinCreatorGUI.open(player, null);
-        } else if (slot == 51) {
-            boolean newState = !QuarantineManager.isQuarantined();
-            QuarantineManager.setQuarantined(newState);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(newState ? "&cEmergency Quarantine Mode is now &lACTIVE&c!" : "&aEmergency Quarantine Mode is now &lINACTIVE&a!"));
-            player.playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1.0f, 1.0f);
-            OperatorGUI.openMain(player);
-        } else if (slot == 53 && clicked.getType() == Material.REPEATER) {
+        } else if (slot == 47 && clicked.getType() == Material.REPEATER) {
             MinionX.getInstance().reloadConfig();
             MinionX.getInstance().loadRegistries();
             player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aConfiguration and registries reloaded successfully."));
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
             OperatorGUI.openMain(player);
+        } else if (slot == 49) {
+            boolean newState = !QuarantineManager.isQuarantined();
+            QuarantineManager.setQuarantined(newState);
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(newState ? "&cEmergency Quarantine Mode is now &lACTIVE&c!" : "&aEmergency Quarantine Mode is now &lINACTIVE&a!"));
+            player.playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1.0f, 1.0f);
+            OperatorGUI.openMain(player);
+        } else if (slot == 53 && clicked.getType() == Material.TNT) {
+            if (!isShiftClick) {
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&cShift-Click TNT to purge all active minions!"));
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                return;
+            }
+            int count = MinionX.getInstance().getMinionManager().killAndPurgeAll();
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSuccessfully killed and purged " + count + " active minions, holograms, and tasks!"));
+            player.playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
+            OperatorGUI.openMain(player);
         }
     }
 
     private void handleMinionsCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        String currentFilter = null;
+        int currentPage = 0;
+        if (holder != null && holder.getContext() instanceof OperatorHolder.MinionsCatalogContext ctx) {
+            currentFilter = ctx.getFilter();
+            currentPage = ctx.getPage();
+        }
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openMinionsCatalog(player, currentFilter, currentPage - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
             return;
         }
 
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openMinionsCatalog(player, currentFilter, currentPage + 1);
+            return;
+        }
+
         // Category tabs
-        if (slot == 1) { OperatorGUI.openMinionsCatalog(player, null); return; }
-        if (slot == 2) { OperatorGUI.openMinionsCatalog(player, "MINER"); return; }
-        if (slot == 3) { OperatorGUI.openMinionsCatalog(player, "FORAGING"); return; }
-        if (slot == 4) { OperatorGUI.openMinionsCatalog(player, "FARMING"); return; }
-        if (slot == 5) { OperatorGUI.openMinionsCatalog(player, "COMBAT"); return; }
-        if (slot == 6) { OperatorGUI.openMinionsCatalog(player, "CUSTOM"); return; }
+        if (slot == 1) { OperatorGUI.openMinionsCatalog(player, null, 0); return; }
+        if (slot == 2) { OperatorGUI.openMinionsCatalog(player, "MINER", 0); return; }
+        if (slot == 3) { OperatorGUI.openMinionsCatalog(player, "FORAGING", 0); return; }
+        if (slot == 4) { OperatorGUI.openMinionsCatalog(player, "FARMING", 0); return; }
+        if (slot == 5) { OperatorGUI.openMinionsCatalog(player, "COMBAT", 0); return; }
+        if (slot == 6) { OperatorGUI.openMinionsCatalog(player, "CUSTOM", 0); return; }
 
         String customId = MinionItemFactory.getCustomMinionId(clicked);
         MinionDefinition def = customId != null ? MinionRegistry.get(customId) : null;
@@ -208,8 +254,21 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleFuelsCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openFuelsCatalog(player, page - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openFuelsCatalog(player, page + 1);
             return;
         }
 
@@ -238,8 +297,21 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleUpgradesCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openUpgradesCatalog(player, page - 1);
+            return;
+        }
+
         if (slot == 49 && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openUpgradesCatalog(player, page + 1);
             return;
         }
 
@@ -331,14 +403,35 @@ public class OperatorGUIListener implements Listener {
     }
 
     private void handleStoragesCatalogClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
-        if (slot == 45) {
+        OperatorHolder holder = (OperatorHolder) event.getInventory().getHolder();
+        int page = (holder != null && holder.getContext() instanceof Integer p) ? p : 0;
+
+        if (slot == 45 && clicked.getType() == Material.ARROW) {
+            if (page > 0) {
+                OperatorGUI.openStoragesCatalog(player, page - 1);
+            } else {
+                OperatorGUI.openMain(player);
+            }
+            return;
+        }
+
+        if ((slot == 48 || slot == 49) && clicked.getType() == Material.ARROW) {
             OperatorGUI.openMain(player);
             return;
         }
 
-        if (slot == 49) {
+        if ((slot == 49 || slot == 50) && clicked.getType() == Material.ANVIL) {
             player.closeInventory();
             MinionStorageCreatorGUI.open(player, null);
+            return;
+        }
+
+        if (slot == 53 && clicked.getType() == Material.ARROW) {
+            OperatorGUI.openStoragesCatalog(player, page + 1);
+            return;
+        }
+
+        if (clicked.getType() == Material.BARREL && slot == 4) {
             return;
         }
 

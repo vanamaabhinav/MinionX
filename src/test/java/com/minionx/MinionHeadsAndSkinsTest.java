@@ -146,6 +146,9 @@ public class MinionHeadsAndSkinsTest {
         assertEquals(org.bukkit.Material.GOLDEN_CHESTPLATE, gold.getArmorMaterial());
         assertFalse(gold.hasArmorColor());
         assertEquals(org.bukkit.Material.GOLDEN_AXE, gold.getHandItem().getType());
+
+        // Restore clean built-in skin state for subsequent tests
+        MinionSkinRegistry.loadBuiltinSkins();
     }
 
     @Test
@@ -157,5 +160,100 @@ public class MinionHeadsAndSkinsTest {
         assertEquals(org.bukkit.Color.RED, com.minionx.util.ColorUtil.parseColor("RED"));
         assertEquals(org.bukkit.Color.BLUE, com.minionx.util.ColorUtil.parseColor("BLUE"));
         assertEquals("#FF5555", com.minionx.util.ColorUtil.toHexString(org.bukkit.Color.fromRGB(255, 85, 85)));
+    }
+
+    @Test
+    @DisplayName("All built-in skins and default minion heads decode to valid Mojang texture URLs")
+    void testAllBuiltinSkinsAndMinionHeadsDecodeValidTextureUrls() {
+        MinionSkinRegistry.loadBuiltinSkins();
+        assertTrue(MinionSkinRegistry.getAll().size() >= 55, "Expected 55 skins from unified skins.yml");
+        for (String id : java.util.List.of("santa", "frost_knight", "shadow_ninja", "golden_king", "emerald_sorcerer", "snowman", "robot")) {
+            MinionSkin skin = MinionSkinRegistry.get(id);
+            assertNotNull(skin, "Missing skin: " + id);
+            assertValidTextureUrl(skin.getSkullTexture(), "skin:" + id);
+        }
+        for (MinionSkin skin : MinionSkinRegistry.getAll()) {
+            assertValidTextureUrl(skin.getSkullTexture(), "skin:" + skin.getId());
+        }
+        for (MinionDefinition def : MinionRegistry.getAll()) {
+            if (MinionRegistry.isCustom(def.getId())) continue;
+            assertValidTextureUrl(def.getDefaultSkullTexture(), "def:" + def.getId());
+            for (int t = 1; t <= 12; t++) {
+                String tierHead = def.getSkullTexture(t);
+                if (tierHead != null && !tierHead.isEmpty()) {
+                    assertValidTextureUrl(tierHead, "def:" + def.getId() + ":t" + t);
+                }
+            }
+        }
+        for (MinionType mt : MinionType.values()) {
+            assertValidTextureUrl(mt.getSkullTexture(), "enum:" + mt.name());
+        }
+    }
+
+    @Test
+    @DisplayName("Bundled minions.yml contains all 37 defaults with grouped tier-styles and supports overrides")
+    void testBundledMinionsYamlDefaultsAndOverrides() throws Exception {
+        try (java.io.InputStream in = getClass().getClassLoader().getResourceAsStream("minions.yml")) {
+            assertNotNull(in, "minions.yml resource must exist");
+            org.bukkit.configuration.file.YamlConfiguration cfg =
+                    org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                            new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            MinionRegistry.load(cfg);
+        }
+
+        try {
+            assertFalse(MinionRegistry.isCustom("cobblestone"));
+            assertTrue(MinionRegistry.isCustom("ruby_minion"));
+            MinionDefinition cobble = MinionRegistry.get("cobblestone");
+            assertNotNull(cobble);
+            assertEquals(12, cobble.getMaxTier());
+            assertEquals(12, cobble.getTierStyles().size());
+            assertNotEquals(cobble.getSkullTexture(1), cobble.getSkullTexture(11));
+
+            MinionDefinition oak = MinionRegistry.get("oak");
+            assertNotNull(oak);
+            assertEquals(org.bukkit.Material.OAK_LOG, oak.getTargetBlock());
+            assertNotNull(oak.getSecondaryDropItem());
+            assertEquals(org.bukkit.Material.APPLE, oak.getSecondaryDropItem().getType());
+            assertEquals(0.05, oak.getSecondaryDropChance(), 1e-6);
+
+            MinionDefinition redstone = MinionRegistry.get("redstone");
+            assertNotNull(redstone);
+            assertEquals(4, redstone.getExactDropItem().getAmount());
+
+            MinionDefinition cow = MinionRegistry.get("cow");
+            assertNotNull(cow);
+            assertEquals("COW", cow.getTargetMob());
+
+            // Partial override on built-in cobblestone preserves defaults while overriding name, color & tier head
+            org.bukkit.configuration.file.YamlConfiguration overrideCfg = new org.bukkit.configuration.file.YamlConfiguration();
+            overrideCfg.set("custom-minions.cobblestone.display-name", "&bCustom Cobble");
+            overrideCfg.set("custom-minions.cobblestone.armor-color", "#FF5555");
+            overrideCfg.set("custom-minions.cobblestone.tier-styles.1.skull-texture", "custom_t1_tex");
+            MinionRegistry.load(overrideCfg);
+
+            MinionDefinition overridden = MinionRegistry.get("cobblestone");
+            assertNotNull(overridden);
+            assertFalse(MinionRegistry.isCustom("cobblestone"));
+            assertEquals("§bCustom Cobble", overridden.getDisplayName());
+            assertEquals(org.bukkit.Color.fromRGB(255, 85, 85), overridden.getArmorColor(1));
+            assertEquals("custom_t1_tex", overridden.getSkullTexture(1));
+            assertEquals(org.bukkit.Material.COBBLESTONE, overridden.getTargetBlock());
+
+            com.minionx.core.Minion placed = new com.minionx.core.Minion(
+                    java.util.UUID.randomUUID(), MinionType.COBBLESTONE, 1);
+            assertEquals("§bCustom Cobble", placed.getDisplayName());
+        } finally {
+            MinionRegistry.load(null);
+        }
+    }
+
+    private static void assertValidTextureUrl(String base64, String label) {
+        assertNotNull(base64, "Null texture for " + label);
+        String decoded = new String(java.util.Base64.getDecoder().decode(base64), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(decoded.contains("http://textures.minecraft.net/texture/") || decoded.contains("https://textures.minecraft.net/texture/"),
+                "Invalid texture URL JSON for " + label);
+        assertFalse(decoded.contains("14a243e559e99a10bf1ae4e6bafbf410588a15a3d6c5c8ef29c1a8bdb5f31acc"),
+                "Legacy dead 404 texture found in " + label);
     }
 }

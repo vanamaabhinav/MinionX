@@ -85,8 +85,8 @@ public class AutoSellerAndCustomPricesTest {
 
         assertEquals(160.0, PriceRegistry.getAllPrices().get("ENCHANTED_COBBLESTONE"), 0.001);
         assertEquals(1, PriceRegistry.getCustomPrices().size());
-        assertEquals("ruby_crystal", PriceRegistry.getCustomPrices().getFirst().getId());
-        assertEquals(250.0, PriceRegistry.getCustomPrices().getFirst().getPrice(), 0.001);
+        assertEquals("ruby_crystal", PriceRegistry.getCustomPrices().get(0).getId());
+        assertEquals(250.0, PriceRegistry.getCustomPrices().get(0).getPrice(), 0.001);
     }
 
     @Test
@@ -146,5 +146,80 @@ public class AutoSellerAndCustomPricesTest {
 
         // 10 diamonds * 8.0 price * 90% enchanted hopper ratio = 72.0 coins
         assertEquals(72.0, minion.getShippingCoins(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Should auto-sell unpriced items at default fallback price instead of halting")
+    void testUnpricedItemAutoSellWithDefaultPrice() {
+        PriceRegistry.setDefaultPrice(1.0);
+
+        // Sponge has no entry in default prices.yml
+        ItemStack unpricedItem = new ItemStack(Material.SPONGE, 10);
+        assertEquals(1.0, PriceRegistry.getPrice(unpricedItem), 0.001);
+
+        Minion minion = new Minion(UUID.randomUUID(), MinionType.COBBLESTONE, 1);
+        minion.setShippingId("budget_hopper"); // 50% sell ratio
+        minion.setShippingCoins(0.0);
+
+        // Fill single internal slot with cobble
+        minion.getInventory().add(new ItemStack(Material.COBBLESTONE, 64));
+
+        // When inventory is full, canAccept must accept unpriced items via default-price
+        assertTrue(minion.canAccept(unpricedItem));
+
+        // Adding unpriced items must sell at default-price (10 * 1.0 * 0.50 = 5.0 coins)
+        boolean accepted = minion.addItem(unpricedItem);
+        assertTrue(accepted);
+        assertEquals(5.0, minion.getShippingCoins(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Should allow configuring custom default-price for unpriced items")
+    void testConfigurableDefaultPrice() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("default-price", 2.5);
+        config.set("prices.COBBLESTONE", 1.0);
+        PriceRegistry.load(config);
+
+        assertEquals(2.5, PriceRegistry.getDefaultPrice(), 0.001);
+
+        // Unpriced item gets custom default-price 2.5
+        ItemStack unpriced = new ItemStack(Material.SPONGE, 4);
+        assertEquals(2.5, PriceRegistry.getPrice(unpriced), 0.001);
+
+        Minion minion = new Minion(UUID.randomUUID(), MinionType.COBBLESTONE, 1);
+        minion.setShippingId("enchanted_hopper"); // 90% sell ratio
+        minion.getInventory().add(new ItemStack(Material.COBBLESTONE, 64));
+
+        assertTrue(minion.canAccept(unpriced));
+        boolean accepted = minion.addItem(unpriced);
+        assertTrue(accepted);
+
+        // 4 * 2.5 * 0.90 = 9.0 coins
+        assertEquals(9.0, minion.getShippingCoins(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Should halt on explicit 0.0 priced material while unpriced material sells at default-price")
+    void testExplicitZeroPriceHaltsAutoSellerWhileUnpricedSellsAtDefault() {
+        PriceRegistry.setDefaultPrice(1.5);
+        PriceRegistry.setPrice(Material.DIRT, 0.0);
+
+        Minion minion = new Minion(UUID.randomUUID(), MinionType.COBBLESTONE, 1);
+        minion.setShippingId("budget_hopper"); // 50% ratio
+        minion.setShippingCoins(0.0);
+        minion.getInventory().add(new ItemStack(Material.COBBLESTONE, 64));
+
+        // Explicit 0.0 price must be rejected rather than voiding for zero coins
+        ItemStack zeroPriced = new ItemStack(Material.DIRT, 8);
+        assertFalse(minion.canAccept(zeroPriced));
+        assertFalse(minion.addItem(zeroPriced));
+        assertEquals(0.0, minion.getShippingCoins(), 0.001);
+
+        // Unlisted material uses default-price (1.5 * 8 * 0.50 = 6.0 coins)
+        ItemStack unlisted = new ItemStack(Material.SPONGE, 8);
+        assertTrue(minion.canAccept(unlisted));
+        assertTrue(minion.addItem(unlisted));
+        assertEquals(6.0, minion.getShippingCoins(), 0.001);
     }
 }

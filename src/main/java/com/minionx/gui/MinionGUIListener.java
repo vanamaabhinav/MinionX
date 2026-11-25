@@ -28,6 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.bukkit.configuration.file.YamlConfiguration;
 import com.minionx.storage.MinionStorage;
@@ -39,6 +40,21 @@ import com.minionx.storage.DatabaseStorage;
  * swift shift-click equipping, and smooth Bedrock/Java inventory navigation.
  */
 public class MinionGUIListener implements Listener {
+
+    private final Map<UUID, Long> clickDebounce = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @EventHandler
+    public void onInventoryClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof MinionHolder holder) {
+            clickDebounce.remove(event.getPlayer().getUniqueId());
+            Minion minion = holder.getMinion();
+            if (minion != null && MinionX.getInstance() != null && MinionX.getInstance().getMinionStorage() != null) {
+                com.minionx.storage.DatabaseStorage.MinionSnapshot snap = com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
+                MinionX.getInstance().getMinionStorage().submitMutation(snap, minion.getStateRevision());
+                MinionX.getInstance().getMinionStorage().flushPendingMutationsAsync();
+            }
+        }
+    }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
@@ -64,6 +80,14 @@ public class MinionGUIListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
+
+        long now = System.currentTimeMillis();
+        Long lastClick = clickDebounce.get(player.getUniqueId());
+        if (lastClick != null && (now - lastClick) < 75L) {
+            event.setCancelled(true);
+            return;
+        }
+        clickDebounce.put(player.getUniqueId(), now);
 
         Minion minion = holder.getMinion();
         if (minion == null) return;
@@ -157,8 +181,16 @@ public class MinionGUIListener implements Listener {
             if (nextTier > minion.getMaxTier()) {
                 player.sendMessage(ColorUtil.color("&cThis minion is already at the maximum tier (" + MinionTier.toRoman(minion.getMaxTier()) + ")!"));
             } else {
-                UpgradeCostHelper.Requirement req = UpgradeCostHelper.getRequirement(minion);
-                player.sendMessage(ColorUtil.color("&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires: &a" + req.getRequiredAmount() + "x " + req.getDisplayName() + " &7(Use Quick-Upgrade below!)"));
+                List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(minion);
+                if (reqs.size() == 1) {
+                    UpgradeCostHelper.Requirement req = reqs.get(0);
+                    player.sendMessage(ColorUtil.color("&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires: &a" + req.getRequiredAmount() + "x " + req.getDisplayName() + " &7(Use Quick-Upgrade below!)"));
+                } else {
+                    player.sendMessage(ColorUtil.color("&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires:"));
+                    for (UpgradeCostHelper.Requirement r : reqs) {
+                        player.sendMessage(ColorUtil.color("&7 - &a" + r.getRequiredAmount() + "x " + r.getDisplayName()));
+                    }
+                }
             }
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
             return;
@@ -244,7 +276,7 @@ public class MinionGUIListener implements Listener {
             MinionSkin oldSkin = minion.getSkin();
             minion.setSkinId(null);
             ItemStack skinItem = com.minionx.item.MinionItemFactory.createSkinItem(oldSkin);
-            player.getInventory().addItem(skinItem);
+            giveOrDrop(player, skinItem);
             com.minionx.visual.MinionVisual.spawnOrUpdate(minion);
             MinionGUI.open(player, minion);
             player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aRemoved &d" + oldSkin.getDisplayName() + " &afrom minion!"));
@@ -268,7 +300,7 @@ public class MinionGUIListener implements Listener {
             }
             MinionSkin oldSkin = minion.getSkin();
             ItemStack oldItem = com.minionx.item.MinionItemFactory.createSkinItem(oldSkin);
-            player.getInventory().addItem(oldItem);
+            giveOrDrop(player, oldItem);
         }
 
         minion.setSkinId(skinId);
@@ -429,7 +461,7 @@ public class MinionGUIListener implements Listener {
                 }
 
                 if (hopper != null) {
-                    player.getInventory().addItem(MinionItemFactory.createUpgradeItem(hopper));
+                    giveOrDrop(player, MinionItemFactory.createUpgradeItem(hopper));
                     player.sendMessage(ColorUtil.color("&aRemoved Automated Shipping hopper (&f" + hopper.getDisplayName() + "&a)!"));
                 }
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
@@ -481,15 +513,27 @@ public class MinionGUIListener implements Listener {
             return;
         }
 
-        UpgradeCostHelper.Requirement req = UpgradeCostHelper.getRequirement(minion);
+        List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(minion);
 
-        if (!UpgradeCostHelper.hasEnoughItems(player, req)) {
-            String template = MinionX.getInstance().getMessage("not-enough-resources",
-                    MinionX.getInstance().getMessage("not-enough-items", "&cYou need %cost%x %material% to upgrade to Tier %tier%!"));
-            String msg = template.replace("%cost%", String.valueOf(req.getRequiredAmount()))
-                    .replace("%material%", req.getDisplayName())
-                    .replace("%tier%", MinionTier.toRoman(currentTier + 1));
-            player.sendMessage(ColorUtil.color(msg));
+        if (!UpgradeCostHelper.hasAllRequirements(player, reqs)) {
+            if (reqs.size() == 1) {
+                UpgradeCostHelper.Requirement req = reqs.get(0);
+                String template = MinionX.getInstance().getMessage("not-enough-resources",
+                        MinionX.getInstance().getMessage("not-enough-items", "&cYou need %cost%x %material% to upgrade to Tier %tier%!"));
+                String msg = template.replace("%cost%", String.valueOf(req.getRequiredAmount()))
+                        .replace("%material%", req.getDisplayName())
+                        .replace("%tier%", MinionTier.toRoman(currentTier + 1));
+                player.sendMessage(ColorUtil.color(msg));
+            } else {
+                player.sendMessage(ColorUtil.color("&cMissing required items to upgrade to Tier " + MinionTier.toRoman(currentTier + 1) + ":"));
+                for (UpgradeCostHelper.Requirement req : reqs) {
+                    int have = UpgradeCostHelper.countMatchingItems(player, req);
+                    if (have < req.getRequiredAmount()) {
+                        int needed = req.getRequiredAmount() - have;
+                        player.sendMessage(ColorUtil.color("&7 - &c" + needed + "x more " + req.getDisplayName()));
+                    }
+                }
+            }
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -502,14 +546,14 @@ public class MinionGUIListener implements Listener {
             return;
         }
 
-        UpgradeCostHelper.removeMatchingItems(player, req);
+        UpgradeCostHelper.removeAllRequirements(player, reqs);
         minion.setTier(currentTier + 1);
 
         MinionHologram.updateHologram(minion);
         MinionVisual.spawnOrUpdate(minion);
 
         String template = MinionX.getInstance().getConfig().getString("messages.upgraded", "&aUpgraded to %minion% %tier%!");
-        String msg = template.replace("%minion%", minion.getDisplayName())
+        String msg = template.replace("%minion%", ColorUtil.formatMinionTitle(minion.getDisplayName()))
                 .replace("%tier%", MinionTier.toRoman(minion.getTier()));
         player.sendMessage(ColorUtil.color(msg));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.2f);
@@ -1200,7 +1244,7 @@ public class MinionGUIListener implements Listener {
 
             if (currentFuel.isPermanent()) {
                 minion.setFuel((CustomFuel) null);
-                player.getInventory().addItem(MinionItemFactory.createFuelItem(currentFuel));
+                giveOrDrop(player, MinionItemFactory.createFuelItem(currentFuel));
                 player.sendMessage(ColorUtil.color("&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion."));
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
                 MinionGUI.open(player, minion);
@@ -1218,7 +1262,7 @@ public class MinionGUIListener implements Listener {
                 player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.2f);
             } else {
                 minion.setFuel((CustomFuel) null);
-                player.getInventory().addItem(MinionItemFactory.createFuelItem(currentFuel));
+                giveOrDrop(player, MinionItemFactory.createFuelItem(currentFuel));
                 player.sendMessage(ColorUtil.color("&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion."));
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
             }
@@ -1286,7 +1330,7 @@ public class MinionGUIListener implements Listener {
         if (oldFuel == null) return;
 
         if (oldFuel.isPermanent()) {
-            player.getInventory().addItem(MinionItemFactory.createFuelItem(oldFuel));
+            giveOrDrop(player, MinionItemFactory.createFuelItem(oldFuel));
             player.sendMessage(ColorUtil.color("&eReturned previous " + oldFuel.getDisplayName() + " &eto your inventory."));
         } else {
             boolean destroyOnRemoval = MinionX.getInstance().getConfig()
@@ -1296,12 +1340,40 @@ public class MinionGUIListener implements Listener {
                 player.sendMessage(ColorUtil.color(template.replace("%fuel%", oldFuel.getDisplayName())));
                 player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1.2f);
             } else {
-                player.getInventory().addItem(MinionItemFactory.createFuelItem(oldFuel));
+                giveOrDrop(player, MinionItemFactory.createFuelItem(oldFuel));
             }
         }
     }
 
     private void handleUpgradeShiftClick(Player player, Minion minion, ItemStack clicked, CustomUpgrade upgrade) {
+        if (upgrade == null) return;
+
+        if (upgrade.isAutoSeller()) {
+            handleShippingShiftClick(player, minion, clicked, upgrade);
+            return;
+        }
+
+        if (!isStackableUpgrade(upgrade) && hasSameUpgradeEquipped(minion, upgrade, -1)) {
+            player.sendMessage(ColorUtil.color("&cThis minion already has this unique upgrade equipped!"));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
+
+        if (upgrade.getAreaExpansion() > 0 && minion.getLocation() != null) {
+            int targetSlot = minion.getCustomUpgrade1() == null ? 1 : (minion.getCustomUpgrade2() == null ? 2 : 0);
+            if (targetSlot > 0) {
+                int otherExp = (targetSlot == 1 ? (minion.getCustomUpgrade2() != null ? minion.getCustomUpgrade2().getAreaExpansion() : 0)
+                                                : (minion.getCustomUpgrade1() != null ? minion.getCustomUpgrade1().getAreaExpansion() : 0));
+                int prospectiveRadius = 2 + otherExp + upgrade.getAreaExpansion();
+                if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
+                    int dim = prospectiveRadius * 2 + 1;
+                    player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    return;
+                }
+            }
+        }
+
         if (minion.getCustomUpgrade1() == null) {
             consumeItem(clicked, 1);
             minion.setUpgrade1(upgrade);
@@ -1357,9 +1429,27 @@ public class MinionGUIListener implements Listener {
                 return;
             }
 
+            if (!isStackableUpgrade(upgrade) && hasSameUpgradeEquipped(minion, upgrade, slotNum)) {
+                player.sendMessage(ColorUtil.color("&cThis minion already has this unique upgrade equipped!"));
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                return;
+            }
+
+            if (upgrade.getAreaExpansion() > 0 && minion.getLocation() != null) {
+                int otherExp = (slotNum == 1 ? (minion.getCustomUpgrade2() != null ? minion.getCustomUpgrade2().getAreaExpansion() : 0)
+                                             : (minion.getCustomUpgrade1() != null ? minion.getCustomUpgrade1().getAreaExpansion() : 0));
+                int prospectiveRadius = 2 + otherExp + upgrade.getAreaExpansion();
+                if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
+                    int dim = prospectiveRadius * 2 + 1;
+                    player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    return;
+                }
+            }
+
             CustomUpgrade previous = slotNum == 1 ? minion.getCustomUpgrade1() : minion.getCustomUpgrade2();
             if (previous != null) {
-                player.getInventory().addItem(MinionItemFactory.createUpgradeItem(previous));
+                giveOrDrop(player, MinionItemFactory.createUpgradeItem(previous));
                 player.sendMessage(ColorUtil.color("&eReturned previous " + previous.getDisplayName() + " &eto your inventory."));
             }
 
@@ -1385,7 +1475,7 @@ public class MinionGUIListener implements Listener {
             if (slotNum == 1) minion.setUpgrade1((CustomUpgrade) null);
             else minion.setUpgrade2((CustomUpgrade) null);
 
-            player.getInventory().addItem(MinionItemFactory.createUpgradeItem(current));
+            giveOrDrop(player, MinionItemFactory.createUpgradeItem(current));
             player.sendMessage(ColorUtil.color("&eRemoved " + current.getDisplayName() + "."));
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
             MinionGUI.open(player, minion);
@@ -1432,6 +1522,58 @@ public class MinionGUIListener implements Listener {
         double xpPer = MinionX.getInstance().getConfig().getDouble("skill-rewards.types." + typeId + ".xp-per-item", 0.0);
         if (skill != null && xpPer > 0) {
             SkillHook.addSkillXp(player, skill, xpPer * amount);
+        }
+    }
+
+    private boolean isStackableUpgrade(CustomUpgrade upgrade) {
+        if (upgrade == null) return false;
+        for (CustomUpgrade.UpgradeBehavior b : upgrade.getBehaviors()) {
+            if (isExclusiveBehavior(b)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean hasSameUpgradeEquipped(Minion minion, CustomUpgrade upgrade, int targetSlot) {
+        if (minion == null || upgrade == null) return false;
+        String id = upgrade.getId();
+        if (targetSlot != 1) {
+            CustomUpgrade u1 = minion.getCustomUpgrade1();
+            if (u1 != null) {
+                if (u1.getId().equalsIgnoreCase(id)) return true;
+                for (CustomUpgrade.UpgradeBehavior b : upgrade.getBehaviors()) {
+                    if (isExclusiveBehavior(b) && u1.hasBehavior(b)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (targetSlot != 2) {
+            CustomUpgrade u2 = minion.getCustomUpgrade2();
+            if (u2 != null) {
+                if (u2.getId().equalsIgnoreCase(id)) return true;
+                for (CustomUpgrade.UpgradeBehavior b : upgrade.getBehaviors()) {
+                    if (isExclusiveBehavior(b) && u2.hasBehavior(b)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isExclusiveBehavior(CustomUpgrade.UpgradeBehavior b) {
+        return b == CustomUpgrade.UpgradeBehavior.AUTO_SMELTER
+                || b == CustomUpgrade.UpgradeBehavior.COMPACTOR
+                || b == CustomUpgrade.UpgradeBehavior.SUPER_COMPACTOR;
+    }
+
+    private void giveOrDrop(Player player, ItemStack item) {
+        if (player == null || item == null || item.getType() == Material.AIR) return;
+        HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(item);
+        for (ItemStack left : leftover.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), left);
         }
     }
 }

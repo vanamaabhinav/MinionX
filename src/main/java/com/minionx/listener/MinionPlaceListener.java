@@ -8,6 +8,7 @@ import org.bukkit.persistence.PersistentDataType;
 import com.minionx.MinionX;
 import com.minionx.api.MinionType;
 import com.minionx.core.Minion;
+import com.minionx.core.MinionManager;
 import com.minionx.core.PlayerLimitManager;
 import com.minionx.hook.ProtectionHookManager;
 import com.minionx.item.MinionItemFactory;
@@ -20,16 +21,23 @@ import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -123,14 +131,6 @@ public class MinionPlaceListener implements Listener {
             }
         }
 
-        // 2. Check Land & Claim Permissions (GriefPrevention, BentoBox, WorldGuard, Towny, Lands)
-        if (!ProtectionHookManager.canPlaceMinion(player, placeBlock.getLocation())) {
-            String noPermMsg = config.getString("messages.no-island-place-permission", "&cYou do not have permission to place minions here!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
-            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-            return;
-        }
-
         String customId = MinionItemFactory.getCustomMinionId(item);
         MinionType type = MinionItemFactory.getMinionType(item);
         int tier = MinionItemFactory.getMinionTier(item);
@@ -153,6 +153,15 @@ public class MinionPlaceListener implements Listener {
             minion.setCustomDefinitionId(customId);
         }
         minion.setTotalHarvested(harvested);
+
+        // 2. Check Land & Claim Permissions across minion working radius (WorldGuard, GriefPrevention, BentoBox, Towny, Lands, SuperiorSkyblock2)
+        int radius = minion.getWorkingRadius();
+        if (!ProtectionHookManager.canPlaceMinion(player, placeBlock.getLocation(), radius)) {
+            String noPermMsg = config.getString("messages.no-island-place-permission", "&cYou do not have permission to place minions here!");
+            player.sendMessage(ColorUtil.color(noPermMsg));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
 
         // Fire MinionPlaceEvent
         com.minionx.api.event.MinionPlaceEvent placeEvent = new com.minionx.api.event.MinionPlaceEvent(player, minion, minionLoc, item);
@@ -206,7 +215,7 @@ public class MinionPlaceListener implements Listener {
 
         String name = minion.getDisplayName();
         String placedMsg = MinionX.getInstance().getMessage("placed", "&aYou placed a %minion%!")
-                .replace("%minion%", name + " Minion");
+                .replace("%minion%", ColorUtil.formatMinionTitle(name));
         player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(placedMsg));
         player.playSound(minionLoc, Sound.BLOCK_ANVIL_USE, 0.7f, 1.2f);
         player.playSound(minionLoc, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.8f);
@@ -239,5 +248,85 @@ public class MinionPlaceListener implements Listener {
                 event.getPlayer().sendMessage(ColorUtil.color("&cYou cannot place blocks inside an active minion!"));
             }
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        MinionManager manager = MinionX.getInstance() != null ? MinionX.getInstance().getMinionManager() : null;
+        if (isPistonBlockedByMinion(manager, event.getBlock(), event.getDirection(), event.getBlocks(), true)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        MinionManager manager = MinionX.getInstance() != null ? MinionX.getInstance().getMinionManager() : null;
+        if (isPistonBlockedByMinion(manager, event.getBlock(), event.getDirection(), event.getBlocks(), false)) {
+            event.setCancelled(true);
+        }
+    }
+
+    /**
+     * Prevents pistons from pushing or pulling blocks/entities into a minion or displacing a minion ArmorStand.
+     */
+    public static boolean isPistonBlockedByMinion(MinionManager manager, Block piston, BlockFace direction,
+                                                  List<Block> movedBlocks, boolean isExtend) {
+        if (piston == null || direction == null) {
+            return false;
+        }
+        List<Block> candidateBlocks = new ArrayList<>();
+        if (isExtend) {
+            candidateBlocks.add(piston.getRelative(direction));
+        }
+        if (movedBlocks != null) {
+            for (Block b : movedBlocks) {
+                candidateBlocks.add(b);
+                candidateBlocks.add(b.getRelative(direction));
+            }
+        }
+
+        List<Location> candidateLocs = new ArrayList<>(candidateBlocks.size());
+        for (Block b : candidateBlocks) {
+            if (MinionStorageListener.isAnyStorageBlock(b)) {
+                return true;
+            }
+            candidateLocs.add(b.getLocation());
+            if (b.getWorld() != null) {
+                try {
+                    BoundingBox box = BoundingBox.of(b).expand(0.1);
+                    for (Entity e : b.getWorld().getNearbyEntities(box)) {
+                        if (e instanceof ArmorStand && e.getPersistentDataContainer().has(MinionVisual.MINION_ENTITY_KEY, PersistentDataType.STRING)) {
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return isPistonDisplacementConflict(manager, piston.getLocation(), direction, candidateLocs);
+    }
+
+    /**
+     * Pure spatial check verifying whether piston displacement intersects any registered minion coordinate.
+     */
+    public static boolean isPistonDisplacementConflict(MinionManager manager, Location pistonLoc, BlockFace direction,
+                                                       List<Location> candidateLocations) {
+        if (manager == null) {
+            return false;
+        }
+        if (pistonLoc != null && direction != null) {
+            Location headLoc = pistonLoc.clone().add(direction.getModX(), direction.getModY(), direction.getModZ());
+            if (manager.getMinionAt(headLoc) != null) {
+                return true;
+            }
+        }
+        if (candidateLocations != null) {
+            for (Location loc : candidateLocations) {
+                if (loc != null && manager.getMinionAt(loc) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

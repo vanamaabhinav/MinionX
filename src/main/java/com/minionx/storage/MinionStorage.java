@@ -17,7 +17,6 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
@@ -44,6 +43,7 @@ public class MinionStorage implements AutoCloseable {
         return t;
     });
     private final ConcurrentMap<UUID, MinionMutation> pendingMutations = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, Long> lastSavedRevisions = new ConcurrentHashMap<>();
     private final Set<UUID> barrierMinions = ConcurrentHashMap.newKeySet();
     private final Set<UUID> tombstoneSet = ConcurrentHashMap.newKeySet();
     private final Set<UUID> payoutLocks = ConcurrentHashMap.newKeySet();
@@ -172,9 +172,14 @@ public class MinionStorage implements AutoCloseable {
         });
     }
 
+    public Map<UUID, Long> getLastSavedRevisions() {
+        return Collections.unmodifiableMap(lastSavedRevisions);
+    }
+
     public void recordTombstone(UUID minionId, long revision) {
         if (minionId == null) return;
         tombstoneSet.add(minionId);
+        lastSavedRevisions.remove(minionId);
         pendingMutations.compute(minionId, (k, existing) -> {
             return MinionMutation.tombstone(minionId, revision);
         });
@@ -188,13 +193,15 @@ public class MinionStorage implements AutoCloseable {
         persistenceExecutor.submit(() -> {
             try {
                 T result = task.call();
-                future.complete(result);
-            } catch (Throwable t) {
-                future.completeExceptionally(t);
-            } finally {
                 if (minionId != null) {
                     barrierMinions.remove(minionId);
                 }
+                future.complete(result);
+            } catch (Throwable t) {
+                if (minionId != null) {
+                    barrierMinions.remove(minionId);
+                }
+                future.completeExceptionally(t);
             }
         });
         return future;
@@ -260,6 +267,11 @@ public class MinionStorage implements AutoCloseable {
                 }
                 long savedRev = entry.getValue().stateRevision();
                 boolean wasTombstone = entry.getValue().isTombstone();
+                if (wasTombstone) {
+                    lastSavedRevisions.remove(id);
+                } else {
+                    lastSavedRevisions.put(id, savedRev);
+                }
                 pendingMutations.computeIfPresent(id, (k, current) -> {
                     if (current.isTombstone()) {
                         // Only evict tombstone if the saved mutation was actually a tombstone
@@ -384,8 +396,13 @@ public class MinionStorage implements AutoCloseable {
         int count = 0;
         for (Minion minion : manager.getAllMinions()) {
             if (!isBarrierActive(minion.getMinionId())) {
+                long currentRev = minion.getStateRevision();
+                Long lastSaved = lastSavedRevisions.get(minion.getMinionId());
+                if (lastSaved != null && currentRev <= lastSaved) {
+                    continue; // Skip unchanged minion
+                }
                 DatabaseStorage.MinionSnapshot snapshot = DatabaseStorage.MinionSnapshot.fromMinion(minion);
-                submitMutation(snapshot, minion.getStateRevision());
+                submitMutation(snapshot, currentRev);
                 count++;
             }
         }
@@ -434,37 +451,31 @@ public class MinionStorage implements AutoCloseable {
         // 3. Backup existing target file if valid
         if (targetFile.exists() && targetFile.length() > 0) {
             try {
-                YamlConfiguration targetCheck = YamlConfiguration.loadConfiguration(targetFile);
-                if (!targetCheck.getKeys(false).isEmpty()) {
-                    Files.copy(targetFile.toPath(), bakFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                Files.copy(targetFile.toPath(), bakFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (Exception ignored) {}
         }
 
-        // 4. Atomic move with fallback
+        // 4. Atomic move with fallback (resilient across Windows file locking)
         try {
             Files.move(tempFile.toPath(), targetFile.toPath(),
                     StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(tempFile.toPath(), targetFile.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            try {
+                Files.move(tempFile.toPath(), targetFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception ex) {
+                Files.copy(tempFile.toPath(), targetFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+                tempFile.delete();
+            }
         }
 
-        // 5. Post-move semantic validation of target file
-        try {
-            YamlConfiguration destCheck = YamlConfiguration.loadConfiguration(targetFile);
-            if (destCheck.getKeys(false).isEmpty() && targetFile.length() == 0) {
-                if (bakFile.exists() && bakFile.length() > 0) {
-                    Files.copy(bakFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    logSevere("Target YAML file became empty after move! Restored from backup.", null);
-                }
-                return false;
-            }
-        } catch (Exception e) {
+        // 5. Post-move check
+        if (!targetFile.exists() || targetFile.length() == 0) {
             if (bakFile.exists() && bakFile.length() > 0) {
                 Files.copy(bakFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                logSevere("Target YAML file corrupted after move! Restored from backup.", e);
+                logSevere("Target YAML file became empty after move! Restored from backup.", null);
             }
             return false;
         }
@@ -507,16 +518,11 @@ public class MinionStorage implements AutoCloseable {
             config.set(path + ".drop-remainders", s.dropRemainders());
         }
 
-        List<ItemStack> invCopy = new ArrayList<>();
-        for (String raw : s.serializedInventoryItems()) {
-            try {
-                YamlConfiguration yc = new YamlConfiguration();
-                yc.loadFromString(raw);
-                ItemStack item = yc.getItemStack("item");
-                if (item != null) invCopy.add(item);
-            } catch (Exception ignored) {}
+        if (Bukkit.getServer() != null) {
+            config.set(path + ".items", s.inventoryItems());
+        } else {
+            config.set(path + ".items", s.serializedInventoryItems());
         }
-        config.set(path + ".items", invCopy);
 
         if (s.storageId() != null && !s.storageId().isBlank()) {
             config.set(path + ".storage.id", s.storageId());
@@ -525,16 +531,11 @@ public class MinionStorage implements AutoCloseable {
             if (s.storageY() != null) config.set(path + ".storage.y", s.storageY());
             if (s.storageZ() != null) config.set(path + ".storage.z", s.storageZ());
 
-            List<ItemStack> storageCopy = new ArrayList<>();
-            for (String raw : s.serializedStorageItems()) {
-                try {
-                    YamlConfiguration yc = new YamlConfiguration();
-                    yc.loadFromString(raw);
-                    ItemStack item = yc.getItemStack("item");
-                    if (item != null) storageCopy.add(item);
-                } catch (Exception ignored) {}
+            if (Bukkit.getServer() != null) {
+                config.set(path + ".storage.items", s.storageItems());
+            } else {
+                config.set(path + ".storage.items", s.serializedStorageItems());
             }
-            config.set(path + ".storage.items", storageCopy);
         }
     }
 
@@ -546,13 +547,7 @@ public class MinionStorage implements AutoCloseable {
         }
 
         // Identify quarantined minions with pending operations
-        Set<UUID> quarantinedMinionIds = new HashSet<>();
-        List<PendingOperation> pending = getPendingOperations();
-        for (PendingOperation op : pending) {
-            quarantinedMinionIds.add(op.minionId());
-            logWarning("Minion " + op.minionId() + " has pending operation " + op.operationId() +
-                    " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.");
-        }
+        Set<UUID> quarantinedMinionIds = resolveQuarantinedMinionIds();
 
         if (!dataFile.exists()) return;
 
@@ -569,135 +564,24 @@ public class MinionStorage implements AutoCloseable {
         for (String idStr : section.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(idStr);
-                if (tombstoneSet.contains(id)) {
-                    continue; // Skip loading tombstoned minion
+                if (tombstoneSet.contains(id) || quarantinedMinionIds.contains(id)) {
+                    continue; // Skip loading tombstoned or quarantined minion
                 }
-                if (quarantinedMinionIds.contains(id)) {
-                    continue; // Skip loading quarantined minion
-                }
-
-                String ownerStr = section.getString(idStr + ".owner");
-                UUID ownerId = ownerStr != null ? UUID.fromString(ownerStr) : null;
-
-                String typeStr = section.getString(idStr + ".type");
-                MinionType type = MinionType.fromString(typeStr);
-                String customId = section.getString(idStr + ".custom_id");
-                if (type == null && (customId == null || customId.isBlank())) continue;
-                if (type == null) {
-                    type = MinionType.COBBLESTONE;
-                }
-
-                int tier = section.getInt(idStr + ".tier", 1);
 
                 String worldName = section.getString(idStr + ".world", "world");
                 World world = Bukkit.getWorld(worldName);
                 if (world == null) {
-                    plugin.getLogger().warning("World '" + worldName + "' not found for minion " + id + ", skipping.");
+                    logWarning("World '" + worldName + "' not loaded yet for minion " + id + "; queued for late loading upon WorldLoadEvent.", null);
                     continue;
                 }
 
-                double x = section.getDouble(idStr + ".x");
-                double y = section.getDouble(idStr + ".y");
-                double z = section.getDouble(idStr + ".z");
-                float yaw = (float) section.getDouble(idStr + ".yaw", 0.0);
-                float pitch = (float) section.getDouble(idStr + ".pitch", 0.0);
-                Location loc = new Location(world, x, y, z, yaw, pitch);
-
-                Minion minion = new Minion(id, ownerId, type, tier, loc);
-
-                String fuelStr = section.getString(idStr + ".fuel");
-                if (fuelStr != null && !fuelStr.isBlank()) {
-                    minion.setFuel(fuelStr);
-                    minion.setFuelEndTime(section.getLong(idStr + ".fuel-end", 0L));
-                }
-
-                String up1Str = section.getString(idStr + ".upgrade1");
-                if (up1Str != null && !up1Str.isBlank()) {
-                    minion.setUpgrade1Id(up1Str);
-                }
-
-                String up2Str = section.getString(idStr + ".upgrade2");
-                if (up2Str != null && !up2Str.isBlank()) {
-                    minion.setUpgrade2Id(up2Str);
-                }
-
-                String skinStr = section.getString(idStr + ".skin");
-                if (skinStr != null && !skinStr.isBlank()) {
-                    minion.setSkinId(skinStr);
-                }
-
-                String shipStr = section.getString(idStr + ".shipping");
-                if (shipStr != null && !shipStr.isBlank()) {
-                    minion.setShippingId(shipStr);
-                }
-                minion.setShippingCoins(section.getDouble(idStr + ".shipping-coins", 0.0));
-
-                minion.setLastActionTime(section.getLong(idStr + ".last-action", System.currentTimeMillis()));
-                minion.setLastActionWasPlace(section.getBoolean(idStr + ".last-was-place", false));
-                minion.setTotalHarvested(section.getInt(idStr + ".harvested", 0));
-                minion.setStoredXp(section.getInt(idStr + ".xp", 0));
-
-                if (customId != null && !customId.isBlank()) {
-                    minion.setCustomDefinitionId(customId);
-                }
-
-                long stateRev = section.getLong(idStr + ".state-revision", 0L);
-                long fracProgress = section.getLong(idStr + ".fractional-progress", 0L);
-                minion.setFractionalProgressMicros(fracProgress);
-                if (section.isConfigurationSection(idStr + ".drop-remainders")) {
-                    ConfigurationSection remSec = section.getConfigurationSection(idStr + ".drop-remainders");
-                    if (remSec != null) {
-                        for (String key : remSec.getKeys(false)) {
-                            minion.setChannelRemainder(key, remSec.getLong(key));
-                        }
-                    }
-                } else {
-                    String remStr = section.getString(idStr + ".drop-remainders");
-                    if (remStr != null && !remStr.isBlank()) {
-                        Map<String, Long> remMap = DatabaseStorage.deserializeRemainders(remStr);
-                        for (Map.Entry<String, Long> entry : remMap.entrySet()) {
-                            minion.setChannelRemainder(entry.getKey(), entry.getValue());
-                        }
-                    }
-                }
-                minion.setStateRevision(stateRev);
-
-                List<?> rawItems = section.getList(idStr + ".items");
-                if (rawItems != null) {
-                    for (Object obj : rawItems) {
-                        if (obj instanceof ItemStack stack) {
-                            minion.getInventory().add(stack);
-                        }
-                    }
-                }
-
-                // Restore linked storage chest and items if saved
-                String storageId = section.getString(idStr + ".storage.id");
-                if (storageId != null && !storageId.isBlank()) {
-                    String sWorldName = section.getString(idStr + ".storage.world", worldName);
-                    World sWorld = Bukkit.getWorld(sWorldName);
-                    if (sWorld != null) {
-                        int sx = section.getInt(idStr + ".storage.x");
-                        int sy = section.getInt(idStr + ".storage.y");
-                        int sz = section.getInt(idStr + ".storage.z");
-                        Location sLoc = new Location(sWorld, sx, sy, sz);
-                        minion.linkStorage(sLoc, storageId);
-
-                        List<?> sRawItems = section.getList(idStr + ".storage.items");
-                        if (sRawItems != null) {
-                            for (Object obj : sRawItems) {
-                                if (obj instanceof ItemStack stack) {
-                                    minion.getStorageContents().add(stack);
-                                }
-                            }
-                        }
-                    }
-                }
+                Minion minion = parseMinionFromSection(idStr, section, world);
+                if (minion == null) continue;
 
                 manager.register(minion);
 
                 // Spawn visual entities if chunk is currently loaded
-                if (loc.isChunkLoaded()) {
+                if (minion.getLocation().isChunkLoaded()) {
                     MinionVisual.spawnOrUpdate(minion);
                     MinionHologram.updateHologram(minion);
                 }
@@ -710,6 +594,196 @@ public class MinionStorage implements AutoCloseable {
 
         logInfo("Successfully loaded " + loadedCount + " minions.");
         reconcilePendingOperations(manager);
+    }
+
+    public void loadWorldMinions(World world, MinionManager manager) {
+        if (world == null || manager == null) return;
+        if (databaseStorage != null) {
+            databaseStorage.loadWorldMinions(world, manager);
+            return;
+        }
+
+        if (!dataFile.exists()) return;
+
+        Set<UUID> quarantinedMinionIds = resolveQuarantinedMinionIds();
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(dataFile);
+        ConfigurationSection section = config.getConfigurationSection("minions");
+        if (section == null) return;
+
+        int loadedCount = 0;
+        for (String idStr : section.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(idStr);
+                if (manager.getMinionById(id) != null) {
+                    continue; // Already registered in memory
+                }
+                if (tombstoneSet.contains(id) || quarantinedMinionIds.contains(id)) {
+                    continue;
+                }
+
+                String worldName = section.getString(idStr + ".world", "world");
+                if (!world.getName().equalsIgnoreCase(worldName)) {
+                    continue; // Belongs to a different world
+                }
+
+                Minion minion = parseMinionFromSection(idStr, section, world);
+                if (minion == null) continue;
+
+                manager.register(minion);
+
+                if (minion.getLocation().isChunkLoaded()) {
+                    MinionVisual.spawnOrUpdate(minion);
+                    MinionHologram.updateHologram(minion);
+                }
+
+                loadedCount++;
+            } catch (Exception e) {
+                logWarning("Failed to load minion " + idStr + " on late world load for world " + world.getName(), e);
+            }
+        }
+
+        if (loadedCount > 0) {
+            logInfo("Loaded " + loadedCount + " minions for late-loaded world '" + world.getName() + "'.");
+        }
+    }
+
+    private Set<UUID> resolveQuarantinedMinionIds() {
+        Set<UUID> quarantinedMinionIds = new HashSet<>();
+        List<PendingOperation> pending = getPendingOperations();
+        for (PendingOperation op : pending) {
+            quarantinedMinionIds.add(op.minionId());
+            logWarning("Minion " + op.minionId() + " has pending operation " + op.operationId() +
+                    " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.", null);
+        }
+        return quarantinedMinionIds;
+    }
+
+    private Minion parseMinionFromSection(String idStr, ConfigurationSection section, World world) {
+        UUID id = UUID.fromString(idStr);
+        String ownerStr = section.getString(idStr + ".owner");
+        UUID ownerId = ownerStr != null ? UUID.fromString(ownerStr) : null;
+
+        String typeStr = section.getString(idStr + ".type");
+        MinionType type = MinionType.fromString(typeStr);
+        String customId = section.getString(idStr + ".custom_id");
+        if (type == null && (customId == null || customId.isBlank())) return null;
+        if (type == null) {
+            type = MinionType.COBBLESTONE;
+        }
+
+        int tier = section.getInt(idStr + ".tier", 1);
+        double x = section.getDouble(idStr + ".x");
+        double y = section.getDouble(idStr + ".y");
+        double z = section.getDouble(idStr + ".z");
+        float yaw = (float) section.getDouble(idStr + ".yaw", 0.0);
+        float pitch = (float) section.getDouble(idStr + ".pitch", 0.0);
+        Location loc = new Location(world, x, y, z, yaw, pitch);
+
+        Minion minion = new Minion(id, ownerId, type, tier, loc);
+
+        String fuelStr = section.getString(idStr + ".fuel");
+        if (fuelStr != null && !fuelStr.isBlank()) {
+            minion.setFuel(fuelStr);
+            minion.setFuelEndTime(section.getLong(idStr + ".fuel-end", 0L));
+        }
+
+        String up1Str = section.getString(idStr + ".upgrade1");
+        if (up1Str != null && !up1Str.isBlank()) {
+            minion.setUpgrade1Id(up1Str);
+        }
+
+        String up2Str = section.getString(idStr + ".upgrade2");
+        if (up2Str != null && !up2Str.isBlank()) {
+            minion.setUpgrade2Id(up2Str);
+        }
+
+        String skinStr = section.getString(idStr + ".skin");
+        if (skinStr != null && !skinStr.isBlank()) {
+            minion.setSkinId(skinStr);
+        }
+
+        String shipStr = section.getString(idStr + ".shipping");
+        if (shipStr != null && !shipStr.isBlank()) {
+            minion.setShippingId(shipStr);
+        }
+        minion.setShippingCoins(section.getDouble(idStr + ".shipping-coins", 0.0));
+
+        minion.setLastActionTime(section.getLong(idStr + ".last-action", System.currentTimeMillis()));
+        minion.setLastActionWasPlace(section.getBoolean(idStr + ".last-was-place", false));
+        minion.setTotalHarvested(section.getInt(idStr + ".harvested", 0));
+        minion.setStoredXp(section.getInt(idStr + ".xp", 0));
+
+        if (customId != null && !customId.isBlank()) {
+            minion.setCustomDefinitionId(customId);
+        }
+
+        long stateRev = section.getLong(idStr + ".state-revision", 0L);
+        long fracProgress = section.getLong(idStr + ".fractional-progress", 0L);
+        minion.setFractionalProgressMicros(fracProgress);
+        if (section.isConfigurationSection(idStr + ".drop-remainders")) {
+            ConfigurationSection remSec = section.getConfigurationSection(idStr + ".drop-remainders");
+            if (remSec != null) {
+                for (String key : remSec.getKeys(false)) {
+                    minion.setChannelRemainder(key, remSec.getLong(key));
+                }
+            }
+        } else {
+            String remStr = section.getString(idStr + ".drop-remainders");
+            if (remStr != null && !remStr.isBlank()) {
+                Map<String, Long> remMap = DatabaseStorage.deserializeRemainders(remStr);
+                for (Map.Entry<String, Long> entry : remMap.entrySet()) {
+                    minion.setChannelRemainder(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        minion.setStateRevision(stateRev);
+
+        List<?> rawItems = section.getList(idStr + ".items");
+        if (rawItems != null) {
+            for (Object obj : rawItems) {
+                if (obj instanceof ItemStack stack) {
+                    minion.getInventory().add(stack);
+                } else if (obj instanceof String rawStr) {
+                    try {
+                        YamlConfiguration yc = new YamlConfiguration();
+                        yc.loadFromString(rawStr);
+                        ItemStack stack = yc.getItemStack("item");
+                        if (stack != null) minion.getInventory().add(stack);
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        // Restore linked storage chest and items if saved
+        String storageId = section.getString(idStr + ".storage.id");
+        if (storageId != null && !storageId.isBlank()) {
+            String sWorldName = section.getString(idStr + ".storage.world", world.getName());
+            World sWorld = Bukkit.getWorld(sWorldName);
+            if (sWorld != null) {
+                int sx = section.getInt(idStr + ".storage.x");
+                int sy = section.getInt(idStr + ".storage.y");
+                int sz = section.getInt(idStr + ".storage.z");
+                Location sLoc = new Location(sWorld, sx, sy, sz);
+                minion.linkStorage(sLoc, storageId);
+
+                List<?> sRawItems = section.getList(idStr + ".storage.items");
+                if (sRawItems != null) {
+                    for (Object obj : sRawItems) {
+                        if (obj instanceof ItemStack stack) {
+                            minion.getStorageContents().add(stack);
+                        } else if (obj instanceof String rawStr) {
+                            try {
+                                YamlConfiguration yc = new YamlConfiguration();
+                                yc.loadFromString(rawStr);
+                                ItemStack stack = yc.getItemStack("item");
+                                if (stack != null) minion.getStorageContents().add(stack);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            }
+        }
+        return minion;
     }
 
     public synchronized void reconcilePendingOperations(MinionManager manager) {
@@ -1209,9 +1283,47 @@ public class MinionStorage implements AutoCloseable {
         if (plugin != null) plugin.getLogger().log(Level.SEVERE, msg, t);
     }
 
+    public synchronized boolean purgeAllMinions() {
+        pendingMutations.clear();
+        tombstoneSet.clear();
+        payoutLocks.clear();
+        barrierMinions.clear();
+        lastSavedRevisions.clear();
+
+        if (databaseStorage != null) {
+            return databaseStorage.purgeAllMinions();
+        }
+
+        try {
+            if (dataFile.exists()) {
+                YamlConfiguration config = YamlConfiguration.loadConfiguration(dataFile);
+                config.set("minions", null);
+                writeYamlAtomically(config.saveToString(), dataFile);
+            }
+            if (pendingOpsFile != null && pendingOpsFile.exists()) {
+                YamlConfiguration opConfig = YamlConfiguration.loadConfiguration(pendingOpsFile);
+                opConfig.set("operations", null);
+                writeYamlAtomically(opConfig.saveToString(), pendingOpsFile);
+            }
+            logInfo("Successfully purged all minions and operations from YAML data storage.");
+            return true;
+        } catch (Exception e) {
+            logSevere("Failed to purge all minions from YAML data storage!", e);
+            return false;
+        }
+    }
+
     public void close() {
         flushPendingMutationsSync();
         persistenceExecutor.shutdown();
+        try {
+            if (!persistenceExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                persistenceExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            persistenceExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
         if (databaseStorage != null) {
             databaseStorage.close();
         }

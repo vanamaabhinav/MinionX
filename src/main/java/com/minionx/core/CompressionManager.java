@@ -21,6 +21,8 @@ import java.util.*;
 @SuppressWarnings("deprecation")
 public class CompressionManager {
 
+    public static final NamespacedKey COMPRESSED_KEY = new NamespacedKey("minionx", "compressed");
+
     public static class CompressionRecipe {
         private final String id;
         private final CustomItemSpec inputSpec;
@@ -76,7 +78,25 @@ public class CompressionManager {
         public CustomItemSpec getOutputSpec() { return outputSpec; }
         public Material getInputMaterial() { return inputMaterial; }
         public int getInputAmount() { return inputAmount; }
-        public ItemStack createOutput() { return outputSpec != null ? outputSpec.build() : outputItem.clone(); }
+        public ItemStack createOutput() {
+            ItemStack item = outputSpec != null ? outputSpec.build() : outputItem.clone();
+            if (item != null && item.getType() != Material.AIR) {
+                try {
+                    if (org.bukkit.Bukkit.getServer() != null && item.hasItemMeta()) {
+                        ItemMeta meta = item.getItemMeta();
+                        if (meta != null) {
+                            var pdc = meta.getPersistentDataContainer();
+                            if (!pdc.has(COMPRESSED_KEY, PersistentDataType.STRING)) {
+                                pdc.set(COMPRESSED_KEY, PersistentDataType.STRING, id != null ? id : "compressed");
+                                item.setItemMeta(meta);
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return item;
+        }
         public Integer getInputCustomModelData() { return inputCustomModelData; }
         public String getInputDisplayName() { return inputDisplayName; }
         public String getInputPdcKey() { return inputPdcKey; }
@@ -135,6 +155,36 @@ public class CompressionManager {
         return RECIPES.get(id);
     }
 
+    public static boolean isCompressed(ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) return false;
+        try {
+            if (org.bukkit.Bukkit.getServer() != null && item.hasItemMeta()) {
+                ItemMeta meta = item.getItemMeta();
+                if (meta != null) {
+                    return meta.getPersistentDataContainer().has(COMPRESSED_KEY, PersistentDataType.STRING);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static ItemStack applyAutoSmelt(ItemStack item) {
+        if (item == null) return null;
+        Material mat = item.getType();
+        int amount = item.getAmount();
+        if (mat == Material.COBBLESTONE) return new ItemStack(Material.STONE, amount);
+        if (mat == Material.RAW_IRON) return new ItemStack(Material.IRON_INGOT, amount);
+        if (mat == Material.RAW_GOLD) return new ItemStack(Material.GOLD_INGOT, amount);
+        if (mat == Material.RAW_COPPER) return new ItemStack(Material.COPPER_INGOT, amount);
+        if (mat.name().endsWith("_LOG") || mat.name().endsWith("_WOOD")) return new ItemStack(Material.CHARCOAL, amount);
+        if (mat == Material.SAND) return new ItemStack(Material.GLASS, amount);
+        if (mat == Material.CLAY_BALL) return new ItemStack(Material.BRICK, amount);
+        if (mat == Material.CACTUS) return new ItemStack(Material.GREEN_DYE, amount);
+        if (mat == Material.POTATO) return new ItemStack(Material.BAKED_POTATO, amount);
+        return item;
+    }
+
     public static CompressionRecipe getRecipe(Material material) {
         if (material == null) return null;
         List<CompressionRecipe> list = RECIPES_BY_MATERIAL.get(material);
@@ -149,6 +199,84 @@ public class CompressionManager {
             }
         }
         return null;
+    }
+
+    /**
+     * Resolves a compression recipe matching an exact input item stack (custom or vanilla),
+     * preventing custom-named/CMD items from erroneously matching vanilla material recipes.
+     */
+    public static CompressionRecipe getRecipe(ItemStack inputStack) {
+        if (inputStack == null || inputStack.getType() == Material.AIR) return null;
+        for (CompressionRecipe r : getRecipesForMaterial(inputStack.getType())) {
+            if (r.isCustomInput() && r.matches(inputStack)) {
+                return r;
+            }
+        }
+        for (CompressionRecipe r : RECIPES.values()) {
+            if (r.isCustomInput() && r.matches(inputStack)) {
+                return r;
+            }
+        }
+        if (hasCustomMetadata(inputStack)) {
+            return null;
+        }
+        return getRecipe(inputStack.getType());
+    }
+
+    /**
+     * Resolves a custom compression recipe matching a {@link CustomItemSpec} definition
+     * cleanly even in headless test environments.
+     */
+    public static CompressionRecipe getCustomRecipeForSpec(CustomItemSpec spec) {
+        if (spec == null || !spec.isCustom()) return null;
+        for (CompressionRecipe r : getRecipesForMaterial(spec.getMaterial())) {
+            if (r.isCustomInput() && specsMatch(r.getInputSpec(), spec)) {
+                return r;
+            }
+        }
+        for (CompressionRecipe r : RECIPES.values()) {
+            if (r.isCustomInput() && specsMatch(r.getInputSpec(), spec)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasCustomMetadata(ItemStack item) {
+        if (org.bukkit.Bukkit.getServer() == null || item == null || !item.hasItemMeta()) {
+            return false;
+        }
+        try {
+            ItemMeta meta = item.getItemMeta();
+            if (meta == null) return false;
+            return meta.hasDisplayName()
+                    || meta.hasCustomModelData()
+                    || meta.getPersistentDataContainer().has(COMPRESSED_KEY, PersistentDataType.STRING);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean specsMatch(CustomItemSpec recipeInput, CustomItemSpec produced) {
+        if (recipeInput == null || produced == null) return false;
+        if (recipeInput.getMaterial() != produced.getMaterial()) return false;
+        if (recipeInput.getCustomModelData() != null
+                && !recipeInput.getCustomModelData().equals(produced.getCustomModelData())) {
+            return false;
+        }
+        if (recipeInput.getDisplayName() != null && !recipeInput.getDisplayName().isEmpty()) {
+            if (produced.getDisplayName() == null) return false;
+            String a = org.bukkit.ChatColor.stripColor(ColorUtil.color(recipeInput.getDisplayName()));
+            String b = org.bukkit.ChatColor.stripColor(ColorUtil.color(produced.getDisplayName()));
+            if (!a.equalsIgnoreCase(b)) return false;
+        }
+        if (recipeInput.getPdcKey() != null && !recipeInput.getPdcKey().isEmpty()) {
+            if (!recipeInput.getPdcKey().equals(produced.getPdcKey())) return false;
+            if (recipeInput.getPdcValue() != null && !recipeInput.getPdcValue().equals(produced.getPdcValue())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static Collection<CompressionRecipe> getAllRecipes() {
@@ -440,17 +568,17 @@ public class CompressionManager {
         if (minion == null) return false;
         if (minion.hasUpgrade(MinionUpgradeType.SUPER_COMPACTOR)) return true;
         CustomUpgrade u1 = minion.getCustomUpgrade1();
-        if (u1 != null && u1.getBehavior() == CustomUpgrade.UpgradeBehavior.SUPER_COMPACTOR) return true;
+        if (u1 != null && u1.hasBehavior(CustomUpgrade.UpgradeBehavior.SUPER_COMPACTOR)) return true;
         CustomUpgrade u2 = minion.getCustomUpgrade2();
-        return u2 != null && u2.getBehavior() == CustomUpgrade.UpgradeBehavior.SUPER_COMPACTOR;
+        return u2 != null && u2.hasBehavior(CustomUpgrade.UpgradeBehavior.SUPER_COMPACTOR);
     }
 
     public static boolean hasStandardCompactor(Minion minion) {
         if (minion == null) return false;
         if (minion.hasUpgrade(MinionUpgradeType.COMPACTOR)) return true;
         CustomUpgrade u1 = minion.getCustomUpgrade1();
-        if (u1 != null && u1.getBehavior() == CustomUpgrade.UpgradeBehavior.COMPACTOR) return true;
+        if (u1 != null && u1.hasBehavior(CustomUpgrade.UpgradeBehavior.COMPACTOR)) return true;
         CustomUpgrade u2 = minion.getCustomUpgrade2();
-        return u2 != null && u2.getBehavior() == CustomUpgrade.UpgradeBehavior.COMPACTOR;
+        return u2 != null && u2.hasBehavior(CustomUpgrade.UpgradeBehavior.COMPACTOR);
     }
 }

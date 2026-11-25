@@ -349,7 +349,7 @@ public class MinionManager {
         // 3. Persist empty state to storage so they don't reload on restart
         if (com.minionx.MinionX.getInstance() != null &&
                 com.minionx.MinionX.getInstance().getMinionStorage() != null) {
-            com.minionx.MinionX.getInstance().getMinionStorage().saveAll(this);
+            com.minionx.MinionX.getInstance().getMinionStorage().purgeAllMinions();
         }
 
         // 4. World sweep: aggressively search every loaded world for any entity with MINION_ENTITY_KEY, HOLOGRAM_KEY,
@@ -371,6 +371,26 @@ public class MinionManager {
         } catch (Exception ignored) {
         }
 
+        return count;
+    }
+
+    /**
+     * Refreshes armor stand equipment and holograms for all loaded active minions matching the definition ID.
+     *
+     * @param definitionId Minion definition identifier
+     * @return Number of refreshed active minions
+     */
+    public int refreshMinionVisuals(String definitionId) {
+        if (definitionId == null) return 0;
+        int count = 0;
+        for (Minion minion : activeLoadedMinions) {
+            com.minionx.api.MinionDefinition def = minion.getDefinition();
+            if (def != null && def.getId().equalsIgnoreCase(definitionId)) {
+                com.minionx.visual.MinionVisual.spawnOrUpdate(minion);
+                com.minionx.visual.MinionHologram.updateHologram(minion);
+                count++;
+            }
+        }
         return count;
     }
 }

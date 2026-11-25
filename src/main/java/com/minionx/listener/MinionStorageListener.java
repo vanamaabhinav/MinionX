@@ -150,7 +150,7 @@ public class MinionStorageListener implements Listener {
         }
 
         // Resolve multi-minion placement: pick the one the player is facing / closest to
-        Minion targetMinion = unlinked.getFirst();
+        Minion targetMinion = unlinked.get(0);
         if (unlinked.size() > 1) {
             double bestAngle = Double.MAX_VALUE;
             Location eye = player.getEyeLocation();
@@ -165,6 +165,16 @@ public class MinionStorageListener implements Listener {
                     targetMinion = m;
                 }
             }
+        }
+
+        // Verify player is authorized to access and modify this minion
+        if (!ProtectionHookManager.canAccessMinion(player, targetMinion)) {
+            event.setCancelled(true);
+            String noAccessMsg = MinionX.getInstance().getMessage(
+                    "no-minion-access-permission", "&cYou do not have permission to modify or link storage to this minion!");
+            player.sendMessage(ColorUtil.color(noAccessMsg));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
         }
 
         // Fire MinionStorageLinkEvent
