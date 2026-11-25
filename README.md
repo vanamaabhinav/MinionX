@@ -6,7 +6,7 @@
 
 [![Paper](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Pufferfish-00a8ff?style=for-the-badge&logo=curseforge)](https://papermc.io)
 [![Minecraft Version](https://img.shields.io/badge/Minecraft-1.20.4%20%E2%80%93%201.21+-brightgreen?style=for-the-badge&logo=minecraft)](https://www.minecraft.net)
-[![Java Version](https://img.shields.io/badge/Java-21%20LTS-orange?style=for-the-badge&logo=openjdk)](https://adoptium.net)
+[![Java Version](https://img.shields.io/badge/Java-17%2B%20(17%20%2F%2021%20LTS)-orange?style=for-the-badge&logo=openjdk)](https://adoptium.net)
 [![Status](https://img.shields.io/badge/Release-v1.0.3-blueviolet?style=for-the-badge)](https://github.com/vanamaabhinav/MinionX)
 
 [Explore Full Wiki](docs/WIKI.md) • [Administrator Manual](docs/DOCUMENTATION.md) • [Report Issue](https://github.com/vanamaabhinav/MinionX/issues)
@@ -19,7 +19,7 @@
 
 Whether you are running a **SkyBlock network**, **Prison server**, **Survival SMP**, or **RPG realm**, automated minions provide passive resource generation for your players. 
 
-Built on **Java 21** and designed specifically for **Paper, Purpur, and Pufferfish (1.20.4 – 1.21+)**, MinionX combines interactive graphical dashboards, in-game creator menus, offline catch-up calculations, and support for custom items and economy integrations.
+Built on **Java 17+** (Java 17 & 21 LTS; Java 21 required for MC 1.20.5+) and designed specifically for **Paper, Purpur, and Pufferfish (1.20.4 – 1.21+)**, MinionX combines interactive graphical dashboards, in-game creator menus, offline catch-up calculations, and support for custom items and economy integrations.
 
 ---
 
@@ -182,8 +182,8 @@ For step-by-step setup guides on configuring custom MythicMobs combat minions, i
 
 ## Quick Start Guide
 
-1. **Install**: Drop `MinionX-1.0.1.jar` into your server's `plugins/` folder.
-2. **Start**: Start your server running Paper / Purpur 1.20.4 or newer (Java 21 required).
+1. **Install**: Drop `MinionX-1.0.3.jar` into your server's `plugins/` folder.
+2. **Start**: Start your server running Paper / Purpur 1.20.4 or newer (Java 17+ required; Java 21 for MC 1.20.5+).
 3. **Deploy**:
    ```bash
    /minion give <player> diamond 11

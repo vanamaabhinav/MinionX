@@ -2,7 +2,7 @@
 
 > **MinionX** - Autonomous Minions Plugin for **Paper / Purpur / Pufferfish 1.20.4 – 1.21+**  
 > **Author:** AbhinavVanama  
-> **Plugin Version:** `v1.0.1` (Release)  
+> **Plugin Version:** `v1.0.3` (Release)  
 > **Source Repository:** [https://github.com/vanamaabhinav/MinionX](https://github.com/vanamaabhinav/MinionX)
 
 ---
@@ -37,11 +37,11 @@ MinionX is engineered for production Minecraft servers with bounded-budget tick 
 
 ### Requirements:
 * **Server Software:** Paper, Purpur, or Pufferfish (1.20.4 – 1.21.x). *(Spigot and CraftBukkit are not supported due to modern display entities and asynchronous tick requirements)*.
-* **Java Version:** Java 21 LTS or newer.
+* **Java Version:** Java 17 LTS or newer *(Java 21 required for Minecraft 1.20.5+)*
 * **Network:** Optional connection for asynchronous GitHub update checks and anonymous bStats metrics.
 
 ### Step-by-Step Installation:
-1. Download the latest `MinionX-1.0.1.jar` build.
+1. Download the latest `MinionX-1.0.3.jar` build.
 2. Drop the jar file into your server's `plugins/` folder.
 3. Start or restart your server.
 4. MinionX will automatically generate its configuration folder: `plugins/MinionX/`.
@@ -546,7 +546,7 @@ Add `MinionX.jar` as a provided dependency in your build tool:
 <dependency>
     <groupId>com.minionx</groupId>
     <artifactId>MinionX</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.3</version>
     <scope>provided</scope>
 </dependency>
 ```

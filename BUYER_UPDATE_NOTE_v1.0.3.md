@@ -23,22 +23,27 @@
 
 ### 3. In-Game Upgrade Creator Studio & Multi-Item Spreading
 - **Modular Creator Dashboard**: Open `/minion create upgrade <id>` to access a 54-slot creator studio supporting composite multi-behavior configuration: Auto-Smelter, Compactor / Super Compactor mode cycle, Speed Buff (+/- 5%), Area Expansion (+/- 1 block), and Auto-Seller (+/- 5%).
-- **Multi-Item Spreading Shelf (Slots 20–24)**: Configure up to 5 distinct spreading drops per upgrade. Custom display names, custom model data, and external plugin hook IDs (ItemsAdder, MMOItems, Nexo, Oraxen, EcoItems) are preserved when adjusting quantities (+/- 1) or chances (+/- 5%).
-- **Online & Offline Auto-Smelter Parity**: Smeltable conversions (`COBBLESTONE` -> `STONE`, `RAW_*` -> ingots, `*_LOG`/`*_WOOD` -> `CHARCOAL`, `SAND` -> `GLASS`, `CLAY_BALL` -> `BRICK`, `CACTUS` -> `GREEN_DYE`, `POTATO` -> `BAKED_POTATO`) execute identically across both online ticking and offline catchup simulation.
+- **Multi-Item Spreading Shelf & Preset Browser**: Configure unlimited spreading drops across paginated shelves (Slots 20–24 with Prev/Next navigation), tune CustomModelData in-game (Slot 6), or clone/customize any existing upgrade via the **Upgrade Preset Selector** (`Slot 8`). Custom display names, custom model data, and external plugin hook IDs (ItemsAdder, MMOItems, Nexo, Oraxen, EcoItems) are preserved automatically.
+- **Online & Offline Parity**: Smeltable conversions (`COBBLESTONE` -> `STONE`, `RAW_*` -> ingots, `*_LOG`/`*_WOOD` -> `CHARCOAL`, `SAND` -> `GLASS`, `CLAY_BALL` -> `BRICK`, `CACTUS` -> `GREEN_DYE`, `POTATO` -> `BAKED_POTATO`), action delays, and multi-drop tables execute identically across both online ticking and offline catchup simulation.
 
-### 4. Unified Skull Engine & Placeholder Fixes
+### 4. Persistence Performance, Late-World Loading & Auto-Sell Fallback
+- **Zero-Spike Main-Thread Snapshotting & Bulk SQL Startup**: Minion snapshots capture shallow `ItemStack` clones on the main thread and defer SnakeYAML serialization off-thread; autosave skips unchanged minions via dirty-revision tracking, chunk unloads and GUI closes flush asynchronously, and SQL startup loads items in a single bulk query (`2` queries total instead of `N+1`).
+- **Late-Loaded Worlds & Login Visual Recovery**: Automatically loads stored minions when custom/island worlds initialize via `WorldLoadEvent` (Multiverse, SuperiorSkyblock2, BentoBox, Lands) and restores visuals near players on login/teleport.
+- **Default Price Auto-Sell Fallback**: Unlisted overflow drops sold by Budget/Enchanted Hoppers seamlessly fall back to `default-price` (`1.0` in `prices.yml`), while items explicitly priced at `0.0` halt cleanly to prevent accidental voiding.
+
+### 5. Unified Skull Engine & Placeholder Fixes
 - **Centralized `SkullUtil`**: Normalizes skull textures across armor stands, GUI menus, item stacks, and creator sessions. Supports Base64 texture payloads, direct Mojang URLs (`textures.minecraft.net`), 64-character hex skin hashes, player usernames, and UUIDs.
 - **`%tier_roman%` Support**: Corrected `%tier_roman%` placeholder replacement on central minion heads in `MinionGUI`.
 
-### 5. GUI Inventory Overflow Safety
+### 6. GUI Inventory Overflow Safety
 - **Zero-Loss Drop Protection**: Removing or swapping upgrades, fuels, hoppers, or skins when the player inventory is full now drops excess items naturally at the player's feet via `player.getWorld().dropItemNaturally(...)`, eliminating item loss from full inventories.
 
-### 6. External Plugin Ecosystem Hardening
+### 7. External Plugin Ecosystem Hardening
 - **Vault Economy**: Supports canonical `OfflinePlayer` signatures with tiered parameter fallbacks.
 - **PlaceholderAPI**: Native expansion registering `%minionx_placed%`, `%minionx_limit%`, `%minionx_available%`, `%minionx_bonus%`, and `%minionx_quarantine_status%`.
 - **Bedrock / Floodgate**: Compatible with Floodgate 2.0+ `isFloodgatePlayer(UUID)` and standalone `GeyserApi`.
 - **MythicMobs**: Dual-compatibility with MythicMobs v5 (`MythicBukkit`) and v4 (`MythicMobs`).
-- **Java Compatibility**: Fully compiled and tested on Java 17 and Java 21 LTS runtimes.
+- **Java Compatibility**: Compiled for Java 17 bytecode (`61.0`), running cleanly on both Java 17 LTS and Java 21+ LTS runtimes.
 
 ---
 
@@ -64,7 +69,7 @@ In `config.yml`, floating minion nametag rendering is governed by `nametags.mode
 
 ## Technical Verification Metrics
 
-- **Test Suite**: 311 unit tests passed across 44 test classes (`100% pass rate`).
+- **Test Suite**: 336 unit tests passed across 47 test classes (`100% pass rate`).
 - **Compiler Warnings**: Compiled with `javac [debug deprecation release 17] -Xlint:all` (**0 warnings, 0 errors**).
 - **Javadoc Validation**: Clean compilation with `javadoc -Xdoclint:all,-missing` (**0 warnings, 0 errors**).
 - **Static Analysis**: 0 IDE warnings (**0 unused imports, 0 unused private members**).
