@@ -138,6 +138,101 @@ public class UpgradeRequirement {
         return true;
     }
 
+    public UpgradeRequirement withAmount(int newAmount) {
+        return new UpgradeRequirement(material, Math.max(1, newAmount), displayName, customModelData, pdcKey, pdcValue);
+    }
+
+    public boolean isSameItemSpec(UpgradeRequirement other) {
+        if (other == null || this.material != other.material || this.customModelData != other.customModelData) {
+            return false;
+        }
+        String aName = this.displayName != null ? org.bukkit.ChatColor.stripColor(this.displayName) : "";
+        String bName = other.displayName != null ? org.bukkit.ChatColor.stripColor(other.displayName) : "";
+        if (!aName.equalsIgnoreCase(bName)) {
+            return false;
+        }
+        String aKey = this.pdcKey != null ? this.pdcKey : "";
+        String bKey = other.pdcKey != null ? other.pdcKey : "";
+        String aVal = this.pdcValue != null ? this.pdcValue : "";
+        String bVal = other.pdcValue != null ? other.pdcValue : "";
+        return aKey.equals(bKey) && aVal.equals(bVal);
+    }
+
+    /**
+     * Captures a requirement entry directly from an item stack (preserving display name,
+     * CustomModelData, and string PDC tag when running on a live Bukkit server).
+     */
+    public static UpgradeRequirement fromItemStack(ItemStack stack) {
+        if (stack == null || stack.getType() == Material.AIR) {
+            return null;
+        }
+        Material mat = stack.getType();
+        int amt = Math.max(1, stack.getAmount());
+        String disp = null;
+        int cmd = 0;
+        String pdcK = null;
+        String pdcV = null;
+
+        if (org.bukkit.Bukkit.getServer() != null && stack.hasItemMeta()) {
+            try {
+                org.bukkit.inventory.meta.ItemMeta meta = stack.getItemMeta();
+                if (meta != null) {
+                    if (meta.hasDisplayName()) {
+                        disp = meta.getDisplayName();
+                    }
+                    if (meta.hasCustomModelData()) {
+                        cmd = meta.getCustomModelData();
+                    }
+                    var pdc = meta.getPersistentDataContainer();
+                    if (pdc.has(com.minionx.core.CompressionManager.COMPRESSED_KEY, org.bukkit.persistence.PersistentDataType.STRING)) {
+                        pdcK = com.minionx.core.CompressionManager.COMPRESSED_KEY.toString();
+                        pdcV = pdc.get(com.minionx.core.CompressionManager.COMPRESSED_KEY, org.bukkit.persistence.PersistentDataType.STRING);
+                    } else {
+                        for (org.bukkit.NamespacedKey key : pdc.getKeys()) {
+                            if (pdc.has(key, org.bukkit.persistence.PersistentDataType.STRING)) {
+                                pdcK = key.toString();
+                                pdcV = pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING);
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return new UpgradeRequirement(mat, amt, disp, cmd, pdcK, pdcV);
+    }
+
+    /**
+     * Builds a representative {@link ItemStack} for GUI display (preserving name, CMD, and string PDC).
+     */
+    public ItemStack toDisplayItemStack() {
+        ItemStack item = new ItemStack(material, Math.max(1, Math.min(64, amount)));
+        if (org.bukkit.Bukkit.getServer() == null) {
+            return item;
+        }
+        try {
+            org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                if (displayName != null && !displayName.isEmpty()) {
+                    meta.setDisplayName(displayName);
+                }
+                if (customModelData > 0) {
+                    meta.setCustomModelData(customModelData);
+                }
+                if (pdcKey != null && !pdcKey.isEmpty() && pdcValue != null) {
+                    org.bukkit.NamespacedKey nk = org.bukkit.NamespacedKey.fromString(pdcKey);
+                    if (nk != null) {
+                        meta.getPersistentDataContainer().set(nk, org.bukkit.persistence.PersistentDataType.STRING, pdcValue);
+                    }
+                }
+                item.setItemMeta(meta);
+            }
+        } catch (Throwable ignored) {
+        }
+        return item;
+    }
+
     public Map<String, Object> toConfigMap() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("item", material.name());

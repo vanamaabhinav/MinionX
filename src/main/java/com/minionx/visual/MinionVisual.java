@@ -97,6 +97,15 @@ public class MinionVisual {
             // Hand Tool / Weapon
             as.getEquipment().setItemInMainHand(finalHandItem);
 
+            // Lock all equipment slots natively to block dispensers & direct slot manipulation
+            for (org.bukkit.inventory.EquipmentSlot slot : org.bukkit.inventory.EquipmentSlot.values()) {
+                try {
+                    as.addEquipmentLock(slot, ArmorStand.LockType.ADDING_OR_CHANGING);
+                    as.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
+                } catch (Throwable ignored) {
+                }
+            }
+
             // Note: ArmorStand does not support setDropChance in Paper 1.21+ (Mob-only API).
             // Equipment safety and zero drops are strictly enforced by MinionInteractListener.
         });

@@ -880,7 +880,13 @@ public class Minion {
     public String getDisplayName() {
         if (customDefinitionId != null) {
             MinionDefinition def = MinionRegistry.get(customDefinitionId);
-            if (def != null) {
+            if (def != null && def.getDisplayName() != null && !def.getDisplayName().isEmpty()) {
+                return def.getDisplayName();
+            }
+        }
+        if (type != null && MinionRegistry.hasCustomDisplayNameOverride(type.name())) {
+            MinionDefinition def = MinionRegistry.get(type.name().toLowerCase());
+            if (def != null && def.getDisplayName() != null && !def.getDisplayName().isEmpty()) {
                 return def.getDisplayName();
             }
         }

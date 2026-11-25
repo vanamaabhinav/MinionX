@@ -225,12 +225,47 @@ All notable changes to **MinionX** are documented in this file.
 - **Player Join & Teleport Visual Entity Restoration (`ChunkLifecycleListener`)**:
   - Added `PlayerJoinEvent` and `PlayerTeleportEvent` proximity scans (`ensureVisualsNear` across loaded chunks within ±2 chunk radius) to restore missing visual armor stands and holograms and mark active chunks loaded even when `ChunkLoadEvent` does not fire.
 
+#### 22. Official bStats Telemetry & Non-Leather Skin Armor Preservation
+- **bStats 3.2.1 Integration (`MinionXMetrics.java` & `pom.xml`)**:
+  - Added non-blocking official bStats metrics (Plugin ID `35617`) with shade relocation under `com.minionx.bstats` and a `SingleLineChart` reporting `active_minions`.
+- **Non-Leather Cosmetic Armor Preservation (`MinionVisual.java` & `MinionSkinRegistry.java`)**:
+  - Fixed cosmetic minion skins configured with Metal/Gem armor materials (`GOLD`, `IRON`, `DIAMOND`, `NETHERITE`, `CHAINMAIL`) so they preserve explicit armor materials rather than falling back to dyed leather.
+
+#### 23. Spawn Egg Studio Assignment & Tier Studio Multi-Item Pagination
+- **Spawn Egg Support (`MinionCreatorListener` & `MinionCreatorGUI`)**:
+  - Clicking, dragging, or hotbar-swapping vanilla Spawn Eggs onto Slot 10 in Minion Creator Studio automatically resolves cross-version entity names to configure `targetMob` for Combat and Animal Husbandry minions.
+- **Tier Studio Multi-Item Editor & Pagination (`TierEditorGUI` & `TierEditorListener`)**:
+  - Added full overview pagination supporting Tiers `1–54`, per-minion tier customization saved to `minions.yml`, and an interactive Multi-Item Requirements Editor with inventory-slot capacity feedback.
+
+#### 24. YAML Resource Consolidation, 37 Built-In Definitions & Grouped Studio Skins
+- **JSON-to-YAML Texture Consolidation (`minion_heads.yml` & `skins.yml`)**:
+  - Migrated legacy JSON texture stores (`minion_heads.json` / `minion_skins.json`) into clean editable YAML files (`minion_heads.yml` and `skins.yml`).
+- **All 37 Default Minions Exported to `minions.yml` (`MinionRegistry`)**:
+  - Exposed every built-in minion type, tier table, head texture progression, armor tint, and held tool in `minions.yml` for direct server customization, and equipped the `amethyst` example with a verified Amethyst Block texture (`3f4876b6...`) and purple leather armor (`155, 90, 215`).
+  - Added partial YAML override preservation so editing display names/lore in `minions.yml` no longer strips built-in tier heads (`MinionGUI` & `MinionPlaceListener`).
+- **Grouped Family Head Browser & Bulk 12-Tier Copy (`MinionCreatorGUI` & `MinionCreatorListener`)**:
+  - Added grouped family head categories (such as Cobblestone) with 1-click bulk copying of all 12 tier textures onto a minion in Minion Creator Studio.
+- **Clean 1.21.4+ Smithing Template Icons (`ServerCompatibilityUtil.createCleanDisplayItem`)**:
+  - Max Tier controls (`MinionCreatorGUI` Slot 34 / `TierEditorGUI` Slot 49) render `minecraft:netherite_upgrade_smithing_template` on a `Material.PAPER` base via `ItemMeta#setItemModel(NamespacedKey)` on Paper 1.21.4+ (suppressing hardcoded 1.21.5+ vanilla template lore) with clean fallback on `1.20.4–1.21.3`.
+
+#### 25. Piston, Dispenser & ArmorStand Lock Protection
+- **Piston & Equipment Tamper Blocking (`MinionPlaceListener`, `MinionInteractListener` & `MinionVisual`)**:
+  - Prevented piston extension/retraction (`BlockPistonExtendEvent` / `BlockPistonRetractEvent`) from displacing minion armor stands.
+  - Blocked vanilla Dispensers (`BlockDispenseArmorEvent`) from equipping armor, pumpkins, skulls, or shields onto minions, blocked direct manual stand manipulation (`PlayerArmorStandManipulateEvent`), and applied native Paper `ArmorStand#addEquipmentLock` + `setCanMove(false)`.
+
+#### 26. `ruby_minion` Fixes, 36-Slot Inventory Cost Cap & Operator Hub Redesign
+- **Duplicate Title & `ruby_minion` Fixes (`ColorUtil.formatMinionTitle`, `MinionGUI` & `minions.yml`)**:
+  - Prevented `"Minion Minion"` duplication on minions whose names already end with `"Minion"` across items, GUIs, holograms, placement messages, and upgrade announcements.
+  - Fixed `ruby_minion` Tier 2 requirements in `minions.yml` to match plain vanilla `REDSTONE` (`128`) and `IRON_INGOT` (`16`), and updated `MinionGUI.getUnlockTierForStorageSlot(...)` to render neutral gray `"Slot Unavailable"` panes for slots un-unlockable beyond a minion's max tier.
+- **36-Slot Player Inventory Cost Cap (`UpgradeCostHelper`, `recipes.yml` & `TierEditorGUI`)**:
+  - Added `amethyst` compression recipe (`AMETHYST_SHARD` x160 -> `AMETHYST_BLOCK`) to `recipes.yml`.
+  - Lowered auto-compression threshold to `rawCost > 640 || rawCost > getMaxCarryableAmount(mat)` (fixing stack-16 items like Ender Pearls capped at `576` across 36 slots), capped uncompressed single-cost fallbacks, and surfaced live `X/36 inv slots` overflow warnings in `MinionGUI` and `TierEditorGUI`.
+- **Symmetric 54-Slot Operator Hub (`OperatorGUI` & `OperatorGUIListener`)**:
+  - Reorganized `/minionx` with a Server Overview card (`Slot 4`), symmetric Catalogs & Studios rows (direct Fuel/Upgrade/Storage Studio access), `HIDE_ITEM_SPECIFICS` + `HIDE_ATTRIBUTES` button flags, and Shift-Click confirmation on `Purge All Active Minions` TNT (`Slot 53`).
+
 ### Verification & Technical Metrics
-- **Test Suite**: 336 unit tests passed across 47 test classes (`100% pass rate`).
-- **Compiler Checks**: Compiled with `javac --release 17 -proc:none -Xlint:all` (**0 warnings, 0 errors**).
-- **Documentation Checks**: Validated with `javadoc -Xdoclint:all,-missing` (**0 errors, 0 warnings**).
-- **Static Analysis**: Checked with zero IDE warnings (**0 unused imports, 0 unused private members**).
-- **Bytecode Verification**: Verified `Major Version 61.0` (Java 17 target).
+- **Test Suite**: **353 unit tests passed** across **47 test classes** (`0` failures, `0` errors, `0` skipped).
+- **Compiler Checks**: Compiled with `javac --release 17 -Xlint:all` (**0 warnings, 0 errors** across 107 main and 47 test source files).
 - **Artifact Versioning**: Bumped to `1.0.3` across `plugin.yml`, `pom.xml`, `README.md`, and test suites.
 - **Production Artifacts**: Packaged `target/MinionX-1.0.3.jar`.
 

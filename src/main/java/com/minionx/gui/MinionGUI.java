@@ -4,7 +4,6 @@ import com.minionx.MinionX;
 import com.minionx.api.CustomFuel;
 import com.minionx.api.CustomUpgrade;
 import com.minionx.api.MinionDefinition;
-import com.minionx.api.MinionRegistry;
 import com.minionx.api.MinionTier;
 import com.minionx.core.Minion;
 import com.minionx.util.ColorUtil;
@@ -38,8 +37,8 @@ public class MinionGUI {
      * Creates and opens the Minion GUI for the player.
      */
     public static void open(Player player, Minion minion) {
-        // Authentic Hypixel title: Name Minion Tier (e.g. Cobblestone Minion I)
-        String title = minion.getDisplayName() + " Minion " + MinionTier.toRoman(minion.getTier());
+        // Formatted Minion title without duplicate "Minion" word
+        String title = ColorUtil.formatMinionTitle(minion.getDisplayName()) + " " + MinionTier.toRoman(minion.getTier());
         Inventory inv = Bukkit.createInventory(new MinionHolder(minion), 54, title);
 
         // Fillers: Sleek Black Stained Glass Pane
@@ -153,11 +152,9 @@ public class MinionGUI {
         SkullMeta meta = (SkullMeta) item.getItemMeta();
         if (meta != null) {
             String texture = null;
-            if (minion.getCustomDefinitionId() != null) {
-                MinionDefinition def = MinionRegistry.get(minion.getCustomDefinitionId());
-                if (def != null) {
-                    texture = def.getSkullTexture(minion.getTier());
-                }
+            MinionDefinition def = minion.getDefinition();
+            if (def != null) {
+                texture = def.getSkullTexture(minion.getTier());
             } else if (minion.getType() != null) {
                 texture = minion.getType().getSkullTexture();
             }
@@ -166,7 +163,7 @@ public class MinionGUI {
                 SkullUtil.applySkin(meta, texture);
             }
 
-            meta.setDisplayName(ColorUtil.color("&a" + minion.getDisplayName() + " Minion " + MinionTier.toRoman(minion.getTier())));
+            meta.setDisplayName(ColorUtil.color("&a" + ColorUtil.formatMinionTitle(minion.getDisplayName()) + " " + MinionTier.toRoman(minion.getTier())));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("gui.head-lore") : null;
@@ -228,6 +225,10 @@ public class MinionGUI {
             String color = met ? "&a" : "&c";
             lore.add(ColorUtil.color(" &7• " + color + r.getRequiredAmount() + "x " + r.getDisplayName()
                     + (player != null ? " &7(Have: " + color + Math.min(have, r.getRequiredAmount()) + "&7/" + r.getRequiredAmount() + ") " + icon : "")));
+        }
+        if (UpgradeCostHelper.exceedsPlayerInventory(reqs)) {
+            int totalSlots = UpgradeCostHelper.getTotalRequiredSlots(reqs);
+            lore.add(ColorUtil.color("&c⚠ Exceeds 36-slot inventory (" + totalSlots + "/36 slots)!"));
         }
         lore.add(ColorUtil.color("&7"));
         lore.add(ColorUtil.color("&eClick or use Quick-Upgrade below to upgrade!"));
@@ -432,20 +433,29 @@ public class MinionGUI {
 
     private static ItemStack createLockedStoragePane(Minion minion, int slotIndex) {
         int unlockTier = getUnlockTierForStorageSlot(minion, slotIndex);
+        if (unlockTier <= 0) {
+            int maxSlots = minion.getDefinition() != null
+                    ? minion.getDefinition().getStorageSlots(minion.getMaxTier())
+                    : MinionTier.getStorageSlots(minion.getMaxTier());
+            String maxRoman = MinionTier.toRoman(minion.getMaxTier());
+            return createNamedItem(Material.GRAY_STAINED_GLASS_PANE, ColorUtil.color("&8Slot Unavailable"),
+                    List.of(ColorUtil.color("&7Max storage for this minion is &e" + maxSlots + " slots"),
+                            ColorUtil.color("&7at Max Tier &e" + maxRoman + "&7.")));
+        }
         String roman = MinionTier.toRoman(unlockTier);
         return createNamedItem(Material.RED_STAINED_GLASS_PANE, ColorUtil.color("&cLocked Slot &7(Tier " + roman + ")"),
                 List.of(ColorUtil.color("&7Requires &eTier " + roman + " &7to unlock!"),
                         ColorUtil.color("&7Upgrade this minion to unlock more storage.")));
     }
 
-    private static int getUnlockTierForStorageSlot(Minion minion, int slotIndex) {
+    public static int getUnlockTierForStorageSlot(Minion minion, int slotIndex) {
         for (int t = 1; t <= minion.getMaxTier(); t++) {
             int slotsAtTier = minion.getDefinition() != null ? minion.getDefinition().getStorageSlots(t) : MinionTier.getStorageSlots(t);
             if (slotsAtTier > slotIndex) {
                 return t;
             }
         }
-        return minion.getMaxTier();
+        return -1;
     }
 
     private static ItemStack createCollectAllItem(Minion minion) {

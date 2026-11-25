@@ -373,6 +373,13 @@ compression-recipes:
       material: QUARTZ_BLOCK
       display-name: "&aEnchanted Quartz"
       glow: true
+  amethyst:
+    input: AMETHYST_SHARD
+    input-amount: 160
+    output:
+      material: AMETHYST_BLOCK
+      display-name: "&aEnchanted Amethyst"
+      glow: true
 
   # ----------------------------------------------------------------------------
   # Custom Item Compression Example (Matches minions.yml spider_example drop)

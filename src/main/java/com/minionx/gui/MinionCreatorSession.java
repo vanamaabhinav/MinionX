@@ -51,7 +51,7 @@ public class MinionCreatorSession {
         this.displayName = "&a" + capitalize(this.id) + " Minion";
         this.archetype = MinionArchetype.MINER;
 
-        this.skullTexture = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTRhMjQzZTU1OWU5OWExMGJmMWFlNGU2YmFmYmY0MTA1ODhhMTVhM2Q2YzVjOGVmMjljMWE4YmRiNWYzMWFjYyJ9fX0=";
+        this.skullTexture = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmY5MzI4OWE4MmJkMmEwNmNiYmU2MWI3MzNjZmRjMWYxYmQ5M2M0MzQwZjdhOTBhYmQ5YmRkYTc3NDEwOTA3MSJ9fX0=";
         this.armorMaterial = Material.LEATHER_CHESTPLATE;
         this.armorColor = Color.fromRGB(120, 120, 120);
         this.handItem = new ItemStack(Material.STONE_PICKAXE);

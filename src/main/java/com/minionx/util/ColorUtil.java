@@ -123,4 +123,23 @@ public class ColorUtil {
             return "#FFFFFF";
         return String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
     }
+
+    public static String stripColor(String text) {
+        if (text == null) return "";
+        return text.replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+    }
+
+    /**
+     * Appends " Minion" unless the display name already ends with "Minion" (case-insensitive).
+     */
+    public static String formatMinionTitle(String displayName) {
+        if (displayName == null || displayName.isBlank()) {
+            return "Minion";
+        }
+        String stripped = stripColor(displayName).trim().toLowerCase(java.util.Locale.ROOT);
+        if (stripped.endsWith("minion")) {
+            return displayName.trim();
+        }
+        return displayName.trim() + " Minion";
+    }
 }

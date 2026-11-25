@@ -17,11 +17,11 @@ import com.minionx.api.MinionSkinRegistry;
 import com.minionx.api.MinionStorageRegistry;
 import com.minionx.api.UpgradeRegistry;
 
-
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -29,14 +29,17 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.SpawnEggMeta;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Handles interactions in the Minion Creator Studio GUI and captures chat input prompts.
+ * Handles interactions in the Minion Creator Studio GUI and captures chat input
+ * prompts.
  */
 @SuppressWarnings("deprecation")
 public class MinionCreatorListener implements Listener {
@@ -73,12 +76,12 @@ public class MinionCreatorListener implements Listener {
 
     private static final Color[] COLOR_PRESETS = {
             Color.fromRGB(120, 120, 120), // Gray
-            Color.fromRGB(80, 220, 230),  // Diamond Cyan
-            Color.fromRGB(50, 200, 50),   // Emerald Green
-            Color.fromRGB(220, 50, 50),   // Crimson Red
-            Color.fromRGB(240, 180, 40),  // Gold Yellow
-            Color.fromRGB(160, 50, 220),  // Amethyst Purple
-            Color.fromRGB(230, 230, 230)  // Iron White
+            Color.fromRGB(80, 220, 230), // Diamond Cyan
+            Color.fromRGB(50, 200, 50), // Emerald Green
+            Color.fromRGB(220, 50, 50), // Crimson Red
+            Color.fromRGB(240, 180, 40), // Gold Yellow
+            Color.fromRGB(160, 50, 220), // Amethyst Purple
+            Color.fromRGB(230, 230, 230) // Iron White
     };
 
     private static final Material[] MINER_ORES = {
@@ -143,16 +146,16 @@ public class MinionCreatorListener implements Listener {
             "RABBIT"
     };
 
-    private static final String[] SKULL_PRESETS = {
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTRhMjQzZTU1OWU5OWExMGJmMWFlNGU2YmFmYmY0MTA1ODhhMTVhM2Q2YzVjOGVmMjljMWE4YmRiNWYzMWFjYyJ9fX0=", // Cobble
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWY1ODMwNDk0YjI2YjhhOGFmNmYwMmQ2OTM4YzA1Y2JiZWIzNTViNmY4YjY5MWQxODliZjc2MmFiNDY2OWZkIn19fQ==", // Diamond
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTE0ZWU1NmY3YmU0ZjY4NmJmODQ4NTVmNmU0OTZlNDllNDBiNDM2NWY4NmY4NmZkYmVjYjE0YWY5ZjhiMmU1In19fQ==", // Iron
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTY1N2NkNWMyOTg5ZmExNjU3ZjEsNWQ5NDY5OWM3ZjkzNmJjNDUxNzFhMTVlYTc4MDQ5MDEwMWVlODc0OWQifX19", // Zombie
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTRiZTZkMDg4MTY5YmVhOGVhNTI5MmcxODlmNTRiNDY0MmE2MTM5MDQ1YzUxNWNmYmM1NzYxODFiNWFhIn19fQ==", // Oak
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTlhZGNlOWViYjE2ZTY2MTRmMTQ2YzA4NzM5N2E2ZTU5Y2Y4NDM1YWU4NzMzODIxNjhkOTc3Y2RjZTkxZCJ9fX0="  // Wheat
+    static final String[] SKULL_PRESETS = {
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmY5MzI4OWE4MmJkMmEwNmNiYmU2MWI3MzNjZmRjMWYxYmQ5M2M0MzQwZjdhOTBhYmQ5YmRkYTc3NDEwOTA3MSJ9fX0=", // Cobble
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjM1NGJiZTYwNGRmZTU4YmY5MmU3NzI5NzMwZDBjOGUzNzg0NGU4MzFlZTM4MTZkN2U4NDI3YzI3YTE4MjRhMiJ9fX0=", // Diamond
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWY0MzUwMjJjYjM4MDlhNjhkYjBmY2NmYTg5OTNmYzE5NTRkYzY5N2E3MTgxNDk0OTA1YjAzZmRkYTAzNWU0YSJ9fX0=", // Iron
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTk2MDYzYTg4NGQzOTAxYzQxZjM1YjY5YThjOWY0MDFjNjFhYzlmNjMzMGY5NjRmODBjMzUzNTJjM2U4YmZiMCJ9fX0=", // Zombie
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTdlNGEzMGYzNjEyMDRlYTljZGVkM2ZiZmY4NTAxNjA3MzFhMDA4MWNjNDUyY2ZlMjZhZWQ0OGU5N2Y2MzY0YiJ9fX0=", // Oak
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmJjNTcxYzU1MjczMzYzNTJlMmZlZTJiNDBhOWVkZmEyZTgwOWY2NDIzMDc3OWFhMDEyNTNjNmFhNTM1ODgxYiJ9fX0=" // Wheat
     };
 
-    private static final double[] CHANCE_PRESETS = {0.05, 0.10, 0.25, 0.50, 1.00};
+    private static final double[] CHANCE_PRESETS = { 0.05, 0.10, 0.25, 0.50, 1.00 };
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
@@ -192,6 +195,14 @@ public class MinionCreatorListener implements Listener {
             handleUpgradeCreatorClick(event, (Player) event.getWhoClicked(), upgradeHolder.getSession());
             return;
         }
+        if (event.getInventory().getHolder() instanceof MinionCreatorGUI.MobBrowserHolder mobBrowserHolder) {
+            handleMobBrowserClick(event, player, mobBrowserHolder);
+            return;
+        }
+        if (event.getInventory().getHolder() instanceof MinionCreatorGUI.HeadBrowserHolder headBrowserHolder) {
+            handleHeadBrowserClick(event, player, headBrowserHolder);
+            return;
+        }
         if (!(event.getInventory().getHolder() instanceof MinionCreatorHolder holder)) {
             return;
         }
@@ -206,7 +217,8 @@ public class MinionCreatorListener implements Listener {
         }
 
         event.setCancelled(true);
-        if (slot < 0) return;
+        if (slot < 0)
+            return;
 
         MinionCreatorSession session = holder.getSession();
         ItemStack cursor = event.getCursor();
@@ -216,15 +228,16 @@ public class MinionCreatorListener implements Listener {
 
         // 1. Minion Identity (Name & ID) - Slot 2
         if (slot == 2) {
-            promptChat(player, session, "Enter minion ID & Display Name format: 'minion_id &aMy Minion' (or 'cancel'):", input -> {
-                String[] parts = input.trim().split(" ", 2);
-                if (parts.length > 0 && !parts[0].isEmpty()) {
-                    session.setId(parts[0].toLowerCase());
-                }
-                if (parts.length > 1 && !parts[1].isEmpty()) {
-                    session.setDisplayName(ColorUtil.color(parts[1]));
-                }
-            });
+            promptChat(player, session, "Enter minion ID & Display Name format: 'minion_id &aMy Minion' (or 'cancel'):",
+                    input -> {
+                        String[] parts = input.trim().split(" ", 2);
+                        if (parts.length > 0 && !parts[0].isEmpty()) {
+                            session.setId(parts[0].toLowerCase());
+                        }
+                        if (parts.length > 1 && !parts[1].isEmpty()) {
+                            session.setDisplayName(ColorUtil.color(parts[1]));
+                        }
+                    });
             return;
         }
 
@@ -283,7 +296,8 @@ public class MinionCreatorListener implements Listener {
                     session.setTargetBlock(cursor.getType());
                     session.setTargetMob(null);
                     session.setExactDropItem(cursor.clone());
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet mining target to " + cursor.getType().name() + "."));
+                    player.sendMessage(ColorUtil.getPrefix()
+                            + ColorUtil.color("&aSet mining target to " + cursor.getType().name() + "."));
                     player.playSound(player.getLocation(), Sound.BLOCK_STONE_PLACE, 1.0f, 1.2f);
                     MinionCreatorGUI.open(player, session);
                     return;
@@ -302,11 +316,21 @@ public class MinionCreatorListener implements Listener {
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
                 MinionCreatorGUI.open(player, session);
             } else if (session.getArchetype() == MinionArchetype.COMBAT) {
+                if (cursor != null && cursor.getType() != Material.AIR) {
+                    if (applySpawnEggTarget(player, session, cursor)) {
+                        MinionCreatorGUI.open(player, session);
+                    }
+                    return;
+                }
+                if (event.isShiftClick()) {
+                    player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                    MinionCreatorGUI.openMobBrowser(player, session, 0);
+                    return;
+                }
                 if (event.isRightClick()) {
-                    promptChat(player, session, "Enter MythicMob ID or custom EntityType (e.g. 'SkeletalKnight' or 'WITHER_SKELETON'):", input -> {
-                        session.setTargetMob(input.trim());
-                        session.setTargetBlock(null);
-                    });
+                    promptChat(player, session,
+                            "Enter ANY Vanilla EntityType or MythicMob ID (e.g. 'WARDEN', 'IRON_GOLEM', 'SkeletalKnight'):",
+                            input -> applyTypedMobInput(player, session, input));
                 } else {
                     int cur = 0;
                     for (int i = 0; i < COMBAT_MOBS.length; i++) {
@@ -326,7 +350,8 @@ public class MinionCreatorListener implements Listener {
                     session.setTargetBlock(cursor.getType());
                     session.setTargetMob(null);
                     session.setExactDropItem(cursor.clone());
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet foraging wood target to " + cursor.getType().name() + "."));
+                    player.sendMessage(ColorUtil.getPrefix()
+                            + ColorUtil.color("&aSet foraging wood target to " + cursor.getType().name() + "."));
                     player.playSound(player.getLocation(), Sound.BLOCK_WOOD_PLACE, 1.0f, 1.2f);
                     MinionCreatorGUI.open(player, session);
                     return;
@@ -347,19 +372,30 @@ public class MinionCreatorListener implements Listener {
             } else {
                 // FARMING & HUSBANDRY
                 if (cursor != null && cursor.getType() != Material.AIR) {
+                    if (isSpawnEgg(cursor)) {
+                        if (applySpawnEggTarget(player, session, cursor)) {
+                            MinionCreatorGUI.open(player, session);
+                        }
+                        return;
+                    }
                     session.setTargetBlock(cursor.getType());
                     session.setTargetMob(null);
                     session.setExactDropItem(cursor.clone());
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet farming target to " + cursor.getType().name() + "."));
+                    player.sendMessage(ColorUtil.getPrefix()
+                            + ColorUtil.color("&aSet farming target to " + cursor.getType().name() + "."));
                     player.playSound(player.getLocation(), Sound.BLOCK_GRASS_PLACE, 1.0f, 1.2f);
                     MinionCreatorGUI.open(player, session);
                     return;
                 }
+                if (event.isShiftClick()) {
+                    player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                    MinionCreatorGUI.openMobBrowser(player, session, 0);
+                    return;
+                }
                 if (event.isRightClick()) {
-                    promptChat(player, session, "Enter custom Animal EntityType (e.g. 'COW', 'SHEEP', 'PIG') or 'cancel':", input -> {
-                        session.setTargetMob(input.trim().toUpperCase());
-                        session.setTargetBlock(null);
-                    });
+                    promptChat(player, session,
+                            "Enter ANY Vanilla EntityType (e.g. 'COW', 'BEE', 'MOOSHROOM') or 'cancel':",
+                            input -> applyTypedMobInput(player, session, input));
                 } else {
                     // Cycle through crops, then animals
                     int totalOptions = FARMING_CROPS.length + FARMING_ANIMALS.length;
@@ -399,27 +435,7 @@ public class MinionCreatorListener implements Listener {
                         String anim = FARMING_ANIMALS[nextIdx - FARMING_CROPS.length];
                         session.setTargetMob(anim);
                         session.setTargetBlock(null);
-                        if ("COW".equalsIgnoreCase(anim)) {
-                            session.setExactDropItem(new ItemStack(Material.BEEF));
-                            session.setSecondaryDropItem(new ItemStack(Material.LEATHER));
-                            session.setSecondaryDropChance(0.5);
-                        } else if ("PIG".equalsIgnoreCase(anim)) {
-                            session.setExactDropItem(new ItemStack(Material.PORKCHOP));
-                            session.setSecondaryDropItem(null);
-                            session.setSecondaryDropChance(0.0);
-                        } else if ("CHICKEN".equalsIgnoreCase(anim)) {
-                            session.setExactDropItem(new ItemStack(Material.CHICKEN));
-                            session.setSecondaryDropItem(new ItemStack(Material.FEATHER));
-                            session.setSecondaryDropChance(0.5);
-                        } else if ("SHEEP".equalsIgnoreCase(anim)) {
-                            session.setExactDropItem(new ItemStack(Material.MUTTON));
-                            session.setSecondaryDropItem(new ItemStack(Material.WHITE_WOOL));
-                            session.setSecondaryDropChance(1.0);
-                        } else if ("RABBIT".equalsIgnoreCase(anim)) {
-                            session.setExactDropItem(new ItemStack(Material.RABBIT));
-                            session.setSecondaryDropItem(new ItemStack(Material.RABBIT_HIDE));
-                            session.setSecondaryDropChance(0.5);
-                        }
+                        applyDefaultDropsForMob(session, anim);
                     }
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
                     MinionCreatorGUI.open(player, session);
@@ -432,7 +448,8 @@ public class MinionCreatorListener implements Listener {
         if (slot == 12) {
             if (cursor != null && cursor.getType() != Material.AIR) {
                 session.setExactDropItem(cursor.clone());
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet exact primary drop item clone with all custom attributes!"));
+                player.sendMessage(ColorUtil.getPrefix()
+                        + ColorUtil.color("&aSet exact primary drop item clone with all custom attributes!"));
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.4f);
                 MinionCreatorGUI.open(player, session);
             }
@@ -446,7 +463,8 @@ public class MinionCreatorListener implements Listener {
                 if (session.getSecondaryDropChance() <= 0.0) {
                     session.setSecondaryDropChance(0.10);
                 }
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet secondary drop item with " + (int) Math.round(session.getSecondaryDropChance() * 100) + "% chance!"));
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet secondary drop item with "
+                        + (int) Math.round(session.getSecondaryDropChance() * 100) + "% chance!"));
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.4f);
                 MinionCreatorGUI.open(player, session);
                 return;
@@ -487,18 +505,27 @@ public class MinionCreatorListener implements Listener {
                         session.setSkullTexture(extracted);
                     }
                     String tierNote = session.isPerTierMode() ? " for Tier " + targetTier : "";
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aCopied skull texture from held head" + tierNote + "."));
+                    player.sendMessage(ColorUtil.getPrefix()
+                            + ColorUtil.color("&aCopied skull texture from held head" + tierNote + "."));
                     player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.2f);
                 } else {
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&cCould not extract skin texture from held head."));
+                    player.sendMessage(ColorUtil.getPrefix()
+                            + ColorUtil.color("&cCould not extract skin texture from held head."));
                     player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 }
                 MinionCreatorGUI.open(player, session);
                 return;
             }
 
+            if (event.isShiftClick()) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                MinionCreatorGUI.openHeadBrowser(player, session, null, 0);
+                return;
+            }
+
             if (event.isRightClick()) {
-                String curTex = session.isPerTierMode() ? session.getEffectiveSkullTexture(targetTier) : session.getSkullTexture();
+                String curTex = session.isPerTierMode() ? session.getEffectiveSkullTexture(targetTier)
+                        : session.getSkullTexture();
                 int current = 0;
                 for (int i = 0; i < SKULL_PRESETS.length; i++) {
                     if (SKULL_PRESETS[i].equals(curTex)) {
@@ -516,7 +543,8 @@ public class MinionCreatorListener implements Listener {
                 MinionCreatorGUI.open(player, session);
             } else {
                 String promptMsg = session.isPerTierMode()
-                        ? "Enter Minecraft Player Name or Base64 Skin Texture for Tier " + targetTier + " (or 'cancel'):"
+                        ? "Enter Minecraft Player Name or Base64 Skin Texture for Tier " + targetTier
+                                + " (or 'cancel'):"
                         : "Enter Minecraft Player Name or Base64 Skin Texture (or 'cancel'):";
                 promptChat(player, session, promptMsg, input -> {
                     if (session.isPerTierMode()) {
@@ -532,7 +560,8 @@ public class MinionCreatorListener implements Listener {
         // 7. Armor & Color - Slot 16
         if (slot == 16) {
             int targetTier = session.getSelectedTier();
-            if (cursor != null && cursor.getType() == Material.LEATHER_CHESTPLATE && cursor.getItemMeta() instanceof LeatherArmorMeta lm) {
+            if (cursor != null && cursor.getType() == Material.LEATHER_CHESTPLATE
+                    && cursor.getItemMeta() instanceof LeatherArmorMeta lm) {
                 if (session.isPerTierMode()) {
                     session.setTierArmorMaterial(targetTier, Material.LEATHER_CHESTPLATE);
                     session.setTierArmorColor(targetTier, lm.getColor());
@@ -541,14 +570,16 @@ public class MinionCreatorListener implements Listener {
                     session.setArmorColor(lm.getColor());
                 }
                 String tierNote = session.isPerTierMode() ? " for Tier " + targetTier : "";
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied custom leather color from cursor" + tierNote + "."));
+                player.sendMessage(ColorUtil.getPrefix()
+                        + ColorUtil.color("&aApplied custom leather color from cursor" + tierNote + "."));
                 player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 1.0f, 1.2f);
                 MinionCreatorGUI.open(player, session);
                 return;
             }
 
             if (event.isRightClick()) {
-                Color curCol = session.isPerTierMode() ? session.getEffectiveArmorColor(targetTier) : session.getArmorColor();
+                Color curCol = session.isPerTierMode() ? session.getEffectiveArmorColor(targetTier)
+                        : session.getArmorColor();
                 int cur = 0;
                 for (int i = 0; i < COLOR_PRESETS.length; i++) {
                     if (COLOR_PRESETS[i].equals(curCol)) {
@@ -564,7 +595,8 @@ public class MinionCreatorListener implements Listener {
                 }
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
             } else {
-                Material curMat = session.isPerTierMode() ? session.getEffectiveArmorMaterial(targetTier) : session.getArmorMaterial();
+                Material curMat = session.isPerTierMode() ? session.getEffectiveArmorMaterial(targetTier)
+                        : session.getArmorMaterial();
                 int cur = 0;
                 for (int i = 0; i < ARMOR_PRESETS.length; i++) {
                     if (ARMOR_PRESETS[i] == curMat) {
@@ -640,7 +672,8 @@ public class MinionCreatorListener implements Listener {
                     session.setHandItem(equipped);
                 }
                 String tierNote = session.isPerTierMode() ? " for Tier " + targetTier : "";
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aEquipped " + cursor.getType().name() + " in minion's hand" + tierNote + "."));
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                        .color("&aEquipped " + cursor.getType().name() + " in minion's hand" + tierNote + "."));
                 player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1.0f, 1.2f);
                 MinionCreatorGUI.open(player, session);
             } else {
@@ -668,7 +701,8 @@ public class MinionCreatorListener implements Listener {
                     session.setHandItem(nextStack);
                 }
                 String name = nextTool != Material.AIR ? nextTool.name() : "NONE (Empty Hand)";
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet held tool to &e" + name + (session.isPerTierMode() ? " for Tier " + targetTier : "") + "&a."));
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet held tool to &e" + name
+                        + (session.isPerTierMode() ? " for Tier " + targetTier : "") + "&a."));
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.5f);
                 MinionCreatorGUI.open(player, session);
             }
@@ -701,11 +735,13 @@ public class MinionCreatorListener implements Listener {
             int current = session.getSelectedTier();
             if (event.isRightClick()) {
                 int prev = current - 1;
-                if (prev < 1) prev = max;
+                if (prev < 1)
+                    prev = max;
                 session.setSelectedTier(prev);
             } else {
                 int next = current + 1;
-                if (next > max) next = 1;
+                if (next > max)
+                    next = 1;
                 session.setSelectedTier(next);
             }
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
@@ -741,7 +777,8 @@ public class MinionCreatorListener implements Listener {
         // 17. Reset Template - Slot 48
         if (slot == 48) {
             MinionCreatorSession reset = new MinionCreatorSession(session.getId());
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&eReset template settings to default values for &f" + session.getId() + "&e."));
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&eReset template settings to default values for &f" + session.getId() + "&e."));
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.7f, 1.0f);
             MinionCreatorGUI.open(player, reset);
             return;
@@ -763,10 +800,14 @@ public class MinionCreatorListener implements Listener {
         if (slot == 53) {
             player.sendMessage(ColorUtil.color("&6&l=========================================="));
             player.sendMessage(ColorUtil.color("&e&lMinion Creator Studio &7- Quick Controls Guide"));
-            player.sendMessage(ColorUtil.color("&7• &fCursor Equip: &7Click any tool, drop, or head onto its slot to equip."));
-            player.sendMessage(ColorUtil.color("&7• &fMulti-Tier Styles: &7Enable Slot 25, then cycle Slot 33 to configure each tier."));
-            player.sendMessage(ColorUtil.color("&7• &fSpeed & XP Tuning: &7Shift-click Slot 19/21 for decimal and 5x fine-tuning."));
-            player.sendMessage(ColorUtil.color("&7• &fTier Studio: &7Click Slot 31 to edit upgrade costs & delays per tier."));
+            player.sendMessage(
+                    ColorUtil.color("&7• &fCursor Equip: &7Click any tool, drop, or head onto its slot to equip."));
+            player.sendMessage(ColorUtil
+                    .color("&7• &fMulti-Tier Styles: &7Enable Slot 25, then cycle Slot 33 to configure each tier."));
+            player.sendMessage(ColorUtil
+                    .color("&7• &fSpeed & XP Tuning: &7Shift-click Slot 19/21 for decimal and 5x fine-tuning."));
+            player.sendMessage(
+                    ColorUtil.color("&7• &fTier Studio: &7Click Slot 31 to edit upgrade costs & delays per tier."));
             player.sendMessage(ColorUtil.color("&6&l=========================================="));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.8f);
             return;
@@ -784,8 +825,10 @@ public class MinionCreatorListener implements Listener {
         ItemStack item = MinionItemFactory.createCustomMinionItem(def, tier, 0);
         giveItemSafely(player, item);
 
-        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aCreated custom minion &f" + def.getDisplayName() + " &aand saved to minions.yml!"));
-        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&7Received Tier " + tier + " spawn item. Right-click to place!"));
+        player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                .color("&aCreated custom minion &f" + def.getDisplayName() + " &aand saved to minions.yml!"));
+        player.sendMessage(ColorUtil.getPrefix()
+                + ColorUtil.color("&7Received Tier " + tier + " spawn item. Right-click to place!"));
         player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.2f);
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
     }
@@ -810,7 +853,8 @@ public class MinionCreatorListener implements Listener {
         if (session != null) {
             event.setCancelled(true);
             if (session.isExpired(60_000L)) {
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&cInput prompt timed out (60s). Please try again."));
+                player.sendMessage(
+                        ColorUtil.getPrefix() + ColorUtil.color("&cInput prompt timed out (60s). Please try again."));
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -827,7 +871,8 @@ public class MinionCreatorListener implements Listener {
     @EventHandler
     public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent event) {
         if (PENDING_PROMPTS.remove(event.getPlayer().getUniqueId()) != null) {
-            event.getPlayer().sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&ePrompt cancelled due to command execution."));
+            event.getPlayer().sendMessage(
+                    ColorUtil.getPrefix() + ColorUtil.color("&ePrompt cancelled due to command execution."));
         }
     }
 
@@ -857,7 +902,8 @@ public class MinionCreatorListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (slot < 0) return;
+        if (slot < 0)
+            return;
         ItemStack cursor = event.getCursor();
         if (cursor == null || cursor.getType() == Material.AIR) {
             cursor = resolveCursorOrKeybindItem(event, player);
@@ -866,10 +912,12 @@ public class MinionCreatorListener implements Listener {
         if (slot == 2) {
             promptChat(player, () -> MinionSkinCreatorGUI.open(player, session),
                     "Enter Skin ID & Display Name: 'skin_id &6My Skin' (or 'cancel'):", input -> {
-                String[] parts = input.trim().split(" ", 2);
-                if (parts.length > 0 && !parts[0].isEmpty()) session.setId(parts[0].toLowerCase());
-                if (parts.length > 1 && !parts[1].isEmpty()) session.setDisplayName(ColorUtil.color(parts[1]));
-            });
+                        String[] parts = input.trim().split(" ", 2);
+                        if (parts.length > 0 && !parts[0].isEmpty())
+                            session.setId(parts[0].toLowerCase());
+                        if (parts.length > 1 && !parts[1].isEmpty())
+                            session.setDisplayName(ColorUtil.color(parts[1]));
+                    });
             return;
         }
 
@@ -886,8 +934,8 @@ public class MinionCreatorListener implements Listener {
             }
             promptChat(player, () -> MinionSkinCreatorGUI.open(player, session),
                     "Enter Skull Base64 texture value (or 'cancel'):", input -> {
-                session.setSkullTexture(input.trim());
-            });
+                        session.setSkullTexture(input.trim());
+                    });
             return;
         }
 
@@ -917,17 +965,18 @@ public class MinionCreatorListener implements Listener {
             if (event.isRightClick()) {
                 promptChat(player, () -> MinionSkinCreatorGUI.open(player, session),
                         "Enter RGB values 'R G B' (e.g. '255 100 50'), Hex ('#FF6432'), or Name ('RED'):", input -> {
-                    try {
-                        String clean = input.trim();
-                        Color parsed = ColorUtil.parseColor(clean.replace(" ", ","));
-                        if (parsed == null) {
-                            parsed = ColorUtil.parseColor(clean);
-                        }
-                        if (parsed != null) {
-                            session.setLeatherColor(parsed);
-                        }
-                    } catch (Exception ignored) {}
-                });
+                            try {
+                                String clean = input.trim();
+                                Color parsed = ColorUtil.parseColor(clean.replace(" ", ","));
+                                if (parsed == null) {
+                                    parsed = ColorUtil.parseColor(clean);
+                                }
+                                if (parsed != null) {
+                                    session.setLeatherColor(parsed);
+                                }
+                            } catch (Exception ignored) {
+                            }
+                        });
                 return;
             } else {
                 int curIdx = 0;
@@ -993,17 +1042,18 @@ public class MinionCreatorListener implements Listener {
                     colorToSave,
                     mat,
                     session.getHandItem(),
-                    session.getDescription()
-            );
+                    session.getDescription());
             MinionSkinRegistry.saveCustomSkin(skin);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSaved custom skin: &e" + skin.getDisplayName() + "&a!"));
+            player.sendMessage(
+                    ColorUtil.getPrefix() + ColorUtil.color("&aSaved custom skin: &e" + skin.getDisplayName() + "&a!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
             player.closeInventory();
             return;
         }
     }
 
-    private void handleStorageCreatorClick(InventoryClickEvent event, Player player, MinionStorageCreatorSession session) {
+    private void handleStorageCreatorClick(InventoryClickEvent event, Player player,
+            MinionStorageCreatorSession session) {
         int slot = event.getRawSlot();
         if (slot >= 54) {
             if (event.isShiftClick()) {
@@ -1012,7 +1062,8 @@ public class MinionCreatorListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (slot < 0) return;
+        if (slot < 0)
+            return;
 
         if (slot == 0 || slot == 45) {
             player.closeInventory();
@@ -1024,15 +1075,17 @@ public class MinionCreatorListener implements Listener {
         if (slot == 2) {
             promptChat(player, () -> MinionStorageCreatorGUI.open(player, session),
                     "Enter Storage ID & Display Name: 'storage_id &6My Storage' (or 'cancel'):", input -> {
-                String[] parts = input.trim().split(" ", 2);
-                if (parts.length > 0 && !parts[0].isEmpty()) session.setId(parts[0].toLowerCase());
-                if (parts.length > 1 && !parts[1].isEmpty()) session.setDisplayName(ColorUtil.color(parts[1]));
-            });
+                        String[] parts = input.trim().split(" ", 2);
+                        if (parts.length > 0 && !parts[0].isEmpty())
+                            session.setId(parts[0].toLowerCase());
+                        if (parts.length > 1 && !parts[1].isEmpty())
+                            session.setDisplayName(ColorUtil.color(parts[1]));
+                    });
             return;
         }
 
         if (slot == 4) {
-            Material[] mats = {Material.CHEST, Material.BARREL, Material.ENDER_CHEST, Material.TRAPPED_CHEST};
+            Material[] mats = { Material.CHEST, Material.BARREL, Material.ENDER_CHEST, Material.TRAPPED_CHEST };
             int curIdx = 0;
             for (int i = 0; i < mats.length; i++) {
                 if (mats[i] == session.getMaterial()) {
@@ -1047,7 +1100,8 @@ public class MinionCreatorListener implements Listener {
         }
 
         if (slot == 6) {
-            CustomMinionStorage testDef = new CustomMinionStorage(session.getId(), session.getDisplayName(), session.getCapacity(), session.getMaterial(), session.getLore());
+            CustomMinionStorage testDef = new CustomMinionStorage(session.getId(), session.getDisplayName(),
+                    session.getCapacity(), session.getMaterial(), session.getLore());
             MinionStorageGUI.open(player, null, testDef, () -> MinionStorageCreatorGUI.open(player, session));
             return;
         }
@@ -1086,12 +1140,12 @@ public class MinionCreatorListener implements Listener {
                     session.getDisplayName(),
                     session.getCapacity(),
                     session.getMaterial(),
-                    session.getLore()
-            );
+                    session.getLore());
             MinionStorageRegistry.saveCustomStorage(storage);
             ItemStack stItem = MinionItemFactory.createStorageItem(storage, 1);
             giveItemSafely(player, stItem);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSaved custom storage: &e" + storage.getDisplayName() + " &aand gave you 1x item!"));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                    .color("&aSaved custom storage: &e" + storage.getDisplayName() + " &aand gave you 1x item!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
             player.closeInventory();
             return;
@@ -1101,13 +1155,15 @@ public class MinionCreatorListener implements Listener {
     private void handleFuelCreatorClick(InventoryClickEvent event, Player player, FuelCreatorSession session) {
         event.setCancelled(true);
         int slot = event.getRawSlot();
-        if (slot < 0) return;
+        if (slot < 0)
+            return;
         ItemStack cursor = event.getCursor();
         if (cursor == null || cursor.getType() == Material.AIR) {
             cursor = resolveCursorOrKeybindItem(event, player);
         }
 
-        // Allow player clicking items in their own inventory (slots 54-89) to change fuel icon
+        // Allow player clicking items in their own inventory (slots 54-89) to change
+        // fuel icon
         if (slot >= 54) {
             ItemStack clicked = event.getCurrentItem();
             if (clicked != null && clicked.getType() != Material.AIR) {
@@ -1115,7 +1171,8 @@ public class MinionCreatorListener implements Listener {
                 String itemName = (clicked.hasItemMeta() && clicked.getItemMeta().hasDisplayName())
                         ? clicked.getItemMeta().getDisplayName()
                         : clicked.getType().name();
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from inventory item: &e" + itemName));
+                player.sendMessage(ColorUtil.getPrefix()
+                        + ColorUtil.color("&aApplied fuel icon from inventory item: &e" + itemName));
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
                 FuelCreatorGUI.open(player, session);
             }
@@ -1133,8 +1190,10 @@ public class MinionCreatorListener implements Listener {
             promptChat(player, () -> FuelCreatorGUI.open(player, session),
                     "Enter Fuel ID & Display Name: 'fuel_id &eMy Fuel' (or 'cancel'):", input -> {
                         String[] parts = input.trim().split(" ", 2);
-                        if (parts.length > 0 && !parts[0].isEmpty()) session.setId(parts[0].toLowerCase());
-                        if (parts.length > 1 && !parts[1].isEmpty()) session.setDisplayName(ColorUtil.color(parts[1]));
+                        if (parts.length > 0 && !parts[0].isEmpty())
+                            session.setId(parts[0].toLowerCase());
+                        if (parts.length > 1 && !parts[1].isEmpty())
+                            session.setDisplayName(ColorUtil.color(parts[1]));
                     });
             return;
         }
@@ -1149,7 +1208,8 @@ public class MinionCreatorListener implements Listener {
                     String itemName = (hotbarItem.hasItemMeta() && hotbarItem.getItemMeta().hasDisplayName())
                             ? hotbarItem.getItemMeta().getDisplayName()
                             : hotbarItem.getType().name();
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from hotbar: &e" + itemName));
+                    player.sendMessage(
+                            ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from hotbar: &e" + itemName));
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
                     FuelCreatorGUI.open(player, session);
                     return;
@@ -1164,7 +1224,8 @@ public class MinionCreatorListener implements Listener {
                     String itemName = (offhand.hasItemMeta() && offhand.getItemMeta().hasDisplayName())
                             ? offhand.getItemMeta().getDisplayName()
                             : offhand.getType().name();
-                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from offhand: &e" + itemName));
+                    player.sendMessage(
+                            ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from offhand: &e" + itemName));
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
                     FuelCreatorGUI.open(player, session);
                     return;
@@ -1177,7 +1238,8 @@ public class MinionCreatorListener implements Listener {
                 String itemName = (cursor.hasItemMeta() && cursor.getItemMeta().hasDisplayName())
                         ? cursor.getItemMeta().getDisplayName()
                         : cursor.getType().name();
-                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from cursor: &e" + itemName));
+                player.sendMessage(
+                        ColorUtil.getPrefix() + ColorUtil.color("&aApplied fuel icon from cursor: &e" + itemName));
             } else {
                 // 4. Left/Right-click cycle popular materials
                 Material[] mats = FuelCreatorGUI.PRESET_MATERIALS;
@@ -1205,11 +1267,15 @@ public class MinionCreatorListener implements Listener {
         if (slot == 6) {
             int cmd = session.getCustomModelData();
             if (event.isShiftClick()) {
-                if (event.isLeftClick()) cmd += 100;
-                else cmd = 0;
+                if (event.isLeftClick())
+                    cmd += 100;
+                else
+                    cmd = 0;
             } else {
-                if (event.isLeftClick()) cmd += 1;
-                else cmd = Math.max(0, cmd - 1);
+                if (event.isLeftClick())
+                    cmd += 1;
+                else
+                    cmd = Math.max(0, cmd - 1);
             }
             session.setCustomModelData(cmd);
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
@@ -1270,7 +1336,8 @@ public class MinionCreatorListener implements Listener {
             CustomFuel fuel = session.toCustomFuel();
             ItemStack fuelItem = MinionItemFactory.createFuelItem(fuel);
             giveItemSafely(player, fuelItem);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aGave you 1x test copy of: &e" + fuel.getDisplayName()));
+            player.sendMessage(
+                    ColorUtil.getPrefix() + ColorUtil.color("&aGave you 1x test copy of: &e" + fuel.getDisplayName()));
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.2f);
             return;
         }
@@ -1280,7 +1347,8 @@ public class MinionCreatorListener implements Listener {
             FuelRegistry.saveFuel(fuel, session.getDurationString());
             ItemStack fuelItem = MinionItemFactory.createFuelItem(fuel);
             giveItemSafely(player, fuelItem);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSaved custom fuel: &e" + fuel.getDisplayName() + " &aand added to &ffuels.yml&a!"));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                    .color("&aSaved custom fuel: &e" + fuel.getDisplayName() + " &aand added to &ffuels.yml&a!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
             player.closeInventory();
             return;
@@ -1303,7 +1371,8 @@ public class MinionCreatorListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (slot < 0) return;
+        if (slot < 0)
+            return;
         ItemStack cursor = event.getCursor();
         if (cursor == null || cursor.getType() == Material.AIR) {
             cursor = resolveCursorOrKeybindItem(event, player);
@@ -1321,8 +1390,10 @@ public class MinionCreatorListener implements Listener {
             promptChat(player, () -> UpgradeCreatorGUI.open(player, session),
                     "Enter Upgrade ID & Display Name: 'upgrade_id &eMy Upgrade' (or 'cancel'):", input -> {
                         String[] parts = input.trim().split(" ", 2);
-                        if (parts.length > 0 && !parts[0].isEmpty()) session.setId(parts[0].toLowerCase());
-                        if (parts.length > 1 && !parts[1].isEmpty()) session.setDisplayName(ColorUtil.color(parts[1]));
+                        if (parts.length > 0 && !parts[0].isEmpty())
+                            session.setId(parts[0].toLowerCase());
+                        if (parts.length > 1 && !parts[1].isEmpty())
+                            session.setDisplayName(ColorUtil.color(parts[1]));
                     });
             return;
         }
@@ -1355,11 +1426,15 @@ public class MinionCreatorListener implements Listener {
         if (slot == 6) {
             int cmd = session.getCustomModelData();
             if (event.isShiftClick()) {
-                if (event.isLeftClick()) cmd += 100;
-                else cmd = 0;
+                if (event.isLeftClick())
+                    cmd += 100;
+                else
+                    cmd = 0;
             } else {
-                if (event.isLeftClick()) cmd += 1;
-                else cmd = Math.max(0, cmd - 1);
+                if (event.isLeftClick())
+                    cmd += 1;
+                else
+                    cmd = Math.max(0, cmd - 1);
             }
             session.setCustomModelData(cmd);
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
@@ -1430,7 +1505,8 @@ public class MinionCreatorListener implements Listener {
             CustomUpgrade preview = session.buildUpgrade();
             ItemStack item = MinionItemFactory.createUpgradeItem(preview);
             giveItemSafely(player, item);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aGave you 1x test copy of: &e" + preview.getDisplayName()));
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&aGave you 1x test copy of: &e" + preview.getDisplayName()));
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.2f);
             return;
         }
@@ -1452,10 +1528,10 @@ public class MinionCreatorListener implements Listener {
             var items = session.getSpreadingItems();
             if (idx < items.size()) {
                 if (event.getAction() == org.bukkit.event.inventory.InventoryAction.DROP_ONE_SLOT ||
-                    event.getAction() == org.bukkit.event.inventory.InventoryAction.DROP_ALL_SLOT ||
-                    event.getClick() == org.bukkit.event.inventory.ClickType.DROP ||
-                    event.getClick() == org.bukkit.event.inventory.ClickType.CONTROL_DROP ||
-                    event.getClick() == org.bukkit.event.inventory.ClickType.MIDDLE) {
+                        event.getAction() == org.bukkit.event.inventory.InventoryAction.DROP_ALL_SLOT ||
+                        event.getClick() == org.bukkit.event.inventory.ClickType.DROP ||
+                        event.getClick() == org.bukkit.event.inventory.ClickType.CONTROL_DROP ||
+                        event.getClick() == org.bukkit.event.inventory.ClickType.MIDDLE) {
                     session.removeSpreadingItem(idx);
                     player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.7f, 1.2f);
                     UpgradeCreatorGUI.open(player, session);
@@ -1474,7 +1550,8 @@ public class MinionCreatorListener implements Listener {
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
                 } else {
                     double delta = event.isLeftClick() ? 0.05 : -0.05;
-                    double newChance = Math.max(0.01, Math.min(1.0, Math.round((current.getChance() + delta) * 100.0) / 100.0));
+                    double newChance = Math.max(0.01,
+                            Math.min(1.0, Math.round((current.getChance() + delta) * 100.0) / 100.0));
                     updated = new BonusDropEntry(current.getMaterial(), current.getAmount(), newChance,
                             current.getDisplayName(), current.getCustomModelData(), current.getHookId());
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
@@ -1489,7 +1566,8 @@ public class MinionCreatorListener implements Listener {
         if (slot == 25) {
             BonusDropEntry newEntry = (cursor != null && cursor.getType() != Material.AIR)
                     ? BonusDropEntry.fromItemStack(cursor, 0.10)
-                    : new BonusDropEntry(UpgradeCreatorGUI.PRESET_SPREADING[session.getSpreadingItems().size() % UpgradeCreatorGUI.PRESET_SPREADING.length], 1, 0.10);
+                    : new BonusDropEntry(UpgradeCreatorGUI.PRESET_SPREADING[session.getSpreadingItems().size()
+                            % UpgradeCreatorGUI.PRESET_SPREADING.length], 1, 0.10);
             session.addSpreadingItem(newEntry);
             session.setSpreadingPage(session.getTotalSpreadingPages() - 1);
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f);
@@ -1513,7 +1591,8 @@ public class MinionCreatorListener implements Listener {
             UpgradeRegistry.saveCustomUpgrade(upgrade);
             ItemStack item = MinionItemFactory.createUpgradeItem(upgrade);
             giveItemSafely(player, item);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSaved custom upgrade: &e" + upgrade.getDisplayName() + " &aand added to &fupgrades.yml&a!"));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                    "&aSaved custom upgrade: &e" + upgrade.getDisplayName() + " &aand added to &fupgrades.yml&a!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
             player.closeInventory();
             return;
@@ -1523,7 +1602,8 @@ public class MinionCreatorListener implements Listener {
     private void handleFuelPresetSelectorClick(InventoryClickEvent event, Player player, FuelCreatorSession session) {
         event.setCancelled(true);
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= 54) return;
+        if (slot < 0 || slot >= 54)
+            return;
 
         if (slot == 49) {
             FuelCreatorGUI.open(player, session);
@@ -1532,13 +1612,15 @@ public class MinionCreatorListener implements Listener {
         }
 
         ItemStack clicked = event.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) return;
+        if (clicked == null || clicked.getType() == Material.AIR)
+            return;
 
         com.minionx.api.CustomFuel fuel = com.minionx.api.FuelRegistry.fromItemStack(clicked);
         if (fuel != null) {
             FuelCreatorSession newSession = new FuelCreatorSession(fuel);
             FuelCreatorGUI.open(player, newSession);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aLoaded preset fuel &e" + fuel.getDisplayName() + " &ainto Fuel Studio!"));
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&aLoaded preset fuel &e" + fuel.getDisplayName() + " &ainto Fuel Studio!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.4f);
         }
     }
@@ -1557,7 +1639,8 @@ public class MinionCreatorListener implements Listener {
     }
 
     private void giveItemSafely(Player player, ItemStack item) {
-        if (player == null || item == null || item.getType() == Material.AIR) return;
+        if (player == null || item == null || item.getType() == Material.AIR)
+            return;
         var leftover = player.getInventory().addItem(item);
         if (!leftover.isEmpty() && player.getWorld() != null) {
             for (ItemStack drop : leftover.values()) {
@@ -1566,10 +1649,12 @@ public class MinionCreatorListener implements Listener {
         }
     }
 
-    private void handleUpgradePresetSelectorClick(InventoryClickEvent event, Player player, UpgradeCreatorSession session) {
+    private void handleUpgradePresetSelectorClick(InventoryClickEvent event, Player player,
+            UpgradeCreatorSession session) {
         event.setCancelled(true);
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= 54) return;
+        if (slot < 0 || slot >= 54)
+            return;
 
         if (slot == 49) {
             UpgradeCreatorGUI.open(player, session);
@@ -1578,7 +1663,8 @@ public class MinionCreatorListener implements Listener {
         }
 
         ItemStack clicked = event.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) return;
+        if (clicked == null || clicked.getType() == Material.AIR)
+            return;
 
         CustomUpgrade upgrade = UpgradeRegistry.fromItemStack(clicked);
         if (upgrade == null && clicked.hasItemMeta() && clicked.getItemMeta().hasLore()) {
@@ -1593,7 +1679,8 @@ public class MinionCreatorListener implements Listener {
 
         if (upgrade != null) {
             session.loadFromUpgrade(upgrade);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aLoaded preset upgrade &e" + upgrade.getDisplayName() + " &ainto Upgrade Studio!"));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                    .color("&aLoaded preset upgrade &e" + upgrade.getDisplayName() + " &ainto Upgrade Studio!"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.4f);
             UpgradeCreatorGUI.open(player, session);
         }
@@ -1611,5 +1698,499 @@ public class MinionCreatorListener implements Listener {
             return cursor;
         }
         return null;
+    }
+
+    private record DefaultMobDrop(Material primary, Material secondary, double secondaryChance) {
+    }
+
+    private static final Map<String, DefaultMobDrop> DEFAULT_MOB_DROPS = Map.ofEntries(
+            Map.entry("COW", new DefaultMobDrop(Material.BEEF, Material.LEATHER, 0.5)),
+            Map.entry("MUSHROOM_COW", new DefaultMobDrop(Material.BEEF, Material.LEATHER, 0.5)),
+            Map.entry("MOOSHROOM", new DefaultMobDrop(Material.BEEF, Material.LEATHER, 0.5)),
+            Map.entry("PIG", new DefaultMobDrop(Material.PORKCHOP, null, 0.0)),
+            Map.entry("CHICKEN", new DefaultMobDrop(Material.CHICKEN, Material.FEATHER, 0.5)),
+            Map.entry("SHEEP", new DefaultMobDrop(Material.MUTTON, Material.WHITE_WOOL, 1.0)),
+            Map.entry("RABBIT", new DefaultMobDrop(Material.RABBIT, Material.RABBIT_HIDE, 0.5)),
+            Map.entry("ZOMBIE", new DefaultMobDrop(Material.ROTTEN_FLESH, null, 0.0)),
+            Map.entry("HUSK", new DefaultMobDrop(Material.ROTTEN_FLESH, null, 0.0)),
+            Map.entry("ZOMBIFIED_PIGLIN", new DefaultMobDrop(Material.ROTTEN_FLESH, Material.GOLD_NUGGET, 0.5)),
+            Map.entry("DROWNED", new DefaultMobDrop(Material.ROTTEN_FLESH, Material.COPPER_INGOT, 0.11)),
+            Map.entry("SKELETON", new DefaultMobDrop(Material.BONE, Material.ARROW, 0.5)),
+            Map.entry("STRAY", new DefaultMobDrop(Material.BONE, Material.ARROW, 0.5)),
+            Map.entry("SPIDER", new DefaultMobDrop(Material.STRING, Material.SPIDER_EYE, 0.33)),
+            Map.entry("CAVE_SPIDER", new DefaultMobDrop(Material.STRING, Material.SPIDER_EYE, 0.33)),
+            Map.entry("CREEPER", new DefaultMobDrop(Material.GUNPOWDER, null, 0.0)),
+            Map.entry("ENDERMAN", new DefaultMobDrop(Material.ENDER_PEARL, null, 0.0)),
+            Map.entry("BLAZE", new DefaultMobDrop(Material.BLAZE_ROD, null, 0.0)),
+            Map.entry("SLIME", new DefaultMobDrop(Material.SLIME_BALL, null, 0.0)),
+            Map.entry("MAGMA_CUBE", new DefaultMobDrop(Material.MAGMA_CREAM, null, 0.0)),
+            Map.entry("GHAST", new DefaultMobDrop(Material.GHAST_TEAR, Material.GUNPOWDER, 0.5)),
+            Map.entry("WITCH", new DefaultMobDrop(Material.REDSTONE, Material.GLOWSTONE_DUST, 0.5)),
+            Map.entry("WITHER_SKELETON", new DefaultMobDrop(Material.COAL, Material.BONE, 0.5)),
+            Map.entry("GUARDIAN", new DefaultMobDrop(Material.PRISMARINE_SHARD, Material.COD, 0.4)),
+            Map.entry("ELDER_GUARDIAN", new DefaultMobDrop(Material.PRISMARINE_SHARD, Material.COD, 0.4)),
+            Map.entry("PHANTOM", new DefaultMobDrop(Material.PHANTOM_MEMBRANE, null, 0.0)),
+            Map.entry("IRON_GOLEM", new DefaultMobDrop(Material.IRON_INGOT, Material.POPPY, 0.5)),
+            Map.entry("SHULKER", new DefaultMobDrop(Material.SHULKER_SHELL, null, 0.0)),
+            Map.entry("WARDEN", new DefaultMobDrop(Material.SCULK_CATALYST, null, 0.0)),
+            Map.entry("SQUID", new DefaultMobDrop(Material.INK_SAC, null, 0.0)),
+            Map.entry("GLOW_SQUID", new DefaultMobDrop(Material.GLOW_INK_SAC, null, 0.0)),
+            Map.entry("BEE", new DefaultMobDrop(Material.HONEYCOMB, null, 0.0)),
+            Map.entry("SNOWMAN", new DefaultMobDrop(Material.SNOWBALL, null, 0.0)),
+            Map.entry("SNOW_GOLEM", new DefaultMobDrop(Material.SNOWBALL, null, 0.0)));
+
+    public static boolean isSpawnEgg(ItemStack stack) {
+        if (stack == null || stack.getType() == Material.AIR) {
+            return false;
+        }
+        return stack.getType().name().endsWith("_SPAWN_EGG");
+    }
+
+    /**
+     * Resolves a Bukkit {@link EntityType} from a Spawn Egg item stack, supporting
+     * both
+     * {@link SpawnEggMeta} overrides and cross-version {@code *_SPAWN_EGG} material
+     * names.
+     */
+    @SuppressWarnings("removal")
+    public static EntityType resolveMobFromSpawnEgg(ItemStack stack) {
+        if (!isSpawnEgg(stack)) {
+            return null;
+        }
+        try {
+            if (Bukkit.getServer() != null && stack.hasItemMeta()
+                    && stack.getItemMeta() instanceof SpawnEggMeta eggMeta) {
+                EntityType metaType = eggMeta.getSpawnedType();
+                if (metaType != null) {
+                    return metaType;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String eggName = stack.getType().name();
+        String baseName = eggName.substring(0, eggName.length() - "_SPAWN_EGG".length());
+        if ("MOOSHROOM".equals(baseName)) {
+            EntityType modern = tryMatchEntityType("MOOSHROOM");
+            return modern != null ? modern : tryMatchEntityType("MUSHROOM_COW");
+        }
+        if ("SNOW_GOLEM".equals(baseName)) {
+            EntityType modern = tryMatchEntityType("SNOW_GOLEM");
+            return modern != null ? modern : tryMatchEntityType("SNOWMAN");
+        }
+        return tryMatchEntityType(baseName);
+    }
+
+    private static EntityType tryMatchEntityType(String name) {
+        try {
+            return EntityType.valueOf(name);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Allows spawnable living mobs (including WARDEN) while blocking world-griefing
+     * bosses
+     * and non-farmable utility entities.
+     */
+    public static boolean isAllowedMobTarget(EntityType type) {
+        if (type == null || !type.isSpawnable() || !type.isAlive()) {
+            return false;
+        }
+        return type != EntityType.ENDER_DRAGON
+                && type != EntityType.WITHER
+                && type != EntityType.PLAYER
+                && type != EntityType.ARMOR_STAND;
+    }
+
+    /**
+     * Updates session mob target from a validated Spawn Egg without leaking the egg
+     * item into Slot 12.
+     */
+    public static boolean applyMobSpawnEgg(MinionCreatorSession session, ItemStack egg) {
+        if (session == null) {
+            return false;
+        }
+        EntityType resolved = resolveMobFromSpawnEgg(egg);
+        if (!isAllowedMobTarget(resolved)) {
+            return false;
+        }
+        session.setTargetMob(resolved.name());
+        session.setTargetBlock(null);
+        applyDefaultDropsForMob(session, resolved.name());
+        return true;
+    }
+
+    static boolean applyDefaultDropsForMob(MinionCreatorSession session, String mobName) {
+        if (session == null || mobName == null) {
+            return false;
+        }
+        DefaultMobDrop defDrop = DEFAULT_MOB_DROPS.get(mobName.trim().toUpperCase(Locale.ROOT));
+        if (defDrop == null) {
+            return false;
+        }
+        if (!isCustomConfiguredItem(session.getExactDropItem())) {
+            session.setExactDropItem(new ItemStack(defDrop.primary()));
+            if (defDrop.secondary() != null && defDrop.secondaryChance() > 0.0) {
+                session.setSecondaryDropItem(new ItemStack(defDrop.secondary()));
+                session.setSecondaryDropChance(defDrop.secondaryChance());
+            } else {
+                session.setSecondaryDropItem(null);
+                session.setSecondaryDropChance(0.0);
+            }
+        }
+        return true;
+    }
+
+    private static boolean isCustomConfiguredItem(ItemStack stack) {
+        if (Bukkit.getServer() == null || stack == null || stack.getType() == Material.AIR || !stack.hasItemMeta()) {
+            return false;
+        }
+        ItemMeta meta = stack.getItemMeta();
+        return meta != null
+                && (meta.hasDisplayName() || meta.hasLore() || meta.hasCustomModelData() || meta.hasEnchants());
+    }
+
+    /**
+     * Applies a typed mob target (normalizing vanilla {@link EntityType} names and rejecting bosses,
+     * while preserving exact casing for external MythicMobs identifiers).
+     *
+     * @return {@code true} if the target was applied; {@code false} if rejected as a disallowed vanilla entity
+     */
+    public static boolean applyTypedMobTarget(MinionCreatorSession session, String rawInput) {
+        if (session == null || rawInput == null) {
+            return false;
+        }
+        String trimmed = rawInput.trim();
+        if (trimmed.isEmpty()) {
+            return false;
+        }
+        String candidate = trimmed.toUpperCase(Locale.ROOT).replace(' ', '_');
+        EntityType vanilla = resolveVanillaEntityAlias(candidate);
+        if (vanilla != null) {
+            if (!isAllowedMobTarget(vanilla)) {
+                return false;
+            }
+            applyVanillaMobSelection(session, vanilla);
+            return true;
+        }
+        // Preserve exact case for MythicMobs IDs
+        session.setTargetMob(trimmed);
+        session.setTargetBlock(null);
+        return true;
+    }
+
+    private static EntityType resolveVanillaEntityAlias(String candidate) {
+        if ("MOOSHROOM".equals(candidate)) {
+            EntityType modern = tryMatchEntityType("MOOSHROOM");
+            return modern != null ? modern : tryMatchEntityType("MUSHROOM_COW");
+        }
+        if ("SNOW_GOLEM".equals(candidate)) {
+            EntityType modern = tryMatchEntityType("SNOW_GOLEM");
+            return modern != null ? modern : tryMatchEntityType("SNOWMAN");
+        }
+        return tryMatchEntityType(candidate);
+    }
+
+    public static void applyVanillaMobSelection(MinionCreatorSession session, EntityType type) {
+        if (session == null || type == null) {
+            return;
+        }
+        session.setTargetMob(type.name());
+        session.setTargetBlock(null);
+        applyDefaultDropsForMob(session, type.name());
+    }
+
+    private void applyTypedMobInput(Player player, MinionCreatorSession session, String rawInput) {
+        String trimmed = rawInput != null ? rawInput.trim() : "";
+        String candidate = trimmed.toUpperCase(Locale.ROOT).replace(' ', '_');
+        EntityType vanilla = resolveVanillaEntityAlias(candidate);
+        if (!applyTypedMobTarget(session, rawInput)) {
+            String bad = vanilla != null ? vanilla.name() : trimmed;
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&cUnsupported or boss entity: &f" + bad + "&c. Previous target kept."));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
+        if (vanilla != null) {
+            boolean hasKnownDrop = DEFAULT_MOB_DROPS.containsKey(vanilla.name());
+            String tip = hasKnownDrop ? "&a." : "&a. &7(Set desired drop in Slot 12!)";
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&aSet target mob to &f" + vanilla.name() + tip));
+        } else {
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&aSet custom/MythicMob target to &f" + session.getTargetMob() + "&a."));
+        }
+        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
+    }
+
+    private void handleMobBrowserClick(InventoryClickEvent event, Player player, MinionCreatorGUI.MobBrowserHolder holder) {
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= 54) {
+            if (event.isShiftClick()) {
+                event.setCancelled(true);
+            }
+            return;
+        }
+        event.setCancelled(true);
+
+        MinionCreatorSession session = holder.getSession();
+        int page = holder.getPage();
+        List<EntityType> mobs = MinionCreatorGUI.getBrowseableVanillaMobs();
+        int totalPages = Math.max(1, (int) Math.ceil(mobs.size() / (double) MinionCreatorGUI.MOBS_PER_PAGE));
+
+        if (slot == 45) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
+            MinionCreatorGUI.open(player, session);
+            return;
+        }
+        if (slot == 48 && page > 0) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+            MinionCreatorGUI.openMobBrowser(player, session, page - 1);
+            return;
+        }
+        if (slot == 50 && page + 1 < totalPages) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+            MinionCreatorGUI.openMobBrowser(player, session, page + 1);
+            return;
+        }
+        if (slot < MinionCreatorGUI.MOBS_PER_PAGE) {
+            int idx = (page * MinionCreatorGUI.MOBS_PER_PAGE) + slot;
+            if (idx >= 0 && idx < mobs.size()) {
+                EntityType chosen = mobs.get(idx);
+                applyVanillaMobSelection(session, chosen);
+                boolean hasKnownDrop = DEFAULT_MOB_DROPS.containsKey(chosen.name());
+                String tip = hasKnownDrop ? "&a." : "&a. &7(Set desired drop in Slot 12!)";
+                player.sendMessage(ColorUtil.getPrefix()
+                        + ColorUtil.color("&aSet target mob to &f" + chosen.name() + tip));
+                player.playSound(player.getLocation(), Sound.ENTITY_CHICKEN_EGG, 1.0f, 1.2f);
+                MinionCreatorGUI.open(player, session);
+            }
+        }
+    }
+
+    private boolean applySpawnEggTarget(Player player, MinionCreatorSession session, ItemStack cursor) {
+        if (!isSpawnEgg(cursor)) {
+            player.sendMessage(ColorUtil.getPrefix()
+                    + ColorUtil.color("&cDrop a Spawn Egg onto this slot, or click without an item to cycle mobs."));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return false;
+        }
+        EntityType resolved = resolveMobFromSpawnEgg(cursor);
+        if (!isAllowedMobTarget(resolved)) {
+            String badName = resolved != null ? resolved.name() : cursor.getType().name();
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil
+                    .color("&cUnsupported or boss entity: &f" + badName + "&c. Use a farmable mob Spawn Egg."));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return false;
+        }
+        applyMobSpawnEgg(session, cursor);
+        boolean hasKnownDrop = DEFAULT_MOB_DROPS.containsKey(resolved.name());
+        String tip = hasKnownDrop ? "&a." : "&a. &7(Set desired drop in Slot 12!)";
+        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSet target mob to &f" + resolved.name() + tip));
+        player.playSound(player.getLocation(), Sound.ENTITY_CHICKEN_EGG, 1.0f, 1.2f);
+        return true;
+    }
+
+    /**
+     * Enables Per-Tier Style Mode on the session and copies every tier's head texture
+     * (Tier 1 through family max tier) from the selected minion family.
+     */
+    public static int applyFamilyTierSkins(MinionCreatorSession session, MinionDefinition family) {
+        if (session == null || family == null) {
+            return 0;
+        }
+        String baseTex = family.getSkullTexture(1);
+        if (baseTex != null && !baseTex.isEmpty()) {
+            session.setSkullTexture(baseTex);
+        }
+        session.setPerTierMode(true);
+        int limit = Math.max(1, Math.min(session.getMaxTier(), family.getMaxTier()));
+        int applied = 0;
+        for (int t = 1; t <= limit; t++) {
+            String tex = family.getSkullTexture(t);
+            if (tex != null && !tex.isEmpty()) {
+                session.setTierSkullTexture(t, tex);
+                applied++;
+            }
+        }
+        return applied;
+    }
+
+    /**
+     * Applies a cosmetic MinionSkin texture (and optionally armor/hand item) to the session.
+     */
+    public static void applyCosmeticSkinToSession(MinionCreatorSession session, MinionSkin skin, boolean copyFullLook) {
+        if (session == null || skin == null) {
+            return;
+        }
+        int targetTier = session.getSelectedTier();
+        if (skin.getSkullTexture() != null && !skin.getSkullTexture().isEmpty()) {
+            if (session.isPerTierMode()) {
+                session.setTierSkullTexture(targetTier, skin.getSkullTexture());
+            } else {
+                session.setSkullTexture(skin.getSkullTexture());
+            }
+        }
+        if (copyFullLook) {
+            if (session.isPerTierMode()) {
+                if (skin.hasArmorMaterial()) {
+                    session.setTierArmorMaterial(targetTier, skin.getArmorMaterial());
+                } else if (skin.hasArmorColor()) {
+                    session.setTierArmorMaterial(targetTier, Material.LEATHER_CHESTPLATE);
+                }
+                if (skin.hasArmorColor()) {
+                    session.setTierArmorColor(targetTier, skin.getArmorColor());
+                }
+                if (skin.hasHandItem()) {
+                    session.setTierHandItem(targetTier, skin.getHandItem());
+                }
+            } else {
+                if (skin.hasArmorMaterial()) {
+                    session.setArmorMaterial(skin.getArmorMaterial());
+                } else if (skin.hasArmorColor()) {
+                    session.setArmorMaterial(Material.LEATHER_CHESTPLATE);
+                }
+                if (skin.hasArmorColor()) {
+                    session.setArmorColor(skin.getArmorColor());
+                }
+                if (skin.hasHandItem()) {
+                    session.setHandItem(skin.getHandItem());
+                }
+            }
+        }
+    }
+
+    private void handleHeadBrowserClick(InventoryClickEvent event, Player player, MinionCreatorGUI.HeadBrowserHolder holder) {
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= 54) {
+            if (event.isShiftClick()) {
+                event.setCancelled(true);
+            }
+            return;
+        }
+        event.setCancelled(true);
+
+        MinionCreatorSession session = holder.getSession();
+        String category = holder.getCategory();
+        int page = holder.getPage();
+
+        if (MinionCreatorGUI.SKIN_CATEGORY_COSMETIC.equals(category)) {
+            List<MinionSkin> skins = new ArrayList<>(MinionSkinRegistry.getAll());
+            skins.sort(Comparator.comparing(MinionSkin::getId));
+            int totalPages = Math.max(1, (int) Math.ceil(skins.size() / (double) MinionCreatorGUI.HEADS_PER_PAGE));
+
+            if (slot == 45) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
+                MinionCreatorGUI.openHeadBrowser(player, session, null, 0);
+                return;
+            }
+            if (slot == 48 && page > 0) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                MinionCreatorGUI.openHeadBrowser(player, session, category, page - 1);
+                return;
+            }
+            if (slot == 50 && page + 1 < totalPages) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                MinionCreatorGUI.openHeadBrowser(player, session, category, page + 1);
+                return;
+            }
+            if (slot < MinionCreatorGUI.HEADS_PER_PAGE) {
+                int idx = (page * MinionCreatorGUI.HEADS_PER_PAGE) + slot;
+                if (idx >= 0 && idx < skins.size()) {
+                    MinionSkin skin = skins.get(idx);
+                    boolean full = event.isShiftClick();
+                    applyCosmeticSkinToSession(session, skin, full);
+                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                            "&aApplied cosmetic skin &f" + skin.getDisplayName() + (full ? " &a(Full Look)" : " &a(Head)") + "&a."));
+                    player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.3f);
+                    MinionCreatorGUI.open(player, session);
+                }
+            }
+            return;
+        }
+
+        if (category != null && !category.isBlank()) {
+            MinionDefinition family = MinionRegistry.get(category);
+            if (slot == 45 || family == null) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
+                MinionCreatorGUI.openHeadBrowser(player, session, null, 0);
+                return;
+            }
+            String famName = family.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+            if (slot == 50) {
+                int applied = applyFamilyTierSkins(session, family);
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                        "&aCopied all &e" + applied + " &atier skins from &f" + famName + " &a(Per-Tier Mode enabled)!"));
+                player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.4f);
+                MinionCreatorGUI.open(player, session);
+                return;
+            }
+            int maxT = Math.min(MinionCreatorGUI.HEADS_PER_PAGE, Math.max(1, family.getMaxTier()));
+            if (slot < maxT) {
+                int tier = slot + 1;
+                if (event.isShiftClick()) {
+                    int applied = applyFamilyTierSkins(session, family);
+                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                            "&aCopied all &e" + applied + " &atier skins from &f" + famName + " &a(Per-Tier Mode enabled)!"));
+                    player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.4f);
+                } else {
+                    String tex = family.getSkullTexture(tier);
+                    if (session.isPerTierMode()) {
+                        session.setTierSkullTexture(session.getSelectedTier(), tex);
+                    } else {
+                        session.setSkullTexture(tex);
+                    }
+                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                            "&aApplied &f" + famName + " Tier " + com.minionx.api.MinionTier.toRoman(tier) + " &ahead skin."));
+                    player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.3f);
+                }
+                MinionCreatorGUI.open(player, session);
+            }
+            return;
+        }
+
+        // Root Categories Page
+        List<MinionDefinition> families = MinionCreatorGUI.getBrowseableHeadFamilies();
+        int itemsPerPage = MinionCreatorGUI.HEADS_PER_PAGE - 1;
+        int totalPages = Math.max(1, (int) Math.ceil(families.size() / (double) itemsPerPage));
+
+        if (slot == 45) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
+            MinionCreatorGUI.open(player, session);
+            return;
+        }
+        if (slot == 48 && page > 0) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+            MinionCreatorGUI.openHeadBrowser(player, session, null, page - 1);
+            return;
+        }
+        if (slot == 50 && page + 1 < totalPages) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+            MinionCreatorGUI.openHeadBrowser(player, session, null, page + 1);
+            return;
+        }
+        if (page == 0 && slot == 0) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+            MinionCreatorGUI.openHeadBrowser(player, session, MinionCreatorGUI.SKIN_CATEGORY_COSMETIC, 0);
+            return;
+        }
+        if (slot < MinionCreatorGUI.HEADS_PER_PAGE) {
+            int idx = page == 0 ? (slot - 1) : (page * itemsPerPage + slot);
+            if (idx >= 0 && idx < families.size()) {
+                MinionDefinition fam = families.get(idx);
+                if (event.isShiftClick()) {
+                    String famName = fam.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                    int applied = applyFamilyTierSkins(session, fam);
+                    player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                            "&aCopied all &e" + applied + " &atier skins from &f" + famName + " &a(Per-Tier Mode enabled)!"));
+                    player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.4f);
+                    MinionCreatorGUI.open(player, session);
+                } else {
+                    player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, 1.2f);
+                    MinionCreatorGUI.openHeadBrowser(player, session, fam.getId(), 0);
+                }
+            }
+        }
     }
 }

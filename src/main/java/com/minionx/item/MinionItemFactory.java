@@ -54,7 +54,11 @@ public class MinionItemFactory {
             }
 
             String roman = MinionTier.toRoman(tier);
-            meta.setDisplayName(ColorUtil.color("&a" + type.getDisplayName() + " Minion " + roman));
+            String typeName = (def != null && MinionRegistry.hasCustomDisplayNameOverride(type.name())
+                    && def.getDisplayName() != null && !def.getDisplayName().isEmpty())
+                            ? def.getDisplayName()
+                            : type.getDisplayName();
+            meta.setDisplayName(ColorUtil.color("&a" + ColorUtil.formatMinionTitle(typeName) + " " + roman));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("item-lore.minion-item") : null;
@@ -67,7 +71,7 @@ public class MinionItemFactory {
             if (configuredLore != null && !configuredLore.isEmpty()) {
                 for (String line : configuredLore) {
                     lore.add(ColorUtil.color(line
-                            .replace("%type%", type.getDisplayName())
+                            .replace("%type%", typeName)
                             .replace("%tier%", String.valueOf(tier))
                             .replace("%tier_roman%", roman)
                             .replace("%delay%", String.format("%.1f", delay))
@@ -116,7 +120,8 @@ public class MinionItemFactory {
             }
 
             String roman = MinionTier.toRoman(tier);
-            meta.setDisplayName(ColorUtil.color("&a" + def.getDisplayName() + " Minion " + roman));
+            meta.setDisplayName(
+                    ColorUtil.color("&a" + ColorUtil.formatMinionTitle(def.getDisplayName()) + " " + roman));
 
             FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             List<String> configuredLore = config != null ? config.getStringList("item-lore.minion-item") : null;

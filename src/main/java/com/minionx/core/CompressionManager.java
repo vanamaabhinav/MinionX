@@ -201,6 +201,84 @@ public class CompressionManager {
         return null;
     }
 
+    /**
+     * Resolves a compression recipe matching an exact input item stack (custom or vanilla),
+     * preventing custom-named/CMD items from erroneously matching vanilla material recipes.
+     */
+    public static CompressionRecipe getRecipe(ItemStack inputStack) {
+        if (inputStack == null || inputStack.getType() == Material.AIR) return null;
+        for (CompressionRecipe r : getRecipesForMaterial(inputStack.getType())) {
+            if (r.isCustomInput() && r.matches(inputStack)) {
+                return r;
+            }
+        }
+        for (CompressionRecipe r : RECIPES.values()) {
+            if (r.isCustomInput() && r.matches(inputStack)) {
+                return r;
+            }
+        }
+        if (hasCustomMetadata(inputStack)) {
+            return null;
+        }
+        return getRecipe(inputStack.getType());
+    }
+
+    /**
+     * Resolves a custom compression recipe matching a {@link CustomItemSpec} definition
+     * cleanly even in headless test environments.
+     */
+    public static CompressionRecipe getCustomRecipeForSpec(CustomItemSpec spec) {
+        if (spec == null || !spec.isCustom()) return null;
+        for (CompressionRecipe r : getRecipesForMaterial(spec.getMaterial())) {
+            if (r.isCustomInput() && specsMatch(r.getInputSpec(), spec)) {
+                return r;
+            }
+        }
+        for (CompressionRecipe r : RECIPES.values()) {
+            if (r.isCustomInput() && specsMatch(r.getInputSpec(), spec)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasCustomMetadata(ItemStack item) {
+        if (org.bukkit.Bukkit.getServer() == null || item == null || !item.hasItemMeta()) {
+            return false;
+        }
+        try {
+            ItemMeta meta = item.getItemMeta();
+            if (meta == null) return false;
+            return meta.hasDisplayName()
+                    || meta.hasCustomModelData()
+                    || meta.getPersistentDataContainer().has(COMPRESSED_KEY, PersistentDataType.STRING);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean specsMatch(CustomItemSpec recipeInput, CustomItemSpec produced) {
+        if (recipeInput == null || produced == null) return false;
+        if (recipeInput.getMaterial() != produced.getMaterial()) return false;
+        if (recipeInput.getCustomModelData() != null
+                && !recipeInput.getCustomModelData().equals(produced.getCustomModelData())) {
+            return false;
+        }
+        if (recipeInput.getDisplayName() != null && !recipeInput.getDisplayName().isEmpty()) {
+            if (produced.getDisplayName() == null) return false;
+            String a = org.bukkit.ChatColor.stripColor(ColorUtil.color(recipeInput.getDisplayName()));
+            String b = org.bukkit.ChatColor.stripColor(ColorUtil.color(produced.getDisplayName()));
+            if (!a.equalsIgnoreCase(b)) return false;
+        }
+        if (recipeInput.getPdcKey() != null && !recipeInput.getPdcKey().isEmpty()) {
+            if (!recipeInput.getPdcKey().equals(produced.getPdcKey())) return false;
+            if (recipeInput.getPdcValue() != null && !recipeInput.getPdcValue().equals(produced.getPdcValue())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static Collection<CompressionRecipe> getAllRecipes() {
         return Collections.unmodifiableCollection(RECIPES.values());
     }

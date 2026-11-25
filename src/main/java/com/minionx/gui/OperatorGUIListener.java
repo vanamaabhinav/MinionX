@@ -61,7 +61,7 @@ public class OperatorGUIListener implements Listener {
 
         // 1. Main Hub View
         if (holder.getViewType() == OperatorHolder.ViewType.MAIN) {
-            handleMainClick(player, slot, clicked);
+            handleMainClick(player, slot, clicked, event.isShiftClick());
             return;
         }
 
@@ -107,43 +107,55 @@ public class OperatorGUIListener implements Listener {
         }
     }
 
-    private void handleMainClick(Player player, int slot, ItemStack clicked) {
-        if (slot == 20) {
+    private void handleMainClick(Player player, int slot, ItemStack clicked, boolean isShiftClick) {
+        if (slot == 10) {
             OperatorGUI.openMinionsCatalog(player);
-        } else if (slot == 22) {
+        } else if (slot == 11) {
             OperatorGUI.openFuelsCatalog(player);
-        } else if (slot == 24) {
+        } else if (slot == 13) {
             OperatorGUI.openUpgradesCatalog(player);
-        } else if (slot == 28) {
-            OperatorGUI.openSkinsCatalog(player, 0);
-        } else if (slot == 30) {
-            OperatorGUI.openKitsCatalog(player);
-        } else if (slot == 32) {
-            MinionCreatorGUI.open(player, null);
-        } else if (slot == 34) {
+        } else if (slot == 15) {
             OperatorGUI.openStoragesCatalog(player);
-        } else if (slot == 48 && clicked.getType() == Material.TNT) {
-            int count = MinionX.getInstance().getMinionManager().killAndPurgeAll();
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSuccessfully killed and purged " + count + " active minions, holograms, and tasks!"));
-            player.playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
-            OperatorGUI.openMain(player);
+        } else if (slot == 16) {
+            OperatorGUI.openSkinsCatalog(player, 0);
+        } else if (slot == 19) {
+            MinionCreatorGUI.open(player, null);
+        } else if (slot == 21 && clicked.getType() == Material.BEACON) {
+            TierEditorGUI.openOverview(player);
+        } else if (slot == 22) {
+            MinionSkinCreatorGUI.open(player, null);
+        } else if (slot == 23) {
+            FuelCreatorGUI.open(player, null);
+        } else if (slot == 25) {
+            UpgradeCreatorGUI.open(player, null);
+        } else if (slot == 30) {
+            player.closeInventory();
+            MinionStorageCreatorGUI.open(player, null);
+        } else if (slot == 32) {
+            OperatorGUI.openKitsCatalog(player);
         } else if (slot == 45 && clicked.getType() == Material.BARRIER) {
             player.closeInventory();
-        } else if (slot == 49 && clicked.getType() == Material.BEACON) {
-            TierEditorGUI.openOverview(player);
-        } else if (slot == 50) {
-            MinionSkinCreatorGUI.open(player, null);
-        } else if (slot == 51) {
+        } else if (slot == 47 && clicked.getType() == Material.REPEATER) {
+            MinionX.getInstance().reloadConfig();
+            MinionX.getInstance().loadRegistries();
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aConfiguration and registries reloaded successfully."));
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
+            OperatorGUI.openMain(player);
+        } else if (slot == 49) {
             boolean newState = !QuarantineManager.isQuarantined();
             QuarantineManager.setQuarantined(newState);
             player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(newState ? "&cEmergency Quarantine Mode is now &lACTIVE&c!" : "&aEmergency Quarantine Mode is now &lINACTIVE&a!"));
             player.playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1.0f, 1.0f);
             OperatorGUI.openMain(player);
-        } else if (slot == 53 && clicked.getType() == Material.REPEATER) {
-            MinionX.getInstance().reloadConfig();
-            MinionX.getInstance().loadRegistries();
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aConfiguration and registries reloaded successfully."));
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
+        } else if (slot == 53 && clicked.getType() == Material.TNT) {
+            if (!isShiftClick) {
+                player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&cShift-Click TNT to purge all active minions!"));
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                return;
+            }
+            int count = MinionX.getInstance().getMinionManager().killAndPurgeAll();
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aSuccessfully killed and purged " + count + " active minions, holograms, and tasks!"));
+            player.playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
             OperatorGUI.openMain(player);
         }
     }

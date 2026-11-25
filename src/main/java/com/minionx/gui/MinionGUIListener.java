@@ -553,7 +553,7 @@ public class MinionGUIListener implements Listener {
         MinionVisual.spawnOrUpdate(minion);
 
         String template = MinionX.getInstance().getConfig().getString("messages.upgraded", "&aUpgraded to %minion% %tier%!");
-        String msg = template.replace("%minion%", minion.getDisplayName())
+        String msg = template.replace("%minion%", ColorUtil.formatMinionTitle(minion.getDisplayName()))
                 .replace("%tier%", MinionTier.toRoman(minion.getTier()));
         player.sendMessage(ColorUtil.color(msg));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.2f);

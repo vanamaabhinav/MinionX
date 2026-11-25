@@ -161,4 +161,50 @@ public class ServerIntegrationAndMatrixTest {
         ServerCompatibilityUtil.spawnBlockBreakParticles(null, null, 10, 0.1, 0.1, 0.1);
         ServerCompatibilityUtil.spawnHappyParticles(null, 5, 0.1, 0.1, 0.1, 0.05);
     }
+
+    public interface ModelCapableItemMeta extends org.bukkit.inventory.meta.ItemMeta {
+        void setItemModel(org.bukkit.NamespacedKey key);
+    }
+
+    @Test
+    @DisplayName("Clean template icon helper applies item_model, custom lore, and tooltip flags cleanly")
+    void testCleanDisplayItemModelAndFlags() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<org.bukkit.NamespacedKey> capturedModel =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> capturedName =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.List<org.bukkit.inventory.ItemFlag> capturedFlags = new java.util.ArrayList<>();
+
+        ModelCapableItemMeta proxyMeta = (ModelCapableItemMeta) java.lang.reflect.Proxy.newProxyInstance(
+                ModelCapableItemMeta.class.getClassLoader(),
+                new Class<?>[]{ModelCapableItemMeta.class},
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "setItemModel" -> capturedModel.set((org.bukkit.NamespacedKey) args[0]);
+                        case "setDisplayName" -> capturedName.set((String) args[0]);
+                        case "addItemFlags" -> {
+                            org.bukkit.inventory.ItemFlag[] flags = (org.bukkit.inventory.ItemFlag[]) args[0];
+                            capturedFlags.addAll(java.util.Arrays.asList(flags));
+                        }
+                        default -> {}
+                    }
+                    return null;
+                }
+        );
+
+        java.lang.reflect.Method setItemModelMethod =
+                ModelCapableItemMeta.class.getMethod("setItemModel", org.bukkit.NamespacedKey.class);
+        boolean ok = ServerCompatibilityUtil.applyCleanDisplayMeta(
+                proxyMeta,
+                org.bukkit.Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE.getKey(),
+                "§6Max Tier Cap",
+                java.util.List.of("§7Maximum Tier: §eTier VII"),
+                setItemModelMethod);
+
+        assertTrue(ok);
+        assertEquals(org.bukkit.Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE.getKey(), capturedModel.get());
+        assertEquals("§6Max Tier Cap", capturedName.get());
+        assertTrue(capturedFlags.contains(org.bukkit.inventory.ItemFlag.HIDE_ITEM_SPECIFICS));
+        assertTrue(capturedFlags.contains(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+    }
 }

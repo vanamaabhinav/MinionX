@@ -403,4 +403,130 @@ public class CombatScalingAndEnchantedUpgradesTest {
                 }
         );
     }
+
+    @Test
+    @DisplayName("ColorUtil.formatMinionTitle prevents duplicate 'Minion Minion' suffixes")
+    void testFormatMinionTitlePreventsDuplicateSuffix() {
+        assertEquals("&cRuby Minion", com.minionx.util.ColorUtil.formatMinionTitle("&cRuby Minion"));
+        assertEquals("&eAmethyst Minion", com.minionx.util.ColorUtil.formatMinionTitle("&eAmethyst Minion"));
+        assertEquals("&aCobblestone Minion", com.minionx.util.ColorUtil.formatMinionTitle("&aCobblestone"));
+        assertEquals("Minion", com.minionx.util.ColorUtil.formatMinionTitle(null));
+        assertEquals("Minion", com.minionx.util.ColorUtil.formatMinionTitle("  "));
+    }
+
+    @Test
+    @DisplayName("ruby_minion Tier 2 matches vanilla Redstone/Iron and Tier 7 marks slots beyond 8 as unavailable")
+    void testRubyMinionTier2VanillaMatchAndTier7SlotCaps() {
+        try {
+            java.io.File minionsFile = new java.io.File("src/main/resources/minions.yml");
+            assertTrue(minionsFile.exists(), "src/main/resources/minions.yml should exist");
+            org.bukkit.configuration.file.YamlConfiguration yaml =
+                    org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(minionsFile);
+            MinionRegistry.load(yaml);
+
+            MinionDefinition rubyDef = MinionRegistry.get("ruby_minion");
+            assertNotNull(rubyDef, "ruby_minion should load from minions.yml");
+            assertEquals(7, rubyDef.getMaxTier());
+            assertEquals("Ruby Minion",
+                    com.minionx.util.ColorUtil.stripColor(
+                            com.minionx.util.ColorUtil.color(
+                                    com.minionx.util.ColorUtil.formatMinionTitle(rubyDef.getDisplayName()))));
+
+            Minion ruby = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 2, null);
+            ruby.setCustomDefinitionId("ruby_minion");
+
+            java.util.List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(ruby);
+            assertEquals(2, reqs.size(), "ruby_minion Tier 2 should require Redstone + Iron Ingot");
+            assertEquals(Material.REDSTONE, reqs.get(0).getMaterial());
+            assertEquals(128, reqs.get(0).getRequiredAmount());
+            assertFalse(reqs.get(0).getSpec().hasCustomDisplayName(), "Vanilla REDSTONE must not require custom name");
+            assertTrue(UpgradeCostHelper.matches(new org.bukkit.inventory.ItemStack(Material.REDSTONE), reqs.get(0)));
+
+            assertEquals(Material.IRON_INGOT, reqs.get(1).getMaterial());
+            assertEquals(16, reqs.get(1).getRequiredAmount());
+            assertFalse(reqs.get(1).getSpec().hasCustomDisplayName(), "Vanilla IRON_INGOT must not require custom name");
+            assertTrue(UpgradeCostHelper.matches(new org.bukkit.inventory.ItemStack(Material.IRON_INGOT), reqs.get(1)));
+
+            ruby.setTier(7);
+            assertTrue(com.minionx.gui.MinionGUI.getUnlockTierForStorageSlot(ruby, 7) <= 7,
+                    "Slot index 7 (8th storage slot) must be unlocked by Tier 7");
+            for (int slot = 8; slot < 15; slot++) {
+                assertEquals(-1, com.minionx.gui.MinionGUI.getUnlockTierForStorageSlot(ruby, slot),
+                        "Slot index " + slot + " beyond ruby_minion max storage must return -1, not Tier VII");
+            }
+        } finally {
+            MinionRegistry.load();
+        }
+    }
+
+    @Test
+    @DisplayName("All 40 minions stay within 36-slot player inventory cap and Amethyst/16-stackable compression works")
+    void testAllMinionsAndPlayerInventory36SlotCap() {
+        try {
+            java.io.File tiersFile = new java.io.File("src/main/resources/tiers.yml");
+            if (tiersFile.exists()) {
+                org.bukkit.configuration.file.YamlConfiguration tiersYaml =
+                        org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(tiersFile);
+                MinionTier.load(tiersYaml.getConfigurationSection("tiers"));
+            }
+            java.io.File minionsFile = new java.io.File("src/main/resources/minions.yml");
+            org.bukkit.configuration.file.YamlConfiguration minionsYaml =
+                    org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(minionsFile);
+            MinionRegistry.load(minionsYaml);
+
+            // 1. Audit all loaded minions across every upgradeable tier
+            assertTrue(MinionRegistry.getAll().size() >= 40, "Expected at least 40 registered minions");
+            for (MinionDefinition def : MinionRegistry.getAll()) {
+                for (int tier = 1; tier < def.getMaxTier(); tier++) {
+                    Minion m = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, tier, null);
+                    m.setCustomDefinitionId(def.getId());
+                    java.util.List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(m);
+                    assertFalse(reqs.isEmpty(), def.getId() + " Tier " + tier + " must produce requirements");
+                    int totalSlots = UpgradeCostHelper.getTotalRequiredSlots(reqs);
+                    assertFalse(UpgradeCostHelper.exceedsPlayerInventory(reqs),
+                            def.getId() + " Tier " + tier + " exceeds 36 inv slots (" + totalSlots + ")");
+                }
+            }
+
+            // 2. Verify amethyst has a head texture, purple armor tint, and compresses cleanly at Tier 5+
+            MinionDefinition amethystDef = MinionRegistry.get("amethyst");
+            assertNotNull(amethystDef);
+            assertNotNull(amethystDef.getSkullTexture(1), "Amethyst minion must define a skull texture");
+            assertEquals(org.bukkit.Color.fromRGB(155, 90, 215), amethystDef.getDefaultArmorColor());
+
+            Minion amethyst = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 5, null);
+            amethyst.setCustomDefinitionId("amethyst");
+            UpgradeCostHelper.Requirement amethystReq = UpgradeCostHelper.getRequirement(amethyst);
+            assertTrue(amethystReq.isEnchanted(), "Amethyst Tier 5 should compress with recipes.yml");
+            assertEquals(Material.AMETHYST_BLOCK, amethystReq.getMaterial());
+            assertTrue(amethystReq.getDisplayName().contains("Enchanted Amethyst"));
+
+            // 3. Verify 16-stackable item (ENDER_PEARL max carryable = 576) triggers compression above 576
+            assertEquals(576, UpgradeCostHelper.getMaxCarryableAmount(Material.ENDER_PEARL));
+            assertEquals(37, UpgradeCostHelper.getRequiredSlots(Material.ENDER_PEARL, 577));
+            assertTrue(UpgradeCostHelper.exceedsPlayerInventory(java.util.List.of(
+                    new UpgradeCostHelper.Requirement(false, Material.ENDER_PEARL, "Ender Pearl", 577, null))));
+
+            org.bukkit.configuration.file.YamlConfiguration customPearlCfg =
+                    new org.bukkit.configuration.file.YamlConfiguration();
+            customPearlCfg.set("minions.pearl_cap_test.display-name", "&5Pearl Cap Test");
+            customPearlCfg.set("minions.pearl_cap_test.archetype", "COMBAT");
+            customPearlCfg.set("minions.pearl_cap_test.target-mob", "ENDERMAN");
+            customPearlCfg.set("minions.pearl_cap_test.primary-drop", "ENDER_PEARL");
+            customPearlCfg.set("minions.pearl_cap_test.tiers.4.action-delay", 20.0);
+            customPearlCfg.set("minions.pearl_cap_test.tiers.4.storage-slots", 6);
+            customPearlCfg.set("minions.pearl_cap_test.tiers.4.upgrade-cost", 700);
+            MinionRegistry.load(customPearlCfg);
+
+            Minion pearlTest = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 4, null);
+            pearlTest.setCustomDefinitionId("pearl_cap_test");
+            UpgradeCostHelper.Requirement pearlReq = UpgradeCostHelper.getRequirement(pearlTest);
+            assertTrue(pearlReq.isEnchanted(),
+                    "16-stackable ENDER_PEARL cost 700 (> 576 carry cap) at Tier 4 must auto-compress");
+            assertTrue(UpgradeCostHelper.getRequiredSlots(pearlReq) <= UpgradeCostHelper.PLAYER_INVENTORY_SLOTS);
+        } finally {
+            MinionTier.load(null);
+            MinionRegistry.load();
+        }
+    }
 }

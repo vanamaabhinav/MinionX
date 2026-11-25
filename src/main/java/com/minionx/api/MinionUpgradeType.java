@@ -9,8 +9,10 @@ import org.bukkit.inventory.ItemStack;
 public enum MinionUpgradeType {
     AUTO_SMELTER("Auto-Smelter", Material.FURNACE, "Automatically smelts harvested resources."),
     COMPACTOR("Compactor", Material.DROPPER, "Automatically compacts resources into blocks."),
-    SUPER_COMPACTOR("Super Compactor 3000", Material.DISPENSER, "Automatically compacts resources into enchanted items."),
-    DIAMOND_SPREADING("Diamond Spreading", Material.DIAMOND, "Adds a 10% chance to generate diamonds when harvesting resources."),
+    SUPER_COMPACTOR("Super Compactor 3000", Material.DISPENSER,
+            "Automatically compacts resources into enchanted items."),
+    DIAMOND_SPREADING("Diamond Spreading", Material.DIAMOND,
+            "Adds a 10% chance to generate diamonds when harvesting resources."),
     MINION_EXPANDER("Minion Expander", Material.PISTON, "Increases production speed by +5%.");
 
     private final String displayName;
@@ -35,12 +37,33 @@ public enum MinionUpgradeType {
         return description;
     }
 
+    @SuppressWarnings("deprecation")
     public static MinionUpgradeType fromItemStack(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR) return null;
-        for (MinionUpgradeType upgrade : values()) {
-            if (item.getType() == upgrade.getIcon()) {
-                return upgrade;
+        if (item == null || item.getType() == Material.AIR)
+            return null;
+        try {
+            if (!item.hasItemMeta())
+                return null;
+            String pdcId = com.minionx.item.MinionItemFactory.getUpgradeId(item);
+            if (pdcId != null) {
+                for (MinionUpgradeType upgrade : values()) {
+                    if (upgrade.name().equalsIgnoreCase(pdcId)) {
+                        return upgrade;
+                    }
+                }
             }
+            org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+            if (meta != null && meta.hasDisplayName()) {
+                String strippedName = meta.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                for (MinionUpgradeType upgrade : values()) {
+                    if (strippedName.equalsIgnoreCase(upgrade.getDisplayName())
+                            || strippedName.toLowerCase().contains(upgrade.name().toLowerCase().replace('_', ' '))) {
+                        return upgrade;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Headless unit test environments may lack Bukkit.getItemFactory()
         }
         return null;
     }

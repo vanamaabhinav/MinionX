@@ -69,10 +69,16 @@ public class MinionHologram {
                 statusDisplay = "&c&l[QUARANTINED]";
             }
 
-            String formatted = template
+            String baseName = minion.getDisplayName();
+            String resolvedTemplate = template;
+            if (resolvedTemplate.contains("%minion_name% Minion")
+                    && ColorUtil.stripColor(baseName).trim().toLowerCase(java.util.Locale.ROOT).endsWith("minion")) {
+                resolvedTemplate = resolvedTemplate.replace("%minion_name% Minion", "%minion_name%");
+            }
+            String formatted = resolvedTemplate
                     .replace("%tier%", String.valueOf(minion.getTier()))
                     .replace("%tier_roman%", MinionTier.toRoman(minion.getTier()))
-                    .replace("%minion_name%", minion.getDisplayName())
+                    .replace("%minion_name%", baseName)
                     .replace("%status%", statusDisplay)
                     .replace("%total%", String.valueOf(minion.getTotalHarvested()));
             sb.append(formatted);

@@ -105,4 +105,90 @@ public class MinionArmorVisualTest {
         assertEquals(Material.LEATHER_CHESTPLATE,
                 MinionVisual.resolveSkinArmorMaterial(Material.IRON_CHESTPLATE, colorOnlySkin));
     }
+
+    @Test
+    @DisplayName("Dispenser armor and player manipulation events on minion ArmorStands must be cancelled")
+    void testDispenserArmorAndStandManipulateProtection() {
+        org.bukkit.entity.ArmorStand minionStand = proxyArmorStand(java.util.UUID.randomUUID().toString());
+        org.bukkit.entity.ArmorStand plainStand = proxyArmorStand(null);
+
+        assertTrue(com.minionx.listener.MinionInteractListener.isMinionArmorStand(minionStand));
+        assertFalse(com.minionx.listener.MinionInteractListener.isMinionArmorStand(plainStand));
+
+        org.bukkit.block.Block dispenser = (org.bukkit.block.Block) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.block.Block.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.block.Block.class},
+                (p, m, a) -> null);
+        org.bukkit.entity.Player player = (org.bukkit.entity.Player) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.entity.Player.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.entity.Player.class},
+                (p, m, a) -> null);
+
+        com.minionx.listener.MinionInteractListener listener = new com.minionx.listener.MinionInteractListener();
+
+        org.bukkit.event.block.BlockDispenseArmorEvent dispenseMinion =
+                new org.bukkit.event.block.BlockDispenseArmorEvent(
+                        dispenser, new org.bukkit.inventory.ItemStack(Material.DIAMOND_HELMET), minionStand);
+        listener.onBlockDispenseArmor(dispenseMinion);
+        assertTrue(dispenseMinion.isCancelled(), "Dispensing armor onto a minion ArmorStand must be cancelled");
+
+        org.bukkit.event.block.BlockDispenseArmorEvent dispensePlain =
+                new org.bukkit.event.block.BlockDispenseArmorEvent(
+                        dispenser, new org.bukkit.inventory.ItemStack(Material.DIAMOND_HELMET), plainStand);
+        listener.onBlockDispenseArmor(dispensePlain);
+        assertFalse(dispensePlain.isCancelled(), "Dispensing armor onto a normal ArmorStand must remain allowed");
+
+        org.bukkit.event.player.PlayerArmorStandManipulateEvent manipMinion =
+                new org.bukkit.event.player.PlayerArmorStandManipulateEvent(
+                        player, minionStand,
+                        new org.bukkit.inventory.ItemStack(Material.SHIELD),
+                        new org.bukkit.inventory.ItemStack(Material.AIR),
+                        org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+                        org.bukkit.inventory.EquipmentSlot.HAND);
+        listener.onArmorStandManipulate(manipMinion);
+        assertTrue(manipMinion.isCancelled(), "Direct ArmorStand manipulation on a minion must be cancelled");
+
+        org.bukkit.event.player.PlayerArmorStandManipulateEvent manipPlain =
+                new org.bukkit.event.player.PlayerArmorStandManipulateEvent(
+                        player, plainStand,
+                        new org.bukkit.inventory.ItemStack(Material.SHIELD),
+                        new org.bukkit.inventory.ItemStack(Material.AIR),
+                        org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+                        org.bukkit.inventory.EquipmentSlot.HAND);
+        listener.onArmorStandManipulate(manipPlain);
+        assertFalse(manipPlain.isCancelled(), "Direct ArmorStand manipulation on a normal ArmorStand must remain allowed");
+    }
+
+    private static org.bukkit.entity.ArmorStand proxyArmorStand(String minionId) {
+        org.bukkit.persistence.PersistentDataContainer pdc =
+                (org.bukkit.persistence.PersistentDataContainer) java.lang.reflect.Proxy.newProxyInstance(
+                        org.bukkit.persistence.PersistentDataContainer.class.getClassLoader(),
+                        new Class<?>[]{org.bukkit.persistence.PersistentDataContainer.class},
+                        (proxy, method, args) -> {
+                            if ("get".equals(method.getName()) && args != null && args.length >= 2
+                                    && MinionVisual.MINION_ENTITY_KEY.equals(args[0])) {
+                                return minionId;
+                            }
+                            if ("has".equals(method.getName()) && args != null && args.length >= 1
+                                    && MinionVisual.MINION_ENTITY_KEY.equals(args[0])) {
+                                return minionId != null;
+                            }
+                            if ("isEmpty".equals(method.getName())) {
+                                return minionId == null;
+                            }
+                            return null;
+                        });
+        return (org.bukkit.entity.ArmorStand) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.entity.ArmorStand.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.entity.ArmorStand.class},
+                (proxy, method, args) -> {
+                    if ("getPersistentDataContainer".equals(method.getName())) {
+                        return pdc;
+                    }
+                    if ("getUniqueId".equals(method.getName())) {
+                        return java.util.UUID.randomUUID();
+                    }
+                    return null;
+                });
+    }
 }

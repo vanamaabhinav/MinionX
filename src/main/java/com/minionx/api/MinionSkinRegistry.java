@@ -1,9 +1,5 @@
 package com.minionx.api;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.minionx.MinionX;
 import com.minionx.util.ColorUtil;
 import org.bukkit.Color;
@@ -23,7 +19,7 @@ import java.util.logging.Level;
 
 /**
  * Registry storing all available cosmetic minion skins.
- * Loads authentic skins from minion_skins.json and custom skins from skins.yml.
+ * Loads built-in defaults from the bundled skins.yml resource and user overrides from plugins/MinionX/skins.yml.
  */
 public class MinionSkinRegistry {
 
@@ -48,8 +44,7 @@ public class MinionSkinRegistry {
     }
 
     /**
-     * Loads authentic built-in minion skins from minion_skins.json.
-     * Applies thematic armor colors and equipment presets to built-in skins.
+     * Loads built-in minion skins from the bundled skins.yml resource.
      */
     public static void loadBuiltinSkins() {
         SKINS.clear();
@@ -57,55 +52,21 @@ public class MinionSkinRegistry {
             return;
         }
 
-        InputStream in = MinionSkinRegistry.class.getClassLoader().getResourceAsStream("minion_skins.json");
+        InputStream in = MinionSkinRegistry.class.getClassLoader().getResourceAsStream("skins.yml");
         if (in != null) {
             try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
-                    String id = entry.getKey().toLowerCase();
-                    JsonObject obj = entry.getValue().getAsJsonObject();
-
-                    String displayName = obj.has("displayName") ? obj.get("displayName").getAsString() : id;
-                    String texture = obj.has("skullTexture") ? obj.get("skullTexture").getAsString() : null;
-
-                    Color armorColor = null;
-                    if (obj.has("armorColor")) {
-                        armorColor = ColorUtil.parseColor(obj.get("armorColor").getAsString());
-                    }
-                    if (armorColor == null) {
-                        armorColor = getDefaultSkinArmorColor(id);
-                    }
-
-                    Material armorMaterial = Material.LEATHER_CHESTPLATE;
-                    if (obj.has("armorMaterial")) {
-                        Material customMat = parseArmorMaterial(obj.get("armorMaterial").getAsString());
-                        if (customMat != null) {
-                            armorMaterial = customMat;
-                        }
-                    }
-
-                    ItemStack handItem = null;
-                    if (obj.has("handItem")) {
-                        handItem = parseHandItem(obj.get("handItem").getAsString());
-                    }
-
-                    List<String> lore = new ArrayList<>();
-                    if (obj.has("description") && obj.get("description").isJsonArray()) {
-                        JsonArray arr = obj.getAsJsonArray("description");
-                        for (JsonElement el : arr) {
-                            lore.add(el.getAsString());
-                        }
-                    }
-
-                    register(new MinionSkin(id, displayName, texture, armorColor, armorMaterial, handItem, lore));
+                YamlConfiguration config = YamlConfiguration.loadConfiguration(reader);
+                ConfigurationSection section = config.getConfigurationSection("skins");
+                if (section != null) {
+                    loadCustomSkins(section);
                 }
 
                 if (MinionX.getInstance() != null) {
-                    MinionX.getInstance().getLogger().info("Loaded " + SKINS.size() + " authentic Minion Skins.");
+                    MinionX.getInstance().getLogger().info("Loaded " + SKINS.size() + " Minion Skins from skins.yml.");
                 }
             } catch (Exception e) {
                 if (MinionX.getInstance() != null) {
-                    MinionX.getInstance().getLogger().log(Level.SEVERE, "Failed to load minion_skins.json", e);
+                    MinionX.getInstance().getLogger().log(Level.SEVERE, "Failed to load skins.yml", e);
                 }
             }
         }

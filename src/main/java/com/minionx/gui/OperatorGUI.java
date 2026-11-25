@@ -1,5 +1,6 @@
 package com.minionx.gui;
 
+import com.minionx.MinionX;
 import com.minionx.quarantine.QuarantineManager;
 import com.minionx.api.CustomMinionStorage;
 import com.minionx.api.MinionSkin;
@@ -12,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -44,62 +46,108 @@ public class OperatorGUI {
                 for (int i = 0; i < 54; i++)
                         inv.setItem(i, border);
 
-                // Center Category Cards
-                inv.setItem(20, createNamedItem(Material.DIAMOND_PICKAXE, ColorUtil.color("&bMinions Catalog"),
+                int activeCount = (MinionX.getInstance() != null && MinionX.getInstance().getMinionManager() != null)
+                                ? MinionX.getInstance().getMinionManager().getAllMinions().size()
+                                : 0;
+                boolean isQuar = QuarantineManager.isQuarantined();
+
+                // Row 0 (Slot 4): Server Overview Header Card
+                inv.setItem(4, createNamedItem(Material.NETHER_STAR, ColorUtil.color("&d&lMinionX Server Overview"),
+                                List.of(ColorUtil.color("&7Active Minions: &a" + activeCount),
+                                                ColorUtil.color("&7Minion Types: &b" + MinionRegistry.getAll().size()
+                                                                + " &8| &7Skins: &d" + MinionSkinRegistry.getAll().size()),
+                                                ColorUtil.color("&7Fuels: &6" + FuelRegistry.getAll().size()
+                                                                + " &8| &7Upgrades: &d" + UpgradeRegistry.getAll().size()
+                                                                + " &8| &7Storages: &e" + MinionStorageRegistry.getAll().size()),
+                                                ColorUtil.color("&7Quarantine: "
+                                                                + (isQuar ? "&c&lACTIVE (LOCKDOWN)" : "&a&lINACTIVE (NORMAL)")))));
+
+                // Row 1 (Slots 10, 11, 13, 15, 16): Symmetric Catalogs
+                inv.setItem(10, createNamedItem(Material.DIAMOND_PICKAXE, ColorUtil.color("&bMinions Catalog"),
                                 List.of(ColorUtil.color("&7Browse and obtain all minion types"),
                                                 ColorUtil.color("&7(Mining, Foraging, Farming, Combat, Custom)."),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open catalog"))));
 
-                inv.setItem(22, createNamedItem(Material.LAVA_BUCKET, ColorUtil.color("&6Fuel Supplies"),
+                inv.setItem(11, createNamedItem(Material.LAVA_BUCKET, ColorUtil.color("&6Fuel Supplies"),
                                 List.of(ColorUtil.color("&7Explore temporary and permanent fuels"),
                                                 ColorUtil.color("&7with custom speed multipliers."),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open fuel supplies"))));
 
-                inv.setItem(24, createNamedItem(Material.NETHER_STAR, ColorUtil.color("&dUpgrades & Accessories"),
+                inv.setItem(13, createNamedItem(Material.EXPERIENCE_BOTTLE, ColorUtil.color("&dUpgrades & Accessories"),
                                 List.of(ColorUtil.color("&7Access automated smelters, compactors,"),
                                                 ColorUtil.color("&7diamond spreading, and boosters."),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open upgrades"))));
 
-                inv.setItem(28, createNamedItem(Material.LEATHER_CHESTPLATE, ColorUtil.color("&dMinion Skins Catalog"),
+                inv.setItem(15, createNamedItem(Material.BARREL, ColorUtil.color("&6Minion Storages Catalog"),
+                                List.of(ColorUtil.color("&7Browse, test, and obtain all Minion Storages"),
+                                                ColorUtil.color("&7(Small, Medium, Large, Max, Custom 1-27 slots)."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eClick to open storages catalog"))));
+
+                inv.setItem(16, createNamedItem(Material.LEATHER_CHESTPLATE, ColorUtil.color("&dMinion Skins Catalog"),
                                 List.of(ColorUtil.color("&7Explore authentic cosmetic minion skins"),
                                                 ColorUtil.color("&7to transform minion appearance."),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open skins catalog"))));
 
-                inv.setItem(30, createNamedItem(Material.CHEST, ColorUtil.color("&aAdmin Starter Kits"),
-                                List.of(ColorUtil.color("&7Pre-packaged minion combinations"),
-                                                ColorUtil.color("&7for instant deployment and testing."),
-                                                ColorUtil.color("&7"),
-                                                ColorUtil.color("&eClick to open kits"))));
-
-                inv.setItem(32, createNamedItem(Material.ANVIL, ColorUtil.color("&eMinion Creator Studio"),
+                // Row 2 (Slots 19, 21, 22, 23, 25): Creator & Configuration Studios
+                inv.setItem(19, createNamedItem(Material.ANVIL, ColorUtil.color("&eMinion Creator Studio"),
                                 List.of(ColorUtil.color("&7Design and deploy custom Miner, Combat,"),
                                                 ColorUtil.color("&7Foraging, or Farming minions with custom heads,"),
                                                 ColorUtil.color("&7tools, exact drop item clones, and MythicMobs!"),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open Creator Studio"))));
 
-                // Slot 34: Minion Storages Catalog
-                inv.setItem(34, createNamedItem(Material.BARREL, ColorUtil.color("&6Minion Storages Catalog"),
-                                List.of(ColorUtil.color("&7Browse, test, and obtain all Minion Storages"),
-                                                ColorUtil.color("&7(Small, Medium, Large, Max, Custom 1-27 slots)."),
+                inv.setItem(21, createNamedItem(Material.BEACON, ColorUtil.color("&b&lTier Studio &7(Tiers Editor)"),
+                                List.of(ColorUtil.color("&7Browse, configure, and customize minion tiers"),
+                                                ColorUtil.color("&7(speeds, capacities, costs) with direct"),
+                                                ColorUtil.color("&7persistence to &ftiers.yml&7."),
                                                 ColorUtil.color("&7"),
-                                                ColorUtil.color("&eClick to open storages catalog"))));
+                                                ColorUtil.color("&eClick to open Tier Studio"))));
 
-                // Slot 50: In-Game Custom Skin Creator Studio
-                inv.setItem(50, createNamedItem(Material.ARMOR_STAND, ColorUtil.color("&dCustom Skin Creator"),
+                inv.setItem(22, createNamedItem(Material.ARMOR_STAND, ColorUtil.color("&dCustom Skin Creator"),
                                 List.of(ColorUtil.color("&7Create custom minion skins in-game"),
                                                 ColorUtil.color("&7with Head ID / texture, armor material,"),
                                                 ColorUtil.color("&7custom leather RGB tint, and hand tools."),
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to open Skin Creator"))));
 
-                // Slot 51: Emergency Quarantine Mode Toggle Button
-                boolean isQuar = QuarantineManager.isQuarantined();
-                inv.setItem(51, createNamedItem(isQuar ? Material.REDSTONE_BLOCK : Material.EMERALD_BLOCK,
+                inv.setItem(23, createNamedItem(Material.BLAST_FURNACE, ColorUtil.color("&6Fuel Studio"),
+                                List.of(ColorUtil.color("&7Create and customize fuels directly"),
+                                                ColorUtil.color("&7(duration, speed multiplier, display item)."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eClick to open Fuel Studio"))));
+
+                inv.setItem(25, createNamedItem(Material.SMITHING_TABLE, ColorUtil.color("&dUpgrade Studio"),
+                                List.of(ColorUtil.color("&7Design and configure custom minion upgrades"),
+                                                ColorUtil.color("&7with spread/multiplier settings and lore."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eClick to open Upgrade Studio"))));
+
+                // Row 3 (Slots 30, 32): Storage Creator Studio & Admin Starter Kits
+                inv.setItem(30, createNamedItem(Material.ENDER_CHEST, ColorUtil.color("&eStorage Creator Studio"),
+                                List.of(ColorUtil.color("&7Create custom expandable storage chests"),
+                                                ColorUtil.color("&7(1-27 slots) saved to &fstorages.yml&7."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eClick to open Storage Studio"))));
+
+                inv.setItem(32, createNamedItem(Material.CHEST, ColorUtil.color("&aAdmin Starter Kits"),
+                                List.of(ColorUtil.color("&7Pre-packaged minion combinations"),
+                                                ColorUtil.color("&7for instant deployment and testing."),
+                                                ColorUtil.color("&7"),
+                                                ColorUtil.color("&eClick to open kits"))));
+
+                // Row 5 (Slots 45, 47, 49, 53): Bottom Admin Controls (TNT isolated with Shift-Click)
+                inv.setItem(45, createNamedItem(Material.BARRIER, ColorUtil.color("&cClose"),
+                                List.of(ColorUtil.color("&7Close the operator interface."))));
+
+                inv.setItem(47, createNamedItem(Material.REPEATER, ColorUtil.color("&eReload Plugin"),
+                                List.of(ColorUtil.color("&7Hot-reload config.yml and minion registries."))));
+
+                inv.setItem(49, createNamedItem(isQuar ? Material.REDSTONE_BLOCK : Material.EMERALD_BLOCK,
                                 ColorUtil.color(isQuar ? "&c&lQuarantine Mode: ACTIVE"
                                                 : "&a&lQuarantine Mode: INACTIVE"),
                                 List.of(ColorUtil.color("&7Status: " + (isQuar ? "&c&lLOCKDOWN" : "&a&lNORMAL")),
@@ -109,26 +157,11 @@ public class OperatorGUI {
                                                 ColorUtil.color("&7"),
                                                 ColorUtil.color("&eClick to toggle Quarantine Mode!"))));
 
-                // Slot 49: Tier Studio GUI
-                inv.setItem(49, createNamedItem(Material.BEACON, ColorUtil.color("&b&lTier Studio &7(Tiers Editor)"),
-                                List.of(ColorUtil.color("&7Browse, configure, and customize minion tiers"),
-                                                ColorUtil.color("&7(speeds, capacities, costs) with direct"),
-                                                ColorUtil.color("&7persistence to &ftiers.yml&7."),
-                                                ColorUtil.color("&7"),
-                                                ColorUtil.color("&eClick to open Tier Studio"))));
-
-                // Bottom Controls
-                inv.setItem(45, createNamedItem(Material.BARRIER, ColorUtil.color("&cClose"),
-                                List.of(ColorUtil.color("&7Close the operator interface."))));
-
-                inv.setItem(48, createNamedItem(Material.TNT, ColorUtil.color("&cPurge All Active Minions"),
+                inv.setItem(53, createNamedItem(Material.TNT, ColorUtil.color("&c&lPurge All Active Minions"),
                                 List.of(ColorUtil.color("&7Despawn and remove all active minions,"),
                                                 ColorUtil.color("&7holograms, and ticking tasks in the world."),
                                                 ColorUtil.color("&7"),
-                                                ColorUtil.color("&cClick to kill and purge all minions"))));
-
-                inv.setItem(53, createNamedItem(Material.REPEATER, ColorUtil.color("&eReload Plugin"),
-                                List.of(ColorUtil.color("&7Hot-reload config.yml and minion registries."))));
+                                                ColorUtil.color("&c&lSHIFT-CLICK &cto kill and purge all minions"))));
 
                 player.openInventory(inv);
         }
@@ -596,6 +629,7 @@ public class OperatorGUI {
                         if (lore != null) {
                                 meta.setLore(lore);
                         }
+                        meta.addItemFlags(ItemFlag.HIDE_ITEM_SPECIFICS, ItemFlag.HIDE_ATTRIBUTES);
                         item.setItemMeta(meta);
                 }
                 return item;

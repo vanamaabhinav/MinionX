@@ -160,10 +160,14 @@ public class CustomItemProtectionListener implements Listener {
         if (item == null || item.getType() == Material.AIR) return false;
         try {
             if (MinionItemFactory.getUpgradeId(item) != null) return true;
-            if (UpgradeRegistry.fromItemStack(item) != null) return true;
             if (!item.hasItemMeta()) return false;
             ItemMeta meta = item.getItemMeta();
-            if (meta != null && meta.hasDisplayName()) {
+            if (meta == null) return false;
+            if ((meta.hasDisplayName() || !meta.getPersistentDataContainer().isEmpty())
+                    && UpgradeRegistry.fromItemStack(item) != null) {
+                return true;
+            }
+            if (meta.hasDisplayName()) {
                 String name = meta.getDisplayName();
                 return name.contains("Auto-Smelter") || name.contains("Compactor") ||
                         name.contains("Diamond Spreading") || name.contains("Flycatcher") ||
