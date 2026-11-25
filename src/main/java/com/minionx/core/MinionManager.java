@@ -349,7 +349,7 @@ public class MinionManager {
         // 3. Persist empty state to storage so they don't reload on restart
         if (com.minionx.MinionX.getInstance() != null &&
                 com.minionx.MinionX.getInstance().getMinionStorage() != null) {
-            com.minionx.MinionX.getInstance().getMinionStorage().saveAll(this);
+            com.minionx.MinionX.getInstance().getMinionStorage().purgeAllMinions();
         }
 
         // 4. World sweep: aggressively search every loaded world for any entity with MINION_ENTITY_KEY, HOLOGRAM_KEY,

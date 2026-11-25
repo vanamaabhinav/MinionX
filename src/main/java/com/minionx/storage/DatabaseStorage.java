@@ -428,12 +428,18 @@ public class DatabaseStorage {
             int totalHarvested,
             int storedXp,
             String customDefinitionId,
-            List<String> serializedInventoryItems,
-            List<String> serializedStorageItems,
+            List<ItemStack> inventoryItems,
+            List<ItemStack> storageItems,
             long stateRevision,
             long fractionalProgressMicros,
             String dropRemainders
     ) {
+        public MinionSnapshot {
+            inventoryItems = inventoryItems != null ? Collections.unmodifiableList(new ArrayList<>(inventoryItems)) : Collections.emptyList();
+            storageItems = storageItems != null ? Collections.unmodifiableList(new ArrayList<>(storageItems)) : Collections.emptyList();
+            dropRemainders = dropRemainders != null ? dropRemainders : "{}";
+        }
+
         public MinionSnapshot(
                 UUID id, UUID ownerId, String type, int tier, String world,
                 double x, double y, double z, float yaw, float pitch,
@@ -441,28 +447,108 @@ public class DatabaseStorage {
                 String skinId, String shippingId, double shippingCoins,
                 String storageId, String storageWorld, Integer storageX, Integer storageY, Integer storageZ,
                 long lastActionTime, boolean lastActionWasPlace, int totalHarvested, int storedXp,
-                String customDefinitionId, List<String> serializedInventoryItems, List<String> serializedStorageItems
+                String customDefinitionId, List<ItemStack> inventoryItems, List<ItemStack> storageItems
         ) {
             this(id, ownerId, type, tier, world, x, y, z, yaw, pitch,
                     fuelId, fuelEndTime, upgrade1Id, upgrade2Id, skinId, shippingId, shippingCoins,
                     storageId, storageWorld, storageX, storageY, storageZ,
                     lastActionTime, lastActionWasPlace, totalHarvested, storedXp,
-                    customDefinitionId, serializedInventoryItems, serializedStorageItems,
+                    customDefinitionId,
+                    inventoryItems, storageItems,
                     0L, 0L, "{}");
         }
 
+        public static MinionSnapshot fromSerializedStrings(
+                UUID id, UUID ownerId, String type, int tier, String world,
+                double x, double y, double z, float yaw, float pitch,
+                String fuelId, long fuelEndTime, String upgrade1Id, String upgrade2Id,
+                String skinId, String shippingId, double shippingCoins,
+                String storageId, String storageWorld, Integer storageX, Integer storageY, Integer storageZ,
+                long lastActionTime, boolean lastActionWasPlace, int totalHarvested, int storedXp,
+                String customDefinitionId, List<String> serializedInventoryItems, List<String> serializedStorageItems,
+                long stateRevision, long fractionalProgressMicros, String dropRemainders
+        ) {
+            List<ItemStack> inv = new ArrayList<>();
+            if (serializedInventoryItems != null) {
+                for (String raw : serializedInventoryItems) {
+                    try {
+                        YamlConfiguration yc = new YamlConfiguration();
+                        yc.loadFromString(raw);
+                        ItemStack is = yc.getItemStack("item");
+                        if (is != null) inv.add(is);
+                    } catch (Exception ignored) {}
+                }
+            }
+            List<ItemStack> st = new ArrayList<>();
+            if (serializedStorageItems != null) {
+                for (String raw : serializedStorageItems) {
+                    try {
+                        YamlConfiguration yc = new YamlConfiguration();
+                        yc.loadFromString(raw);
+                        ItemStack is = yc.getItemStack("item");
+                        if (is != null) st.add(is);
+                    } catch (Exception ignored) {}
+                }
+            }
+            return new MinionSnapshot(
+                    id, ownerId, type, tier, world, x, y, z, yaw, pitch,
+                    fuelId, fuelEndTime, upgrade1Id, upgrade2Id, skinId, shippingId, shippingCoins,
+                    storageId, storageWorld, storageX, storageY, storageZ,
+                    lastActionTime, lastActionWasPlace, totalHarvested, storedXp,
+                    customDefinitionId, inv, st, stateRevision, fractionalProgressMicros, dropRemainders
+            );
+        }
+
+        public List<String> serializedInventoryItems() {
+            if (inventoryItems.isEmpty()) {
+                return Collections.emptyList();
+            }
+            List<String> list = new ArrayList<>();
+            for (ItemStack item : inventoryItems) {
+                if (item != null) {
+                    try {
+                        YamlConfiguration yc = new YamlConfiguration();
+                        yc.set("item", item);
+                        list.add(yc.saveToString());
+                    } catch (Throwable t) {
+                        list.add("type: " + item.getType().name() + "\namount: " + item.getAmount());
+                    }
+                }
+            }
+            return list;
+        }
+
+        public List<String> serializedStorageItems() {
+            if (storageItems.isEmpty()) {
+                return Collections.emptyList();
+            }
+            List<String> list = new ArrayList<>();
+            for (ItemStack item : storageItems) {
+                if (item != null) {
+                    try {
+                        YamlConfiguration yc = new YamlConfiguration();
+                        yc.set("item", item);
+                        list.add(yc.saveToString());
+                    } catch (Throwable t) {
+                        list.add("type: " + item.getType().name() + "\namount: " + item.getAmount());
+                    }
+                }
+            }
+            return list;
+        }
+
         public List<String> serializedItems() {
-            return serializedInventoryItems;
+            return serializedInventoryItems();
         }
 
         public List<SerializedItemRecord> toSerializedItemRecords() {
             List<SerializedItemRecord> list = new ArrayList<>();
             int slot = 0;
-            for (String data : serializedInventoryItems) {
+            for (String data : serializedInventoryItems()) {
                 list.add(new SerializedItemRecord("INVENTORY", slot++, data));
             }
             int sSlot = 0;
-            for (String data : serializedStorageItems) {
+            for (String data : serializedStorageItems()) {
                 list.add(new SerializedItemRecord("STORAGE", sSlot++, data));
             }
             return list;
@@ -477,29 +563,17 @@ public class DatabaseStorage {
             float yaw = loc != null ? loc.getYaw() : 0.0f;
             float pitch = loc != null ? loc.getPitch() : 0.0f;
 
-            List<String> invItems = new ArrayList<>();
+            List<ItemStack> invItems = new ArrayList<>();
             for (ItemStack item : m.getInventory()) {
                 if (item != null) {
-                    try {
-                        YamlConfiguration yc = new YamlConfiguration();
-                        yc.set("item", item);
-                        invItems.add(yc.saveToString());
-                    } catch (Throwable t) {
-                        invItems.add("type: " + item.getType().name() + "\namount: " + item.getAmount());
-                    }
+                    invItems.add(item.clone());
                 }
             }
 
-            List<String> storageItems = new ArrayList<>();
+            List<ItemStack> storageItems = new ArrayList<>();
             for (ItemStack item : m.getStorageContents()) {
                 if (item != null) {
-                    try {
-                        YamlConfiguration yc = new YamlConfiguration();
-                        yc.set("item", item);
-                        storageItems.add(yc.saveToString());
-                    } catch (Throwable t) {
-                        storageItems.add("type: " + item.getType().name() + "\namount: " + item.getAmount());
-                    }
+                    storageItems.add(item.clone());
                 }
             }
 
@@ -862,6 +936,8 @@ public class DatabaseStorage {
         }
     }
 
+    private record LoadedItemEntry(String containerType, String yamlData) {}
+
     public synchronized void loadAll(MinionManager manager) {
         try {
             ensureConnection();
@@ -869,6 +945,111 @@ public class DatabaseStorage {
         if (connection == null) return;
 
         // 1. Identify quarantined minions with pending operations
+        Set<UUID> quarantinedMinionIds = resolveQuarantinedMinionIds();
+
+        // 2. Pre-load tombstones to fence deleted minions permanently
+        Set<UUID> tombstones = loadAllTombstones();
+
+        // 3. Bulk load all items in a single query (O(N) startup vs N+1 queries)
+        Map<UUID, List<LoadedItemEntry>> itemsByMinion = new HashMap<>();
+        try (Statement stmtItems = connection.createStatement();
+             ResultSet rsItems = stmtItems.executeQuery("SELECT minion_id, container_type, item_data FROM minion_items ORDER BY minion_id, slot_index ASC")) {
+            while (rsItems.next()) {
+                String mIdStr = rsItems.getString("minion_id");
+                if (mIdStr != null) {
+                    try {
+                        UUID mId = UUID.fromString(mIdStr);
+                        String cType = rsItems.getString("container_type");
+                        String yamlStr = rsItems.getString("item_data");
+                        itemsByMinion.computeIfAbsent(mId, k -> new ArrayList<>()).add(new LoadedItemEntry(cType, yamlStr));
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
+        } catch (SQLException e) {
+            logSevere("Failed to bulk load items from minion_items table!", e);
+        }
+
+        int loadedCount = 0;
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT * FROM minions")) {
+
+            while (rs.next()) {
+                UUID id = UUID.fromString(rs.getString("id"));
+                if (tombstones.contains(id) || quarantinedMinionIds.contains(id)) {
+                    continue;
+                }
+
+                String worldName = rs.getString("world");
+                World world = Bukkit.getWorld(worldName);
+                if (world == null) continue;
+
+                Minion minion = parseMinionFromResultSet(id, rs, world, itemsByMinion.get(id));
+                if (minion == null) continue;
+
+                manager.register(minion);
+                if (minion.getLocation().isChunkLoaded()) {
+                    MinionVisual.spawnOrUpdate(minion);
+                    MinionHologram.updateHologram(minion);
+                }
+                loadedCount++;
+            }
+
+            logInfo("Successfully loaded " + loadedCount + " minions from SQL database.");
+        } catch (SQLException e) {
+            logSevere("Failed to load minions from database!", e);
+        }
+    }
+
+    public synchronized void loadWorldMinions(World world, MinionManager manager) {
+        if (world == null || manager == null) return;
+        try {
+            ensureConnection();
+        } catch (SQLException ignored) {}
+        if (connection == null) return;
+
+        Set<UUID> quarantinedMinionIds = resolveQuarantinedMinionIds();
+        Set<UUID> tombstones = loadAllTombstones();
+        String sql = "SELECT * FROM minions WHERE LOWER(world) = LOWER(?)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, world.getName());
+            try (ResultSet rs = ps.executeQuery()) {
+                int count = 0;
+                while (rs.next()) {
+                    UUID id = UUID.fromString(rs.getString("id"));
+                    if (manager.getMinionById(id) != null) continue;
+                    if (tombstones.contains(id) || quarantinedMinionIds.contains(id)) continue;
+
+                    List<LoadedItemEntry> minionItems = new ArrayList<>();
+                    String itemsSql = "SELECT container_type, item_data FROM minion_items WHERE minion_id = ? ORDER BY slot_index ASC";
+                    try (PreparedStatement psI = connection.prepareStatement(itemsSql)) {
+                        psI.setString(1, id.toString());
+                        try (ResultSet rsI = psI.executeQuery()) {
+                            while (rsI.next()) {
+                                minionItems.add(new LoadedItemEntry(rsI.getString("container_type"), rsI.getString("item_data")));
+                            }
+                        }
+                    }
+
+                    Minion minion = parseMinionFromResultSet(id, rs, world, minionItems);
+                    if (minion == null) continue;
+
+                    manager.register(minion);
+                    if (minion.getLocation().isChunkLoaded()) {
+                        MinionVisual.spawnOrUpdate(minion);
+                        MinionHologram.updateHologram(minion);
+                    }
+                    count++;
+                }
+                if (count > 0) {
+                    logInfo("Loaded " + count + " minions for late-loaded world '" + world.getName() + "'.");
+                }
+            }
+        } catch (SQLException e) {
+            logSevere("Failed to load minions for world " + world.getName(), e);
+        }
+    }
+
+    private Set<UUID> resolveQuarantinedMinionIds() {
         Set<UUID> quarantinedMinionIds = new HashSet<>();
         try {
             List<PendingOperation> pending = getPendingOperations();
@@ -880,118 +1061,87 @@ public class DatabaseStorage {
         } catch (SQLException e) {
             logSevere("Failed to query pending operations during startup!", e);
         }
+        return quarantinedMinionIds;
+    }
 
-        // 2. Pre-load tombstones to fence deleted minions permanently
-        Set<UUID> tombstones = loadAllTombstones();
+    private Minion parseMinionFromResultSet(UUID id, ResultSet rs, World world, List<LoadedItemEntry> loadedItems) throws SQLException {
+        String ownerStr = rs.getString("owner");
+        UUID ownerId = ownerStr != null ? UUID.fromString(ownerStr) : null;
+        MinionType type = MinionType.fromString(rs.getString("type"));
+        String customId = rs.getString("custom_id");
+        if (type == null && (customId == null || customId.isBlank())) return null;
+        if (type == null) {
+            type = MinionType.COBBLESTONE;
+        }
 
-        int loadedCount = 0;
-        try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT * FROM minions")) {
+        int tier = rs.getInt("tier");
+        Location loc = new Location(world, rs.getDouble("x"), rs.getDouble("y"), rs.getDouble("z"), rs.getFloat("yaw"), rs.getFloat("pitch"));
+        Minion minion = new Minion(id, ownerId, type, tier, loc);
 
-            while (rs.next()) {
-                UUID id = UUID.fromString(rs.getString("id"));
-                if (tombstones.contains(id)) {
-                    // Tombstone fence: never load deleted minion
-                    continue;
-                }
-                if (quarantinedMinionIds.contains(id)) {
-                    // Do not load quarantined minion into active runtime
-                    continue;
-                }
+        String fuelStr = rs.getString("fuel");
+        if (fuelStr != null && !fuelStr.isBlank()) {
+            minion.setFuel(fuelStr);
+            minion.setFuelEndTime(rs.getLong("fuel_end"));
+        }
 
-                String ownerStr = rs.getString("owner");
-                UUID ownerId = ownerStr != null ? UUID.fromString(ownerStr) : null;
-                MinionType type = MinionType.fromString(rs.getString("type"));
-                if (type == null) continue;
+        String up1 = rs.getString("upgrade1");
+        if (up1 != null) minion.setUpgrade1Id(up1);
+        String up2 = rs.getString("upgrade2");
+        if (up2 != null) minion.setUpgrade2Id(up2);
 
-                int tier = rs.getInt("tier");
-                String worldName = rs.getString("world");
-                World world = Bukkit.getWorld(worldName);
-                if (world == null) continue;
+        String skin = rs.getString("skin");
+        if (skin != null) minion.setSkinId(skin);
 
-                Location loc = new Location(world, rs.getDouble("x"), rs.getDouble("y"), rs.getDouble("z"), rs.getFloat("yaw"), rs.getFloat("pitch"));
-                Minion minion = new Minion(id, ownerId, type, tier, loc);
+        String shipping = rs.getString("shipping_id");
+        if (shipping != null) minion.setShippingId(shipping);
+        minion.setShippingCoins(rs.getDouble("shipping_coins"));
 
-                String fuelStr = rs.getString("fuel");
-                if (fuelStr != null && !fuelStr.isBlank()) {
-                    minion.setFuel(fuelStr);
-                    minion.setFuelEndTime(rs.getLong("fuel_end"));
-                }
+        String stId = rs.getString("storage_id");
+        String stWorld = rs.getString("storage_world");
+        if (stId != null && !stId.isBlank() && stWorld != null) {
+            World sw = Bukkit.getWorld(stWorld);
+            if (sw != null) {
+                minion.linkStorage(new Location(sw, rs.getInt("storage_x"), rs.getInt("storage_y"), rs.getInt("storage_z")), stId);
+            }
+        }
 
-                String up1 = rs.getString("upgrade1");
-                if (up1 != null) minion.setUpgrade1Id(up1);
-                String up2 = rs.getString("upgrade2");
-                if (up2 != null) minion.setUpgrade2Id(up2);
+        minion.setLastActionTime(rs.getLong("last_action"));
+        minion.setLastActionWasPlace(rs.getInt("last_was_place") == 1);
+        minion.setTotalHarvested(rs.getInt("harvested"));
+        minion.setStoredXp(rs.getInt("xp"));
+        if (customId != null && !customId.isBlank()) {
+            minion.setCustomDefinitionId(customId);
+        }
 
-                String skin = rs.getString("skin");
-                if (skin != null) minion.setSkinId(skin);
+        long rev = rs.getLong("state_revision");
+        minion.setFractionalProgressMicros(rs.getLong("fractional_progress"));
+        String remStr = rs.getString("drop_remainders");
+        if (remStr != null && !remStr.isBlank()) {
+            Map<String, Long> remMap = deserializeRemainders(remStr);
+            for (Map.Entry<String, Long> entry : remMap.entrySet()) {
+                minion.setChannelRemainder(entry.getKey(), entry.getValue());
+            }
+        }
+        minion.setStateRevision(rev);
 
-                String shipping = rs.getString("shipping_id");
-                if (shipping != null) minion.setShippingId(shipping);
-                minion.setShippingCoins(rs.getDouble("shipping_coins"));
-
-                String stId = rs.getString("storage_id");
-                String stWorld = rs.getString("storage_world");
-                if (stId != null && stWorld != null) {
-                    World sw = Bukkit.getWorld(stWorld);
-                    if (sw != null) {
-                        minion.linkStorage(new Location(sw, rs.getInt("storage_x"), rs.getInt("storage_y"), rs.getInt("storage_z")), stId);
-                    }
-                }
-
-                minion.setLastActionTime(rs.getLong("last_action"));
-                minion.setLastActionWasPlace(rs.getInt("last_was_place") == 1);
-                minion.setTotalHarvested(rs.getInt("harvested"));
-                minion.setStoredXp(rs.getInt("xp"));
-                minion.setCustomDefinitionId(rs.getString("custom_id"));
-
-                long rev = rs.getLong("state_revision");
-                minion.setStateRevision(rev);
-                minion.setFractionalProgressMicros(rs.getLong("fractional_progress"));
-                String remStr = rs.getString("drop_remainders");
-                if (remStr != null && !remStr.isBlank()) {
-                    Map<String, Long> remMap = deserializeRemainders(remStr);
-                    for (Map.Entry<String, Long> entry : remMap.entrySet()) {
-                        minion.setChannelRemainder(entry.getKey(), entry.getValue());
-                    }
-                }
-                minion.setStateRevision(rev);
-
-                // Load items across both INVENTORY and STORAGE containers
-                try (PreparedStatement psI = connection.prepareStatement("SELECT container_type, item_data FROM minion_items WHERE minion_id = ? ORDER BY slot_index ASC")) {
-                    psI.setString(1, id.toString());
-                    try (ResultSet rsI = psI.executeQuery()) {
-                        while (rsI.next()) {
-                            String cType = rsI.getString("container_type");
-                            String yamlStr = rsI.getString("item_data");
-                            try {
-                                YamlConfiguration yc = new YamlConfiguration();
-                                yc.loadFromString(yamlStr);
-                                ItemStack item = yc.getItemStack("item");
-                                if (item != null) {
-                                    if ("STORAGE".equalsIgnoreCase(cType)) {
-                                        minion.getStorageContents().add(item);
-                                    } else {
-                                        minion.getInventory().add(item);
-                                    }
-                                }
-                            } catch (Exception ignored) {}
+        if (loadedItems != null) {
+            for (LoadedItemEntry entry : loadedItems) {
+                try {
+                    YamlConfiguration yc = new YamlConfiguration();
+                    yc.loadFromString(entry.yamlData());
+                    ItemStack item = yc.getItemStack("item");
+                    if (item != null) {
+                        if ("STORAGE".equalsIgnoreCase(entry.containerType())) {
+                            minion.getStorageContents().add(item);
+                        } else {
+                            minion.getInventory().add(item);
                         }
                     }
-                }
-
-                manager.register(minion);
-                if (loc.isChunkLoaded()) {
-                    MinionVisual.spawnOrUpdate(minion);
-                    MinionHologram.updateHologram(minion);
-                }
-                loadedCount++;
+                } catch (Exception ignored) {}
             }
-
-            plugin.getLogger().info("Successfully loaded " + loadedCount + " minions from SQL database.");
-        } catch (SQLException e) {
-            logSevere("Failed to load minions from database!", e);
         }
+
+        return minion;
     }
 
     public synchronized boolean minionExists(UUID minionId) {
@@ -1800,6 +1950,30 @@ public class DatabaseStorage {
             }
         } catch (SQLException e) {
             logSevere("Database error during deleteMinionData: " + minionId, e);
+            return false;
+        }
+    }
+
+    public synchronized boolean purgeAllMinions() {
+        try {
+            ensureConnection();
+            if (connection == null) return false;
+            connection.setAutoCommit(false);
+            try (Statement s = connection.createStatement()) {
+                s.executeUpdate("DELETE FROM minion_items");
+                s.executeUpdate("DELETE FROM minions");
+                s.executeUpdate("DELETE FROM minion_pending_operations");
+                connection.commit();
+                connection.setAutoCommit(true);
+                logInfo("Successfully purged all active minions, items, and pending operations from database.");
+                return true;
+            } catch (SQLException e) {
+                executeRollbackSafely();
+                logSevere("Failed to purge all minions from database", e);
+                return false;
+            }
+        } catch (SQLException e) {
+            logSevere("Database error during purgeAllMinions", e);
             return false;
         }
     }

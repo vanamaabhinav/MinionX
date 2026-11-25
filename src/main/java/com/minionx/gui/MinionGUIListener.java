@@ -45,8 +45,14 @@ public class MinionGUIListener implements Listener {
 
     @EventHandler
     public void onInventoryClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
-        if (event.getInventory().getHolder() instanceof MinionHolder) {
+        if (event.getInventory().getHolder() instanceof MinionHolder holder) {
             clickDebounce.remove(event.getPlayer().getUniqueId());
+            Minion minion = holder.getMinion();
+            if (minion != null && MinionX.getInstance() != null && MinionX.getInstance().getMinionStorage() != null) {
+                com.minionx.storage.DatabaseStorage.MinionSnapshot snap = com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
+                MinionX.getInstance().getMinionStorage().submitMutation(snap, minion.getStateRevision());
+                MinionX.getInstance().getMinionStorage().flushPendingMutationsAsync();
+            }
         }
     }
 
