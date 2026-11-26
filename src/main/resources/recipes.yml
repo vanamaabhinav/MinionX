@@ -312,9 +312,9 @@ compression-recipes:
       glow: true
   ender_pearl:
     input: ENDER_PEARL
-    input-amount: 160
+    input-amount: 20
     output:
-      material: ENDER_PEARL
+      material: ENDER_EYE
       display-name: "&aEnchanted Ender Pearl"
       glow: true
   blaze_rod:

@@ -21,8 +21,8 @@
 #
 # Precedence & Automatic Inventory Compression:
 #   - When `upgrade-requirements` is defined, it takes strict precedence over `upgrade-cost`.
-#   - If only `upgrade-cost` is defined and costs exceed 640 items (Tier 5+), MinionX automatically
-#     converts the cost into matching Enchanted items from `recipes.yml` so it fits in player inventories!
+#   - If only `upgrade-cost` is defined and the minion is Tier 5+ or cost exceeds 2,000 items,
+#     MinionX automatically converts the cost into matching Enchanted items from `recipes.yml` so it fits in player inventories!
 # ==============================================================================
 
 tiers:

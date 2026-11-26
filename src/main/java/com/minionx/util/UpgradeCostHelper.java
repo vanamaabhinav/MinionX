@@ -122,7 +122,7 @@ public class UpgradeCostHelper {
         }
 
         // 3. Fallback: Produced item / compressed drop calculation
-        int rawCost = Math.max(1, minion.getUpgradeCost());
+        int rawCost = minion.getUpgradeCost();
         ItemStack producedItem = (def != null && def.getExactDropItem() != null
                 && def.getExactDropItem().getType() != Material.AIR)
                         ? def.getExactDropItem()
@@ -147,7 +147,7 @@ public class UpgradeCostHelper {
                         : CompressionManager.getRecipe(producedItem))
                 : CompressionManager.getRecipe(mat);
 
-        boolean requireEnchanted = (currentTier >= 5 || rawCost > 640 || rawCost > getMaxCarryableAmount(mat))
+        boolean requireEnchanted = (currentTier >= 5 || rawCost > 2000)
                 && (!isCustomProduced || recipe != null);
 
         if (requireEnchanted) {
@@ -176,20 +176,17 @@ public class UpgradeCostHelper {
             if (name == null || name.isBlank()) {
                 name = ColorUtil.color("&aEnchanted " + formatName(mat));
             }
-            count = Math.min(count, getMaxCarryableAmount(reqMat));
             return Collections.singletonList(new Requirement(true, reqMat, name, count, recipe));
         }
 
         if (isCustomProduced) {
-            int safeRaw = Math.min(rawCost, getMaxCarryableAmount(mat));
-            UpgradeRequirement producedReq = buildProducedUpgradeRequirement(producedSpec, producedItem, safeRaw);
+            UpgradeRequirement producedReq = buildProducedUpgradeRequirement(producedSpec, producedItem, rawCost);
             return Collections.singletonList(new Requirement(false, producedReq.getMaterial(),
-                    producedReq.getDisplayName(), safeRaw, null, producedReq));
+                    producedReq.getDisplayName(), rawCost, null, producedReq));
         }
 
-        int safeRaw = Math.min(rawCost, getMaxCarryableAmount(mat));
         String name = formatName(mat).toLowerCase();
-        return Collections.singletonList(new Requirement(false, mat, name, safeRaw, recipe));
+        return Collections.singletonList(new Requirement(false, mat, name, rawCost, recipe));
     }
 
     public static final int PLAYER_INVENTORY_SLOTS = 36;

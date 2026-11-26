@@ -253,13 +253,14 @@ All notable changes to **MinionX** are documented in this file.
   - Prevented piston extension/retraction (`BlockPistonExtendEvent` / `BlockPistonRetractEvent`) from displacing minion armor stands.
   - Blocked vanilla Dispensers (`BlockDispenseArmorEvent`) from equipping armor, pumpkins, skulls, or shields onto minions, blocked direct manual stand manipulation (`PlayerArmorStandManipulateEvent`), and applied native Paper `ArmorStand#addEquipmentLock` + `setCanMove(false)`.
 
-#### 26. `ruby_minion` Fixes, 36-Slot Inventory Cost Cap & Operator Hub Redesign
+#### 26. `ruby_minion` Fixes, Carryable YAML Recipes, Slot Warnings & Operator Hub Redesign
 - **Duplicate Title & `ruby_minion` Fixes (`ColorUtil.formatMinionTitle`, `MinionGUI` & `minions.yml`)**:
   - Prevented `"Minion Minion"` duplication on minions whose names already end with `"Minion"` across items, GUIs, holograms, placement messages, and upgrade announcements.
   - Fixed `ruby_minion` Tier 2 requirements in `minions.yml` to match plain vanilla `REDSTONE` (`128`) and `IRON_INGOT` (`16`), and updated `MinionGUI.getUnlockTierForStorageSlot(...)` to render neutral gray `"Slot Unavailable"` panes for slots un-unlockable beyond a minion's max tier.
-- **36-Slot Player Inventory Cost Cap (`UpgradeCostHelper`, `recipes.yml` & `TierEditorGUI`)**:
-  - Added `amethyst` compression recipe (`AMETHYST_SHARD` x160 -> `AMETHYST_BLOCK`) to `recipes.yml`.
-  - Lowered auto-compression threshold to `rawCost > 640 || rawCost > getMaxCarryableAmount(mat)` (fixing stack-16 items like Ender Pearls capped at `576` across 36 slots), capped uncompressed single-cost fallbacks, and surfaced live `X/36 inv slots` overflow warnings in `MinionGUI` and `TierEditorGUI`.
+- **Carryable YAML Upgrade Recipes & Inventory Slot Warnings (`recipes.yml`, `minions.yml`, `UpgradeCostHelper` & `TierEditorGUI`)**:
+  - Updated `ender_pearl` compression in `recipes.yml` (`20 ENDER_PEARL -> 1 ENDER_EYE`, 64-stackable), configured `enderman` Tiers `1–4` (`64/128/192/256`, `<= 16` slots), and added `amethyst` compression (`AMETHYST_SHARD` x160 -> `AMETHYST_BLOCK`).
+  - Added progressive multi-item `upgrade-requirements` (`<= 9` slots per tier, vanilla Tiers `1–4` + `minionx:compressed` Tiers `5+`) to `amethyst`, `spider_example`, and `ruby_minion`.
+  - Preserved `UpgradeCostHelper`'s original `Tier 5+` / `> 2,000` compression rule without silent cost clamping while adding read-only `X/36 inv slots` overflow warnings in `MinionGUI` and `TierEditorGUI`.
 - **Symmetric 54-Slot Operator Hub (`OperatorGUI` & `OperatorGUIListener`)**:
   - Reorganized `/minionx` with a Server Overview card (`Slot 4`), symmetric Catalogs & Studios rows (direct Fuel/Upgrade/Storage Studio access), `HIDE_ITEM_SPECIFICS` + `HIDE_ATTRIBUTES` button flags, and Shift-Click confirmation on `Purge All Active Minions` TNT (`Slot 53`).
 

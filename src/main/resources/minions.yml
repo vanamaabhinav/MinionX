@@ -1447,6 +1447,55 @@ custom-minions:
     action-delay: 16.0
     storage-slots: 1
     max-tier: 12
+    tiers:
+      1:
+        action-delay: 16.0
+        storage-slots: 1
+        upgrade-cost: 64
+      2:
+        action-delay: 16.0
+        storage-slots: 3
+        upgrade-cost: 128
+      3:
+        action-delay: 14.3
+        storage-slots: 3
+        upgrade-cost: 192
+      4:
+        action-delay: 14.3
+        storage-slots: 6
+        upgrade-cost: 256
+      5:
+        action-delay: 12.6
+        storage-slots: 6
+        upgrade-cost: 1024
+      6:
+        action-delay: 12.6
+        storage-slots: 9
+        upgrade-cost: 2048
+      7:
+        action-delay: 10.9
+        storage-slots: 9
+        upgrade-cost: 4096
+      8:
+        action-delay: 10.9
+        storage-slots: 12
+        upgrade-cost: 8192
+      9:
+        action-delay: 9.1
+        storage-slots: 12
+        upgrade-cost: 16384
+      10:
+        action-delay: 9.1
+        storage-slots: 15
+        upgrade-cost: 32768
+      11:
+        action-delay: 8.0
+        storage-slots: 15
+        upgrade-cost: 65536
+      12:
+        action-delay: 6.9
+        storage-slots: 15
+        upgrade-cost: 0
     tier-styles:
       1:
         skull-texture: "eyJ0aW1lc3RhbXAiOjE1NTc5MTk1NDkxODMsInByb2ZpbGVJZCI6ImIwZDRiMjhiYzFkNzQ4ODlhZjBlODY2MWNlZTk2YWFiIiwicHJvZmlsZU5hbWUiOiJ4RmFpaUxlUiIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTQ2MGQyMGJhMWU5Y2QxZDRjZmQ2ZDVmYjAxNzlmZjQxNTk3YWM2ZDI0NjFiZDdjY2RiNThiMjAyOTFlYzQ2ZSJ9fX0="
@@ -1490,6 +1539,55 @@ custom-minions:
     action-delay: 16.0
     storage-slots: 1
     max-tier: 12
+    tiers:
+      1:
+        action-delay: 16.0
+        storage-slots: 1
+        upgrade-cost: 64
+      2:
+        action-delay: 16.0
+        storage-slots: 3
+        upgrade-cost: 128
+      3:
+        action-delay: 14.3
+        storage-slots: 3
+        upgrade-cost: 192
+      4:
+        action-delay: 14.3
+        storage-slots: 6
+        upgrade-cost: 256
+      5:
+        action-delay: 12.6
+        storage-slots: 6
+        upgrade-cost: 1024
+      6:
+        action-delay: 12.6
+        storage-slots: 9
+        upgrade-cost: 2048
+      7:
+        action-delay: 10.9
+        storage-slots: 9
+        upgrade-cost: 4096
+      8:
+        action-delay: 10.9
+        storage-slots: 12
+        upgrade-cost: 8192
+      9:
+        action-delay: 9.1
+        storage-slots: 12
+        upgrade-cost: 16384
+      10:
+        action-delay: 9.1
+        storage-slots: 15
+        upgrade-cost: 32768
+      11:
+        action-delay: 8.0
+        storage-slots: 15
+        upgrade-cost: 65536
+      12:
+        action-delay: 6.9
+        storage-slots: 15
+        upgrade-cost: 0
     tier-styles:
       1:
         skull-texture: "eyJ0aW1lc3RhbXAiOjE1NjMxMzkwMzQ4OTksInByb2ZpbGVJZCI6IjkxZjA0ZmU5MGYzNjQzYjU4ZjIwZTMzNzVmODZkMzllIiwicHJvZmlsZU5hbWUiOiJTdG9ybVN0b3JteSIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDNmMzJlYmRjMDQ2Njc1YTkzNmYyMTQxNjRkYmQzYzJmYmQyZTg0YjRiZGU3Mzc0ODNhZWNkOWJiYmNiMDNmMSJ9fX0="
@@ -1754,7 +1852,7 @@ custom-minions:
         skull-texture: "ewogICJ0aW1lc3RhbXAiIDogMTcxOTQyOTY2Nzc3MCwKICAicHJvZmlsZUlkIiA6ICJhZGE0YmY0MGJkOTc0ZWVlOWI4NTZjMDYzOGI4MTdiNCIsCiAgInByb2ZpbGVOYW1lIiA6ICJOb3RDb29raWVZWSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS85NDc5N2U5MjkwNGM2NGUyMzEyNGYxN2RhM2ZjYjMxMmQ0ZGE2NjU0NjEwZjIxZjYxNTI4ZDdhODc1MDM4OTdjIiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0="
 
   # ============================================================================
-  # Custom Minion Examples
+  # Custom Minion Examples (Multi-Item Upgrade Recipes)
   # ============================================================================
   amethyst:
     display-name: "&dAmethyst Minion"
@@ -1772,6 +1870,137 @@ custom-minions:
       - material: AMETHYST_SHARD
         amount: 4
         chance: 1.0
+    tiers:
+      1:
+        action-delay: 26.0
+        storage-slots: 1
+        upgrade-cost: 64
+        upgrade-requirements:
+          - item: AMETHYST_SHARD
+            amount: 64
+          - item: CALCITE
+            amount: 16
+      2:
+        action-delay: 24.0
+        storage-slots: 3
+        upgrade-cost: 128
+        upgrade-requirements:
+          - item: AMETHYST_SHARD
+            amount: 128
+          - item: CALCITE
+            amount: 32
+      3:
+        action-delay: 22.0
+        storage-slots: 3
+        upgrade-cost: 256
+        upgrade-requirements:
+          - item: AMETHYST_SHARD
+            amount: 256
+          - item: SMOOTH_BASALT
+            amount: 64
+      4:
+        action-delay: 20.0
+        storage-slots: 6
+        upgrade-cost: 512
+        upgrade-requirements:
+          - item: AMETHYST_SHARD
+            amount: 512
+          - item: AMETHYST_BLOCK
+            amount: 32
+      5:
+        action-delay: 18.0
+        storage-slots: 6
+        upgrade-cost: 1024
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 8
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: QUARTZ_BLOCK
+            amount: 16
+      6:
+        action-delay: 16.0
+        storage-slots: 9
+        upgrade-cost: 2048
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 16
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: OBSIDIAN
+            amount: 32
+      7:
+        action-delay: 14.0
+        storage-slots: 9
+        upgrade-cost: 4096
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 32
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: DIAMOND
+            amount: 8
+      8:
+        action-delay: 12.5
+        storage-slots: 12
+        upgrade-cost: 8192
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 64
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: EMERALD
+            amount: 16
+      9:
+        action-delay: 11.0
+        storage-slots: 12
+        upgrade-cost: 16384
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 128
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: QUARTZ_BLOCK
+            amount: 8
+            display-name: "&aEnchanted Quartz"
+            pdc-key: "minionx:compressed"
+            pdc-value: "quartz"
+      10:
+        action-delay: 9.5
+        storage-slots: 15
+        upgrade-cost: 32768
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 256
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: QUARTZ_BLOCK
+            amount: 16
+            display-name: "&aEnchanted Quartz"
+            pdc-key: "minionx:compressed"
+            pdc-value: "quartz"
+      11:
+        action-delay: 8.5
+        storage-slots: 15
+        upgrade-cost: 65536
+        upgrade-requirements:
+          - item: AMETHYST_BLOCK
+            amount: 512
+            display-name: "&aEnchanted Amethyst"
+            pdc-key: "minionx:compressed"
+            pdc-value: "amethyst"
+          - item: AMETHYST_BLOCK
+            amount: 32
+      12:
+        action-delay: 7.5
+        storage-slots: 15
+        upgrade-cost: 0
 
   spider_example:
     display-name: "&cSpider Hunter Minion"
@@ -1796,18 +2025,42 @@ custom-minions:
         action-delay: 26.0
         storage-slots: 2
         upgrade-cost: 64
+        upgrade-requirements:
+          - item: STRING
+            amount: 64
+          - item: SPIDER_EYE
+            amount: 8
       2:
         action-delay: 23.0
         storage-slots: 3
         upgrade-cost: 128
+        upgrade-requirements:
+          - item: STRING
+            amount: 128
+          - item: SPIDER_EYE
+            amount: 16
       3:
         action-delay: 20.0
         storage-slots: 4
         upgrade-cost: 256
+        upgrade-requirements:
+          - item: STRING
+            amount: 256
+          - item: FERMENTED_SPIDER_EYE
+            amount: 8
       4:
         action-delay: 17.0
         storage-slots: 5
         upgrade-cost: 512
+        upgrade-requirements:
+          - item: STRING
+            amount: 512
+          - item: SPIDER_EYE
+            amount: 16
+            display-name: "&cFresh Spider Eye"
+            custom-model-data: 1001
+            pdc-key: "minionx:drop"
+            pdc-value: "fresh_spider_eye"
       5:
         action-delay: 14.0
         storage-slots: 6
@@ -1815,7 +2068,7 @@ custom-minions:
 
   # ============================================================================
   # 7-Tier Custom Minion Showcase: Ruby Minion
-  # Features: Custom drops, custom 7-tier stats, and DISTINCT HEADS for every tier!
+  # Features: Custom drops, multi-item 7-tier upgrades, and DISTINCT HEADS per tier!
   # ============================================================================
   ruby_minion:
     display-name: "&cRuby Minion"
@@ -1838,6 +2091,11 @@ custom-minions:
         action-delay: 26.0
         storage-slots: 2
         upgrade-cost: 64
+        upgrade-requirements:
+          - item: REDSTONE
+            amount: 64
+          - item: IRON_INGOT
+            amount: 8
       2:
         action-delay: 24.0
         storage-slots: 3
@@ -1851,18 +2109,49 @@ custom-minions:
         action-delay: 22.0
         storage-slots: 4
         upgrade-cost: 256
+        upgrade-requirements:
+          - item: REDSTONE
+            amount: 256
+          - item: IRON_INGOT
+            amount: 32
+          - item: GOLD_INGOT
+            amount: 8
       4:
         action-delay: 19.0
         storage-slots: 5
         upgrade-cost: 512
+        upgrade-requirements:
+          - item: REDSTONE
+            amount: 512
+          - item: DIAMOND
+            amount: 16
       5:
         action-delay: 16.0
         storage-slots: 6
         upgrade-cost: 1024
+        upgrade-requirements:
+          - item: REDSTONE_BLOCK
+            amount: 8
+            display-name: "&aEnchanted Redstone"
+            pdc-key: "minionx:compressed"
+            pdc-value: "redstone"
+          - item: DIAMOND
+            amount: 16
       6:
         action-delay: 13.0
         storage-slots: 7
         upgrade-cost: 2048
+        upgrade-requirements:
+          - item: REDSTONE_BLOCK
+            amount: 16
+            display-name: "&aEnchanted Redstone"
+            pdc-key: "minionx:compressed"
+            pdc-value: "redstone"
+          - item: DIAMOND
+            amount: 8
+            display-name: "&aEnchanted Diamond"
+            pdc-key: "minionx:compressed"
+            pdc-value: "diamond"
       7:
         action-delay: 10.0
         storage-slots: 8

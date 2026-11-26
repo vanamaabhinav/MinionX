@@ -460,7 +460,7 @@ public class CombatScalingAndEnchantedUpgradesTest {
     }
 
     @Test
-    @DisplayName("All 40 minions stay within 36-slot player inventory cap and Amethyst/16-stackable compression works")
+    @DisplayName("All 40 minions fit <= 36 inv slots via YAML configs with Enderman ENDER_EYE and custom multi-item upgrades")
     void testAllMinionsAndPlayerInventory36SlotCap() {
         try {
             java.io.File tiersFile = new java.io.File("src/main/resources/tiers.yml");
@@ -488,20 +488,51 @@ public class CombatScalingAndEnchantedUpgradesTest {
                 }
             }
 
-            // 2. Verify amethyst has a head texture, purple armor tint, and compresses cleanly at Tier 5+
+            // 2. Verify enderman uses <= 16 slots at Tiers 1-4 and 64-stackable ENDER_EYE at Tier 5+
+            Minion enderman = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 4, null);
+            enderman.setCustomDefinitionId("enderman");
+            UpgradeCostHelper.Requirement enderReq4 = UpgradeCostHelper.getRequirement(enderman);
+            assertFalse(enderReq4.isEnchanted());
+            assertEquals(Material.ENDER_PEARL, enderReq4.getMaterial());
+            assertEquals(256, enderReq4.getRequiredAmount());
+            assertEquals(16, UpgradeCostHelper.getRequiredSlots(enderReq4));
+
+            enderman.setTier(5);
+            UpgradeCostHelper.Requirement enderReq5 = UpgradeCostHelper.getRequirement(enderman);
+            assertTrue(enderReq5.isEnchanted());
+            assertEquals(Material.ENDER_EYE, enderReq5.getMaterial());
+            assertTrue(enderReq5.getDisplayName().contains("Enchanted Ender Pearl"));
+            assertTrue(UpgradeCostHelper.getRequiredSlots(enderReq5) <= 8);
+
+            // 3. Verify amethyst has skin, purple armor, multi-item tiers, and recipes.yml compression
             MinionDefinition amethystDef = MinionRegistry.get("amethyst");
             assertNotNull(amethystDef);
             assertNotNull(amethystDef.getSkullTexture(1), "Amethyst minion must define a skull texture");
             assertEquals(org.bukkit.Color.fromRGB(155, 90, 215), amethystDef.getDefaultArmorColor());
+            CompressionManager.CompressionRecipe amethystRecipe = CompressionManager.getRecipe(Material.AMETHYST_SHARD);
+            assertNotNull(amethystRecipe, "amethyst compression recipe must exist in recipes.yml");
+            assertEquals(Material.AMETHYST_BLOCK, amethystRecipe.getOutputSpec().getMaterial());
 
             Minion amethyst = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 5, null);
             amethyst.setCustomDefinitionId("amethyst");
-            UpgradeCostHelper.Requirement amethystReq = UpgradeCostHelper.getRequirement(amethyst);
-            assertTrue(amethystReq.isEnchanted(), "Amethyst Tier 5 should compress with recipes.yml");
-            assertEquals(Material.AMETHYST_BLOCK, amethystReq.getMaterial());
-            assertTrue(amethystReq.getDisplayName().contains("Enchanted Amethyst"));
+            java.util.List<UpgradeCostHelper.Requirement> amethystReqs = UpgradeCostHelper.getRequirements(amethyst);
+            assertEquals(2, amethystReqs.size(), "amethyst Tier 5 should use multi-item requirements");
+            assertEquals(Material.AMETHYST_BLOCK, amethystReqs.get(0).getMaterial());
+            assertEquals("amethyst", amethystReqs.get(0).getSpec().getPdcValue());
+            assertEquals(Material.QUARTZ_BLOCK, amethystReqs.get(1).getMaterial());
 
-            // 3. Verify 16-stackable item (ENDER_PEARL max carryable = 576) triggers compression above 576
+            // 4. Verify spider_example and ruby_minion multi-item upgrades fit comfortably
+            Minion spiderEx = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 4, null);
+            spiderEx.setCustomDefinitionId("spider_example");
+            assertEquals(2, UpgradeCostHelper.getRequirements(spiderEx).size());
+            assertEquals("fresh_spider_eye", UpgradeCostHelper.getRequirements(spiderEx).get(1).getSpec().getPdcValue());
+
+            Minion ruby6 = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 6, null);
+            ruby6.setCustomDefinitionId("ruby_minion");
+            assertEquals(2, UpgradeCostHelper.getRequirements(ruby6).size());
+            assertEquals("diamond", UpgradeCostHelper.getRequirements(ruby6).get(1).getSpec().getPdcValue());
+
+            // 5. Verify UpgradeCostHelper retains original >2000 rule (no silent clamping) while slot warning detects >36 slots
             assertEquals(576, UpgradeCostHelper.getMaxCarryableAmount(Material.ENDER_PEARL));
             assertEquals(37, UpgradeCostHelper.getRequiredSlots(Material.ENDER_PEARL, 577));
             assertTrue(UpgradeCostHelper.exceedsPlayerInventory(java.util.List.of(
@@ -512,7 +543,8 @@ public class CombatScalingAndEnchantedUpgradesTest {
             customPearlCfg.set("minions.pearl_cap_test.display-name", "&5Pearl Cap Test");
             customPearlCfg.set("minions.pearl_cap_test.archetype", "COMBAT");
             customPearlCfg.set("minions.pearl_cap_test.target-mob", "ENDERMAN");
-            customPearlCfg.set("minions.pearl_cap_test.primary-drop", "ENDER_PEARL");
+            customPearlCfg.set("minions.pearl_cap_test.drops", java.util.List.of(
+                    java.util.Map.of("material", "ENDER_PEARL", "amount", 1, "chance", 1.0)));
             customPearlCfg.set("minions.pearl_cap_test.tiers.4.action-delay", 20.0);
             customPearlCfg.set("minions.pearl_cap_test.tiers.4.storage-slots", 6);
             customPearlCfg.set("minions.pearl_cap_test.tiers.4.upgrade-cost", 700);
@@ -521,9 +553,9 @@ public class CombatScalingAndEnchantedUpgradesTest {
             Minion pearlTest = new Minion(UUID.randomUUID(), UUID.randomUUID(), null, 4, null);
             pearlTest.setCustomDefinitionId("pearl_cap_test");
             UpgradeCostHelper.Requirement pearlReq = UpgradeCostHelper.getRequirement(pearlTest);
-            assertTrue(pearlReq.isEnchanted(),
-                    "16-stackable ENDER_PEARL cost 700 (> 576 carry cap) at Tier 4 must auto-compress");
-            assertTrue(UpgradeCostHelper.getRequiredSlots(pearlReq) <= UpgradeCostHelper.PLAYER_INVENTORY_SLOTS);
+            assertFalse(pearlReq.isEnchanted(), "Java threshold remains Tier 5+ or > 2000");
+            assertEquals(700, pearlReq.getRequiredAmount(), "Configured rawCost should not be silently clamped in Java");
+            assertTrue(UpgradeCostHelper.exceedsPlayerInventory(java.util.List.of(pearlReq)));
         } finally {
             MinionTier.load(null);
             MinionRegistry.load();
