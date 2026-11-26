@@ -8,6 +8,7 @@ target/
 .agents/
 data/
 assets/
+BUYER_UPDATE_NOTE*.md
 # Marketing & HTML Screenshot Generator
 marketing/
 *.png.bak
