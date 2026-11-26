@@ -27,16 +27,16 @@ Built on **Java 17+** (Java 17 & 21 LTS; Java 21 required for MC 1.20.5+) and de
 
 | Feature | Description |
 |---|---|
-| **37+ Built-in Minions** | Mining, Farming, Foraging, and Combat archetypes with working animations. |
+| **37 Built-in Minions + 3 Examples** | Mining, Farming, Foraging, and Combat archetypes (`minions.yml` customizable) with animations. |
 | **Automated Work Cycles** | Minions place, grow, or spawn targets within their working area, then harvest resources into storage. |
-| **Per-Tier Visual Styles** | Assign unique custom player heads (Base64 texture or player name), armor, and tools to each tier. |
+| **Per-Tier Visual Styles & Grouped Heads** | Assign unique custom heads (Base64 texture, URL, or player name) per tier, or copy a built-in 12-tier family progression in one click. |
 | **6 In-Game Visual Studios** | Create and edit Minions, Upgrades/Hoppers, Fuels, Tiers, Skins, and Storages visually in-game. |
-| **Per-Minion Tier Customization** | Configure independent Max Tiers, upgrade costs, speeds, and capacities for each individual minion. |
+| **Per-Minion & Multi-Item Tiers** | Configure independent Max Tiers, upgrade speeds, capacities, and multi-item crafting requirements with 36-slot inventory warnings. |
 | **Offline Production Simulation** | Calculates offline downtime production cycle-by-cycle without loading or ticking entities. |
-| **Custom Item Framework Support** | Works with **ItemsAdder**, **MMOItems**, **Oraxen**, and custom PDC/CustomModelData items. |
-| **Item Compaction (Super Compactor)** | Auto-condenses raw items into enchanted tiers with strict metadata protection. |
-| **Anti-Theft Protection & Quarantine** | Co-op theft protection on minions/chests, transaction locks, and a one-click `/minion quarantine` freeze switch. |
-| **51 Cosmetic Minion Skins** | Customize minion appearance with cosmetic skins, RGB armor dyes, and held accessories. |
+| **Custom Item Framework Support** | Works with **ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, **Nexo**, and custom PDC/CustomModelData items. |
+| **Item Compaction (Super Compactor)** | Auto-condenses raw items into enchanted tiers (`recipes.yml`, e.g., Ender Pearls at 20:1) with strict metadata protection. |
+| **Tamper Locks, Anti-Theft & Quarantine** | Piston movement blocking, Dispenser/stand equipment locks, co-op protections, escrow recovery, and `/minion quarantine`. |
+| **55 Cosmetic Minion Skins** | Customize minion appearance with cosmetic skins, RGB armor dyes, metallic presets, and held accessories. |
 | **External Storage Expansions** | Link Small (+3), Medium (+9), Large (+15), or custom chests up to 27 slots. |
 | **Automated Hoppers & Economy** | Budget and Enchanted Hoppers sell overflow directly to **Vault** economy balances. |
 | **Geyser & Bedrock Compatibility** | Symmetrical, touch-friendly UI layouts optimized for mobile and console players. |
@@ -48,10 +48,10 @@ Built on **Java 17+** (Java 17 & 21 LTS; Java 21 required for MC 1.20.5+) and de
 ### 1. In-Game Visual Creator Studios (No YAML Required)
 MinionX allows server owners and administrators to design, customize, and deploy their minion ecosystem through interactive graphical interfaces:
 
-- **Minion Creator Studio (`/minion create`)**: Configure archetypes, display names, target blocks, mob types, weapons, tools, and drops. Pick up any item onto your cursor to equip it in Slot 24, or click with an empty cursor to cycle through common tools.
-- **Upgrade & Hopper Creator Studio (`/minion create upgrade`)**: Configure automated shipping hoppers, sell ratios, speed catalysts, auto-smelters, and compactors.
+- **Minion Creator Studio (`/minion create`)**: Configure archetypes, display names, target blocks/crops/logs, mob types (drop a Spawn Egg onto Slot 10 or enter MythicMobs IDs), weapons/tools (Slot 24), drops (Slots 12–13), grouped 12-tier skin copying (Shift-Click Slot 15), and Max Tier Caps (Slot 34).
+- **Upgrade & Hopper Creator Studio (`/minion create upgrade`)**: Configure composite multi-behavior upgrades (auto-smelters, compactors, speed catalysts, area expanders, paginated item spreading) or standalone shipping hoppers with CustomModelData tuning and preset cloning.
 - **Fuel Creator Studio (`/minion create fuel`)**: Visual speed slider, temporary vs permanent burn toggle, duration presets (`30m` to `7d`), and live test item dispenser.
-- **Tier Studio (`/minion tier` & `/minion tier <minion_id>`)**: Live action delay editor, storage capacity matrix, upgrade cost editor, and arbitrary Roman numerals (Tier I to XII+).
+- **Tier Studio (`/minion tier` & `/minion tier <minion_id>`)**: Paginated Tiers (I–LIV), live action delay & capacity editor, multi-item requirements editor with live `X/36` player inventory slot warnings, and per-minion YAML overrides.
 - **Skin Creator Studio (`/minion create skin`)**: Design cosmetic visual skins using Base64 player head textures, RGB armor dyes, and held items.
 - **Storage Creator Studio (`/minion create storage`)**: Visually design chest models from 3 to 27 expansion slots.
 
@@ -97,7 +97,7 @@ MinionX includes a compression engine that bridges vanilla items and custom RPG 
 ### 4. Performance & Scalability Architecture
 MinionX was built from day one to handle high minion counts on active servers:
 
-- **Non-Ticking Display Entities**: Minion models use Paper-native `setCanTick(false)` and `setMarker(true)` armor stands. The vanilla entity tick loop completely skips minion models.
+- **Non-Ticking Display Entities**: Minion models use small armor stands with Paper-native `setCanTick(false)` and `setCanMove(false)` flags (`MinionVisual.java`), so the server entity tick loop skips minion models.
 - **Modern Billboard Text Displays**: Nametags and floating holograms use Paper `TextDisplay` entities with `Billboard.CENTER`. They rotate client-side without sending continuous server packets or causing flicker.
 - **Optimized Action Scheduling**: Minion actions are scheduled in smart tick batches, ensuring smooth server performance even with large numbers of active minions.
 - **Offline Downtime Simulation**: When chunks unload or players disconnect, minions cease all ticking. When chunks reload, MinionX computes elapsed downtime cycle-by-cycle across fuel boundaries without ticking entities.
@@ -108,7 +108,7 @@ MinionX was built from day one to handle high minion counts on active servers:
 ### 5. Anti-Theft Security, Durable Escrow & Emergency Quarantine
 Economy exploits and griefing are prevented through layered protections:
 
-- **Co-op Anti-Theft Protection**: Co-op island members can open minion menus and collect resources, but cannot pick up other players' minions or break linked storage chests unless permitted by server settings (`allow-team-break-storage`).
+- **Co-op Anti-Theft & Tamper Protection**: Co-op island members can open minion menus and collect resources, but cannot pick up other players' minions or break linked storage chests unless permitted (`allow-team-break-storage`). Pistons cannot push minion stands, Dispensers cannot equip armor/pumpkins/shields onto them, and native equipment locks prevent manual armor tampering.
 - **Synchronized Transaction Locks**: Inventory collections, upgrades, and hopper transfers use internal lock guards to prevent click-spamming and transaction race conditions.
 - **Durable Escrow Journaling**: Minion pickups stage items and XP in a durable pending operations journal (`minion_pending_operations`) before deleting world entities, with `/minion claim` and `/minion recover` reconciliation across crashes.
 - **Emergency Quarantine Switch (`/minion quarantine on`)**: Suspect a glitch or exploit? Toggle Quarantine Mode to immediately freeze all placed minion actions and GUI interactions network-wide without needing to kick players or take the server offline.
@@ -130,11 +130,11 @@ All minions operate on a consistent, predictable work cycle tailored to their ar
 
 ---
 
-### 7. 51 Cosmetic Minion Skins & Ambient NPC Life
+### 7. 55 Cosmetic Minion Skins & Ambient NPC Life
 Minions bring life and personality to player islands:
 
-- **51 Bundled Skins**: Santa, Snowman, Robot, Shark, Penguin, Pufferfish, Dragon, Sloth, Bee, Mummy, Cyber Knight, and 40+ more.
-- **Dedicated GUI Slot 37**: Players can hot-swap skins directly from the minion interface.
+- **55 Bundled Skins (`skins.yml`)**: Santa, Snowman, Robot, Shark, Penguin, Pufferfish, Dragon, Sloth, Bee, Mummy, Cyber Knight, and 44 more.
+- **Dedicated GUI Slot 10**: Players can hot-swap cosmetic skins directly from Slot 10 of the minion interface (preserving Gold, Iron, Diamond, Netherite, and Chainmail skin armor sets).
 - **Floating Dialogue Bubbles**: Minions periodically chat with their owners using floating speech bubbles when clicked or upon reaching harvest milestones.
 - **Sound & Particle FX**: Authentic block breaking, crop reaping, mob slaying sounds, and leveling fanfare.
 
@@ -142,23 +142,23 @@ Minions bring life and personality to player islands:
 
 ## Operator Hub (`/minionx`)
 
-The **MinionX Operator Panel** is the administrative command center:
+The **MinionX Operator Hub** provides symmetric 54-slot quick access to every catalog, studio, and server safeguard:
 
 ```
-+-------------------------------------------------------------+
-|                     MinionX Operator Hub                    |
-+-------------------------------------------------------------+
-| [Minions Catalog]  [Upgrades Hub]  [Fuels Vault]  [Skins]   |
-|   Browse all 1-12    Compact,       Temp & Perm    Cosmetics|
-|   Tier Minions       Hoppers, etc.  Fuels          Catalog  |
-+-------------------------------------------------------------+
-| [Tier Studio]     [Emergency Quarantine]     [Reload]       |
-|  Dynamic Tiers     Anti-Dupe Lockdown         Configs       |
-+-------------------------------------------------------------+
++-------------------------------------------------------------------------+
+|                     MinionX Operator Hub (54 Slots)                     |
+|                        Slot 4: Server Overview                          |
++-------------------------------------------------------------------------+
+| Row 1 Catalogs : [Minions 10] [Fuels 11] [Upgrades 13] [Storages 15] [Skins 16] |
+| Row 2 Studios  : [Minion 19]  [Tiers 21] [Skin 22]     [Fuel 23]     [Upgrades 25] |
+| Row 3 Tools    :              [Storage Studio 30]      [Admin Kits 32]  |
++-------------------------------------------------------------------------+
+| Row 5 Controls : [Close 45]   [Reload 47] [Quarantine 49] [Shift-Click Purge 53] |
++-------------------------------------------------------------------------+
 ```
-- **1-Click Minion Delivery**: Left-click to inspect, right-click to receive Tier I, or Shift-click to receive max Tier XII.
-- **Complete Upgrades Vault**: Grab Auto-Smelters, Super Compactors, Diamond Spreadings, Flycatchers, and Hoppers.
-- **Emergency Controls**: Instantly toggle Quarantine Mode with visual status feedback.
+- **1-Click Minion Delivery**: Left-click to inspect, right-click to receive Tier I, or Shift-click to receive Max Tier.
+- **Direct Studio Shortcuts**: Open Minion, Tier, Skin, Fuel, Upgrade, and Storage Creator Studios directly from the main hub.
+- **Safe Admin Controls**: View live active minion & registry counts (`Slot 4`), toggle Quarantine Mode (`Slot 49`), hot-reload configs (`Slot 47`), or **Shift-Click** TNT (`Slot 53`) to safely confirm purging active minions.
 
 ---
 
@@ -168,15 +168,39 @@ MinionX integrates out-of-the-box with leading Minecraft plugins:
 
 | Category | Supported Plugins |
 |---|---|
-| **Land & Region Protection** | WorldGuard, GriefPrevention, Towny, Lands, BentoBox, SuperiorSkyblock |
-| **Economy** | Vault (Supported by EssentialsX, CMI, etc.), RoyaleEconomy |
-| **Custom Mobs & RPG** | MythicMobs (Custom combat spawns & drops) |
-| **Custom Items & Blocks** | ItemsAdder, MMOItems, Oraxen |
-| **Skills & Collections** | AuraSkills, EcoSkills, Custom Console Dispatcher with Math Expressions |
-| **Bedrock Compatibility** | GeyserMC, Floodgate |
-| **Metrics & Analytics** | Anonymous bStats integration |
+| **Land & Region Protection** | WorldGuard, GriefPrevention, Towny, Lands, BentoBox, SuperiorSkyblock2 |
+| **Economy** | Vault (EssentialsX, CMI, etc.), RoyaleEconomy |
+| **Custom Mobs & RPG** | MythicMobs v4 & v5 (Custom combat spawns & drops) |
+| **Custom Items & Blocks** | ItemsAdder, MMOItems, Oraxen, EcoItems, Nexo |
+| **Skills & Collections** | AuraSkills, EcoSkills, Custom Console Dispatcher (`collection-commands`) with Math Expressions |
+| **Placeholders** | PlaceholderAPI (`%minionx_...%`), Internal Config, GUI & Message Tokens |
+| **Bedrock Compatibility** | GeyserMC, Floodgate 2.0 |
+| **Metrics & Analytics** | Official bStats (`Plugin ID: 35617`, toggleable via `metrics.enabled`) |
 
-For step-by-step setup guides on configuring custom MythicMobs combat minions, island collections with SuperiorSkyblock2 / BentoBox, and custom item imports (ItemsAdder, MMOItems, Oraxen), see our [Plugin Integrations & Setup Guide](docs/WIKI.md#17-plugin-integrations--setup-guide) in the Wiki and the [Administrator Manual](docs/DOCUMENTATION.md#11-plugin-integrations--protection-hooks).
+For step-by-step setup guides on configuring custom MythicMobs combat minions, island collections with SuperiorSkyblock2 / BentoBox, custom item imports (`ItemsAdder`, `MMOItems`, `Oraxen`, `EcoItems`, `Nexo`), and placeholders, see our [Plugin Integrations & Setup Guide](docs/WIKI.md#17-plugin-integrations--setup-guide) in the Wiki and the [Administrator Manual](docs/DOCUMENTATION.md#11-plugin-integrations--protection-hooks).
+
+---
+
+## Placeholders Reference
+
+### PlaceholderAPI (Scoreboards, TAB, Chat, Menus)
+When **PlaceholderAPI** is installed, MinionX registers the `minionx` expansion exposing these 6 global placeholders:
+
+| Placeholder | Output | Notes |
+|---|---|---|
+| `%minionx_placed%` | Integer | Minions currently placed by the player |
+| `%minionx_limit%` | Integer or `Unlimited` | Player's effective limit (base + bonus, or `Unlimited` with bypass) |
+| `%minionx_available%` | Integer or `Unlimited` | Remaining minion slots available |
+| `%minionx_bonus%` | Integer | Bonus minion slots granted to the player |
+| `%minionx_quarantine_status%` | `&cQUARANTINED` / `&aNORMAL` | Global Quarantine state (works without a player) |
+| `%minionx_is_quarantined%` | `true` / `false` | Boolean Quarantine state (alias: `%minionx_quarantined%`) |
+
+### MinionX Config Placeholders (`config.yml` & `messages.yml`)
+Inside MinionX configuration files, context-specific placeholders are supported per section (for the complete token table see [DOCUMENTATION.md](docs/DOCUMENTATION.md#8-placeholders-placeholderapi--config-tokens)):
+- **`collection-commands` (`config.yml`)**: `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%tier%`, `%tier_roman%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`, `%minions_placed%`, `%minions_limit%`, `%minions_available%`, `%minions_bonus%`, `{math}` *(e.g., `{amount * 1.5}`)*, plus external PlaceholderAPI tags.
+- **Holograms & Dialogues (`nametags.format`, `dialogues.format`)**: `%tier%`, `%tier_roman%`, `%minion_name%`, `%status%`, `%total%`, `%message%`.
+- **GUI & Item Lore (`gui.*`, `item-lore.*`)**: `%tier%`, `%tier_roman%`, `%minion_tier%`, `%minion_tier_roman%`, `%delay%`, `%harvested%`, `%stored%`, `%capacity%`, `%status%`, `%name%`, `%id%`, `%ratio%`, `%coins%`, `%type%`, `%slots%`.
+- **Messages (`messages.yml` / `config.yml`)**: `%minion%`, `%type%`, `%tier%`, `%cost%`, `%material%`, `%amount%`, `%xp%`, `%fuel%`, `%time%`, `%limit%`, `%owner%`.
 
 ---
 
@@ -215,6 +239,14 @@ For step-by-step setup guides on configuring custom MythicMobs combat minions, i
 | `/minion killall` | `minionx.admin` | Purge placed minions and remove display entities |
 | `/minionx` | `minionx.admin` | Opens the all-in-one MinionX Operator Panel (Aliases: `/minion op`, `/minionsx`, `/mxop`) |
 | `/minion reload` | `minionx.admin` | Instant zero-downtime configuration hot-reload |
+
+### Permissions
+- `minionx.use` *(default: true)* — Place, interact with, claim from, and view minions.
+- `minionx.place` *(default: true)* — Fallback permission for placing minions.
+- `minionx.storage` *(default: true)* — Open linked minion storage chests.
+- `minionx.admin` *(default: op)* — Operator Hub, Creator Studios, `/minion give`, limits, quarantine, escrow recovery, and reload.
+- `minionx.limit.<number>` — Assign custom per-group/per-player minion cap (or `minionx.bypass.limit` for unlimited).
+- `minionx.bypass.protection` *(op)*, `minionx.offline.unlimited` *(op)*, `minionx.admin.bypass` *(op)* — Claim, offline-cap, and quarantine admin bypass nodes.
 
 ---
 
