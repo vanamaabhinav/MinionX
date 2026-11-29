@@ -978,6 +978,11 @@ public class MinionGUIListener implements Listener {
         double normalizedCoins = java.math.BigDecimal.valueOf(coins).setScale(4, java.math.RoundingMode.HALF_UP).doubleValue();
         if (normalizedCoins < 0.0001) return;
 
+        if (!com.minionx.hook.EconomyHook.hasEconomy()) {
+            player.sendMessage(ColorUtil.color("&cNo Vault economy provider is active. Stored shipping coins remain safely preserved."));
+            return;
+        }
+
         MinionStorage storage = MinionX.getInstance() != null ? MinionX.getInstance().getMinionStorage() : null;
         if (storage == null) return;
 
@@ -1057,7 +1062,9 @@ public class MinionGUIListener implements Listener {
 
             // 4. Main-Thread: Invoke Vault API (Only reachable when reservationResult == RESERVED)
             Runnable vaultTask = () -> {
-                com.minionx.hook.EconomyHook.PayoutResult result = com.minionx.hook.EconomyHook.depositWithResult(player, normalizedCoins);
+                com.minionx.hook.EconomyHook.PayoutResult result = com.minionx.hook.EconomyHook.hasEconomy()
+                        ? com.minionx.hook.EconomyHook.depositWithResult(player, normalizedCoins)
+                        : new com.minionx.hook.EconomyHook.PayoutResult(com.minionx.hook.EconomyHook.PayoutStatus.DEFINITIVE_FAILURE, "No economy provider");
 
                 if (result.isSuccess()) {
                     minion.commitReservedCoins();

@@ -7,7 +7,7 @@
 [![Paper](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Pufferfish-00a8ff?style=for-the-badge&logo=curseforge)](https://papermc.io)
 [![Minecraft Version](https://img.shields.io/badge/Minecraft-1.20.4%20%E2%80%93%201.21+-brightgreen?style=for-the-badge&logo=minecraft)](https://www.minecraft.net)
 [![Java Version](https://img.shields.io/badge/Java-17%2B%20(17%20%2F%2021%20LTS)-orange?style=for-the-badge&logo=openjdk)](https://adoptium.net)
-[![Status](https://img.shields.io/badge/Release-v1.0.3-blueviolet?style=for-the-badge)](https://github.com/vanamaabhinav/MinionX)
+[![Status](https://img.shields.io/badge/Release-v1.0.4-blueviolet?style=for-the-badge)](https://github.com/vanamaabhinav/MinionX)
 
 [Explore Full Wiki](docs/WIKI.md) • [Administrator Manual](docs/DOCUMENTATION.md) • [Report Issue](https://github.com/vanamaabhinav/MinionX/issues)
 
@@ -101,7 +101,7 @@ MinionX was built from day one to handle high minion counts on active servers:
 - **Modern Billboard Text Displays**: Nametags and floating holograms use Paper `TextDisplay` entities with `Billboard.CENTER`. They rotate client-side without sending continuous server packets or causing flicker.
 - **Optimized Action Scheduling**: Minion actions are scheduled in smart tick batches, ensuring smooth server performance even with large numbers of active minions.
 - **Offline Downtime Simulation**: When chunks unload or players disconnect, minions cease all ticking. When chunks reload, MinionX computes elapsed downtime cycle-by-cycle across fuel boundaries without ticking entities.
-- **Durable Persistence & Single-Server Isolation**: Flat-file storage writes atomically to temporary files before moving, while SQLite and MySQL database backends provide persistent relational storage. Each server instance requires an isolated database schema (cross-server proxy synchronization is not supported).
+- **Durable Persistence & Single-Server Isolation**: Flat-file YAML writes atomically via temporary files, while SQLite (WAL mode) and MySQL/MariaDB backends use `HikariCP` connection pooling (`Schema v4`: minions, inventories, tombstones, escrow journal, player bonus limits, and pending chest purges) with `/minion migrate` and `/minion backup`. Each server instance requires an isolated database schema (cross-server proxy synchronization is not supported).
 
 ---
 
@@ -172,7 +172,7 @@ MinionX integrates out-of-the-box with leading Minecraft plugins:
 | **Economy** | Vault (EssentialsX, CMI, etc.), RoyaleEconomy |
 | **Custom Mobs & RPG** | MythicMobs v4 & v5 (Custom combat spawns & drops) |
 | **Custom Items & Blocks** | ItemsAdder, MMOItems, Oraxen, EcoItems, Nexo |
-| **Skills & Collections** | AuraSkills, EcoSkills, Custom Console Dispatcher (`collection-commands`) with Math Expressions |
+| **Skills & Collections** | AuraSkills, EcoSkills, mcMMO, Custom Console Dispatcher (`collection-commands`) with Math Expressions |
 | **Placeholders** | PlaceholderAPI (`%minionx_...%`), Internal Config, GUI & Message Tokens |
 | **Bedrock Compatibility** | GeyserMC, Floodgate 2.0 |
 | **Metrics & Analytics** | Official bStats (`Plugin ID: 35617`, toggleable via `metrics.enabled`) |
@@ -206,8 +206,8 @@ Inside MinionX configuration files, context-specific placeholders are supported 
 
 ## Quick Start Guide
 
-1. **Install**: Drop `MinionX-1.0.3.jar` into your server's `plugins/` folder.
-2. **Start**: Start your server running Paper / Purpur 1.20.4 or newer (Java 17+ required; Java 21 for MC 1.20.5+).
+1. **Install**: Drop `MinionX-1.0.4.jar` into your server's `plugins/` folder.
+2. **Start**: Start your server running Paper / Purpur 1.20.4 or newer (Java 17+ required; Java 21 for MC 1.20.5+; Paper downloads database pool/MySQL libraries on first boot via `plugin.yml`).
 3. **Deploy**:
    ```bash
    /minion give <player> diamond 11
@@ -237,6 +237,8 @@ Inside MinionX configuration files, context-specific placeholders are supported 
 | `/minion quarantine [on\|off\|status]` | `minionx.admin` | Emergency network-wide anti-dupe freeze |
 | `/minion list` | `minionx.use` | View your placed minions and coordinates |
 | `/minion killall` | `minionx.admin` | Purge placed minions and remove display entities |
+| `/minion migrate <yaml\|sqlite\|mysql> confirm` | `minionx.admin` | Migrate minions, limits, tombstones, and escrow data across backends |
+| `/minion backup` | `minionx.admin` | Create an online SQLite (`VACUUM INTO`) or YAML backup snapshot |
 | `/minionx` | `minionx.admin` | Opens the all-in-one MinionX Operator Panel (Aliases: `/minion op`, `/minionsx`, `/mxop`) |
 | `/minion reload` | `minionx.admin` | Instant zero-downtime configuration hot-reload |
 
@@ -246,7 +248,7 @@ Inside MinionX configuration files, context-specific placeholders are supported 
 - `minionx.storage` *(default: true)* — Open linked minion storage chests.
 - `minionx.admin` *(default: op)* — Operator Hub, Creator Studios, `/minion give`, limits, quarantine, escrow recovery, and reload.
 - `minionx.limit.<number>` — Assign custom per-group/per-player minion cap (or `minionx.bypass.limit` for unlimited).
-- `minionx.bypass.protection` *(op)*, `minionx.offline.unlimited` *(op)*, `minionx.admin.bypass` *(op)* — Claim, offline-cap, and quarantine admin bypass nodes.
+- `minionx.bypass.protection` *(op)*, `minionx.offline.unlimited` *(op)*, `minionx.admin.bypass` / `minionx.quarantine.bypass` *(op)* — Claim, offline-cap, and quarantine admin bypass nodes.
 
 ---
 

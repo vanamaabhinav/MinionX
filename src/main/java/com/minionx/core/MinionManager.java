@@ -222,8 +222,13 @@ public class MinionManager {
     public void markStorageForPendingPurge(Location loc) {
         if (loc == null || loc.getWorld() == null) return;
         ChunkKey key = getChunkKey(loc);
+        String serialized = toLocationString(loc);
         pendingStoragePurgesByChunk.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet())
-                .add(toLocationString(loc));
+                .add(serialized);
+        if (com.minionx.MinionX.getInstance() != null &&
+                com.minionx.MinionX.getInstance().getMinionStorage() != null) {
+            com.minionx.MinionX.getInstance().getMinionStorage().addPendingStoragePurgeAsync(serialized);
+        }
     }
 
     public boolean hasPendingStoragePurges(Chunk chunk) {
@@ -252,6 +257,10 @@ public class MinionManager {
                     }
                 }
             } catch (Exception ignored) {}
+        }
+        if (com.minionx.MinionX.getInstance() != null &&
+                com.minionx.MinionX.getInstance().getMinionStorage() != null) {
+            com.minionx.MinionX.getInstance().getMinionStorage().removePendingStoragePurgesAsync(locations);
         }
     }
 
@@ -349,7 +358,12 @@ public class MinionManager {
         // 3. Persist empty state to storage so they don't reload on restart
         if (com.minionx.MinionX.getInstance() != null &&
                 com.minionx.MinionX.getInstance().getMinionStorage() != null) {
-            com.minionx.MinionX.getInstance().getMinionStorage().purgeAllMinions();
+            com.minionx.storage.MinionStorage storage = com.minionx.MinionX.getInstance().getMinionStorage();
+            if (org.bukkit.Bukkit.getServer() != null && com.minionx.MinionX.getInstance().isEnabled()) {
+                storage.purgeAllMinionsAsync();
+            } else {
+                storage.purgeAllMinions();
+            }
         }
 
         // 4. World sweep: aggressively search every loaded world for any entity with MINION_ENTITY_KEY, HOLOGRAM_KEY,

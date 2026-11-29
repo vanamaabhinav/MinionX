@@ -27,6 +27,9 @@ public class SkillHook {
     private static Method ecoSkillsAddXp = null;
     private static boolean ecoSkillsAddXpTakesString = false;
 
+    private static boolean mcmmoAvailable = false;
+    private static Method mcmmoAddRawXp = null;
+
     static {
         checkHooks();
     }
@@ -34,6 +37,7 @@ public class SkillHook {
     public static synchronized void checkHooks() {
         initAuraSkills();
         initEcoSkills();
+        initMcMmo();
     }
 
     private static void initAuraSkills() {
@@ -166,14 +170,49 @@ public class SkillHook {
             try {
                 if (ecoSkillsAddXpTakesString) {
                     ecoSkillsAddXp.invoke(null, player, skillName.toLowerCase(), amount);
+                    return;
                 } else if (ecoSkillsGetSkill != null) {
                     Object skillObj = ecoSkillsGetSkill.invoke(null, skillName.toLowerCase());
                     if (skillObj != null) {
                         ecoSkillsAddXp.invoke(null, player, skillObj, amount);
+                        return;
                     }
                 }
             } catch (Throwable ignored) {}
         }
+
+        // 4. mcMMO fallback (cached reflection)
+        if (mcmmoAvailable && mcmmoAddRawXp != null) {
+            try {
+                mcmmoAddRawXp.invoke(null, player, mapMcMmoSkill(skillName), (float) amount);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void initMcMmo() {
+        mcmmoAvailable = false;
+        mcmmoAddRawXp = null;
+        if (Bukkit.getServer() == null || Bukkit.getPluginManager() == null) {
+            return;
+        }
+        if (!Bukkit.getPluginManager().isPluginEnabled("mcMMO")) {
+            return;
+        }
+        try {
+            Class<?> expApi = Class.forName("com.gmail.nossr50.api.ExperienceAPI");
+            mcmmoAddRawXp = expApi.getMethod("addRawXP", Player.class, String.class, float.class);
+            mcmmoAvailable = true;
+        } catch (Throwable ignored) {}
+    }
+
+    private static String mapMcMmoSkill(String skillName) {
+        if (skillName == null) return "MINING";
+        return switch (skillName.trim().toLowerCase()) {
+            case "farming" -> "HERBALISM";
+            case "foraging" -> "WOODCUTTING";
+            case "combat" -> "SWORDS";
+            default -> skillName.trim().toUpperCase();
+        };
     }
 
     public static boolean isAuraSkillsAvailable() {
@@ -182,5 +221,9 @@ public class SkillHook {
 
     public static boolean isEcoSkillsAvailable() {
         return ecoSkillsAvailable;
+    }
+
+    public static boolean isMcMmoAvailable() {
+        return mcmmoAvailable;
     }
 }

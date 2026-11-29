@@ -72,7 +72,7 @@ settings:
   #   - Blocks minion storage chest placement, opening, and breaking
   #   - Freezes inventory withdrawals and item collections
   #
-  # Players with permission "minionx.quarantine.bypass" or OPs can still interact.
+  # Players with permission "minionx.admin", "minionx.admin.bypass", "minionx.quarantine.bypass", or OPs can still interact.
   # Can also be toggled live in-game via `/minionx` (Slot 49) or `/minion quarantine`.
   quarantine-mode: false
 

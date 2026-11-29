@@ -35,6 +35,7 @@ import java.util.List;
 public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private final MinionX plugin;
+    private final java.util.Set<java.util.UUID> activeClaimPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public MinionCommand(MinionX plugin) {
         this.plugin = plugin;
@@ -77,6 +78,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             case "killall", "purge" -> handleKillAll(sender);
             case "claim" -> handleClaim(sender);
             case "recover" -> handleRecover(sender, args);
+            case "migrate" -> handleMigrate(sender, args);
+            case "backup" -> handleBackup(sender);
             case "reload" -> handleReload(sender);
             case "op", "operator", "hub" -> handleOperator(sender);
             default -> sendHelp(sender);
@@ -439,6 +442,13 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         com.minionx.hook.MythicMobsHook.checkHooks();
         com.minionx.core.PlaceholderUtil.init(plugin);
         plugin.loadRegistries();
+        com.minionx.quarantine.QuarantineManager.init(plugin);
+        if (Bukkit.getServer() != null && plugin.getMinionManager() != null) {
+            for (Minion m : plugin.getMinionManager().getActiveLoadedMinions()) {
+                com.minionx.visual.MinionVisual.spawnOrUpdate(m);
+                com.minionx.visual.MinionHologram.updateHologram(m);
+            }
+        }
         sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aConfiguration reloaded successfully (" +
                 FuelRegistry.getKeys().size() + " fuels, " + UpgradeRegistry.getKeys().size() + " upgrades, " +
                 MinionRegistry.getAll().size() + " minion definitions)."));
@@ -513,6 +523,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(
                 ColorUtil.color("&e/minion quarantine [on|off|status|toggle] &7- Manage anti-dupe quarantine mode"));
         sender.sendMessage(ColorUtil.color("&e/minion killall &7- Kill and purge all active minions and holograms"));
+        sender.sendMessage(ColorUtil.color("&e/minion migrate <yaml|sqlite|mysql> confirm &7- Migrate data to another backend"));
+        sender.sendMessage(ColorUtil.color("&e/minion backup &7- Create an online storage backup (SQLite / YAML)"));
         sender.sendMessage(ColorUtil.color("&e/minion reload &7- Reload configuration"));
         sender.sendMessage(ColorUtil.color("&e/minion op &7(or &e/minionx&7) - Open Operator Control Center"));
     }
@@ -536,7 +548,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             return filter(List.of("create", "tier", "give", "limit", "list", "claim", "recover", "quarantine",
-                    "killall", "purge", "reload", "op", "hub"), args[0]);
+                    "killall", "purge", "migrate", "backup", "reload", "op", "hub"), args[0]);
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("create")) {
@@ -643,6 +655,14 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             return filter(List.of("deliver", "complete"), args[3]);
         }
 
+        if (args.length == 2 && args[0].equalsIgnoreCase("migrate")) {
+            return filter(List.of("yaml", "sqlite", "mysql"), args[1]);
+        }
+
+        if (args.length == 3 && args[0].equalsIgnoreCase("migrate")) {
+            return filter(List.of("confirm"), args[2]);
+        }
+
         return Collections.emptyList();
     }
 
@@ -702,14 +722,50 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        List<com.minionx.storage.PendingOperation> pending = storage.getPendingOperations();
-        List<com.minionx.storage.PendingOperation> playerOps = new ArrayList<>();
-        for (com.minionx.storage.PendingOperation op : pending) {
-            if (player.getUniqueId().equals(op.playerUuid())) {
-                playerOps.add(op);
-            }
+        if (!activeClaimPlayers.add(player.getUniqueId())) {
+            player.sendMessage(ColorUtil.color("&cYour escrow claim is already being processed. Please wait..."));
+            return;
         }
 
+        Runnable loadAndProcess = () -> {
+            List<com.minionx.storage.PendingOperation> playerOps = new ArrayList<>();
+            try {
+                for (com.minionx.storage.PendingOperation op : storage.getPendingOperations()) {
+                    if (player.getUniqueId().equals(op.playerUuid())) {
+                        playerOps.add(op);
+                    }
+                }
+            } catch (Throwable t) {
+                if (plugin != null) {
+                    plugin.getLogger().warning("Failed to query pending operations for /minion claim: " + t.getMessage());
+                }
+            }
+            Runnable syncTask = () -> {
+                try {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    processClaimOperations(player, storage, playerOps);
+                } finally {
+                    activeClaimPlayers.remove(player.getUniqueId());
+                }
+            };
+            if (Bukkit.getServer() != null && plugin.isEnabled()) {
+                Bukkit.getScheduler().runTask(plugin, syncTask);
+            } else {
+                syncTask.run();
+            }
+        };
+
+        if (Bukkit.getServer() != null && plugin.isEnabled()) {
+            storage.getPersistenceExecutor().submit(loadAndProcess);
+        } else {
+            loadAndProcess.run();
+        }
+    }
+
+    private void processClaimOperations(Player player, com.minionx.storage.MinionStorage storage,
+            List<com.minionx.storage.PendingOperation> playerOps) {
         if (playerOps.isEmpty()) {
             player.sendMessage(ColorUtil.color("&7You have no unclaimed escrow items or pending operations."));
             return;
@@ -1033,18 +1089,32 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length <= 1 || args[1].equalsIgnoreCase("list")) {
-            List<com.minionx.storage.PendingOperation> pending = storage.getPendingOperations();
-            if (pending.isEmpty()) {
-                sender.sendMessage(ColorUtil.color("&aNo pending or quarantined operations in escrow ledger."));
-                return;
+            Runnable listTask = () -> {
+                List<com.minionx.storage.PendingOperation> pending = storage.getPendingOperations();
+                Runnable deliverMsg = () -> {
+                    if (pending.isEmpty()) {
+                        sender.sendMessage(ColorUtil.color("&aNo pending or quarantined operations in escrow ledger."));
+                        return;
+                    }
+                    sender.sendMessage(ColorUtil.color("&6=== Pending Escrow Operations (" + pending.size() + ") ==="));
+                    for (com.minionx.storage.PendingOperation op : pending) {
+                        sender.sendMessage(ColorUtil.color("&e• &f" + op.operationId() + " &7[" + op.state() + "] Minion: &b"
+                                + op.minionId() + " &7Player: &a" + op.playerUuid()));
+                    }
+                    sender.sendMessage(ColorUtil.color(
+                            "&7Use &e/minion recover resolve <opId> <deliver|complete> [reason] &7to audit and resolve."));
+                };
+                if (Bukkit.getServer() != null && plugin.isEnabled()) {
+                    Bukkit.getScheduler().runTask(plugin, deliverMsg);
+                } else {
+                    deliverMsg.run();
+                }
+            };
+            if (Bukkit.getServer() != null && plugin.isEnabled()) {
+                storage.getPersistenceExecutor().submit(listTask);
+            } else {
+                listTask.run();
             }
-            sender.sendMessage(ColorUtil.color("&6=== Pending Escrow Operations (" + pending.size() + ") ==="));
-            for (com.minionx.storage.PendingOperation op : pending) {
-                sender.sendMessage(ColorUtil.color("&e• &f" + op.operationId() + " &7[" + op.state() + "] Minion: &b"
-                        + op.minionId() + " &7Player: &a" + op.playerUuid()));
-            }
-            sender.sendMessage(ColorUtil.color(
-                    "&7Use &e/minion recover resolve <opId> <deliver|complete> [reason] &7to audit and resolve."));
             return;
         }
 
@@ -1515,6 +1585,143 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(ColorUtil
                 .color("&cUsage: /minion recover [list|resolve <opId> <deliver|deliver-force-all|complete> [reason]]"));
+    }
+
+    private void handleBackup(CommandSender sender) {
+        if (!hasAdminPermission(sender)) {
+            sender.sendMessage(ColorUtil.color("&cYou do not have permission to create storage backups."));
+            return;
+        }
+        com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
+        if (storage == null) {
+            sender.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            return;
+        }
+
+        String backend = storage.getBackendType();
+        if ("MYSQL".equalsIgnoreCase(backend)) {
+            sender.sendMessage(ColorUtil.color("&e[Backup] &fOnline SQLite &eVACUUM INTO &fbackups do not apply to &bMYSQL&f. Use &emysqldump&f for external MySQL snapshots."));
+            return;
+        }
+
+        sender.sendMessage(ColorUtil.color("&7[MinionX] Creating online backup for &e" + backend + "&7 storage..."));
+        String timestamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        java.io.File backupRoot = new java.io.File(storage.getDataFolder(), "data/backups");
+
+        Runnable backupTask = () -> {
+            storage.flushPendingMutationsSync();
+            boolean ok;
+            String targetPath;
+            if ("SQLITE".equalsIgnoreCase(backend) && storage.getDatabaseStorage() != null) {
+                java.io.File outFile = new java.io.File(backupRoot, "minions-" + timestamp + ".db");
+                ok = storage.getDatabaseStorage().createBackup(outFile);
+                targetPath = outFile.getPath();
+            } else {
+                java.io.File outDir = new java.io.File(backupRoot, "yaml-" + timestamp);
+                ok = storage.createYamlBackupDirectory(outDir);
+                targetPath = outDir.getPath();
+            }
+
+            Runnable notify = () -> {
+                if (ok) {
+                    sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aBackup created at &f" + targetPath));
+                } else {
+                    sender.sendMessage(ColorUtil.color("&cBackup failed. Check server console logs for details."));
+                }
+            };
+            if (Bukkit.getServer() != null && plugin.isEnabled()) {
+                Bukkit.getScheduler().runTask(plugin, notify);
+            } else {
+                notify.run();
+            }
+        };
+
+        if (Bukkit.getServer() != null && plugin.isEnabled()) {
+            storage.getPersistenceExecutor().submit(backupTask);
+        } else {
+            backupTask.run();
+        }
+    }
+
+    private void handleMigrate(CommandSender sender, String[] args) {
+        if (!hasAdminPermission(sender)) {
+            sender.sendMessage(ColorUtil.color("&cYou do not have permission to migrate storage backends."));
+            return;
+        }
+        com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
+        if (storage == null) {
+            sender.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.color("&cUsage: /minion migrate <yaml|sqlite|mysql> confirm"));
+            return;
+        }
+
+        String target = args[1].toUpperCase();
+        if (!"YAML".equals(target) && !"SQLITE".equals(target) && !"MYSQL".equals(target)) {
+            sender.sendMessage(ColorUtil.color("&cUnknown storage backend '" + args[1] + "'. Valid targets: yaml, sqlite, mysql"));
+            return;
+        }
+
+        String current = storage.getBackendType();
+        if (current.equalsIgnoreCase(target)) {
+            sender.sendMessage(ColorUtil.color("&eYour active storage backend is already &f" + current + "&e."));
+            return;
+        }
+
+        if (args.length < 3 || !"confirm".equalsIgnoreCase(args[2])) {
+            sender.sendMessage(ColorUtil.color("&6=== MinionX Storage Migration Preview ==="));
+            sender.sendMessage(ColorUtil.color("&7Source: &e" + current + " &8-> &7Target: &b" + target));
+            sender.sendMessage(ColorUtil.color("&7This copies active minions, tombstones, pending escrow operations, player bonus limits, and queued purges."));
+            sender.sendMessage(ColorUtil.color("&7Confirm by running: &e/minion migrate " + target.toLowerCase() + " confirm"));
+            return;
+        }
+
+        // Snapshot live main-thread state before dispatching async migration
+        List<com.minionx.storage.DatabaseStorage.MinionSnapshot> liveSnapshots = new ArrayList<>();
+        if (plugin.getMinionManager() != null) {
+            for (Minion m : plugin.getMinionManager().getAllMinions()) {
+                liveSnapshots.add(com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(m));
+            }
+        }
+        java.util.Map<java.util.UUID, Integer> liveLimits = plugin.getPlayerLimitManager() != null
+                ? plugin.getPlayerLimitManager().getAllBonusSlots()
+                : Collections.emptyMap();
+        List<String> livePurges = plugin.getMinionManager() != null
+                ? plugin.getMinionManager().getPendingStoragePurgeLocations()
+                : Collections.emptyList();
+
+        sender.sendMessage(ColorUtil.color("&7[MinionX] Migrating data from &e" + current + " &7to &b" + target + "&7..."));
+
+        Runnable migrateTask = () -> {
+            com.minionx.storage.MinionStorage.MigrationResult res =
+                    storage.migrateToBackend(target, liveSnapshots, liveLimits, livePurges);
+            Runnable notify = () -> {
+                if (res.success()) {
+                    sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                            "&aMigration complete (&e" + current + " &7-> &b" + target + "&a): &f"
+                                    + res.minions() + " minions, " + res.tombstones() + " tombstones, "
+                                    + res.pendingOps() + " escrow ops, " + res.playerLimits() + " player limits, "
+                                    + res.pendingPurges() + " pending purges."));
+                    sender.sendMessage(ColorUtil.color(
+                            "&eNext step: &7Update &fstorage.type: " + target + " &7in &fconfig.yml &7and restart the server cleanly."));
+                } else {
+                    sender.sendMessage(ColorUtil.color("&cMigration failed: &f" + res.message()));
+                }
+            };
+            if (Bukkit.getServer() != null && plugin.isEnabled()) {
+                Bukkit.getScheduler().runTask(plugin, notify);
+            } else {
+                notify.run();
+            }
+        };
+
+        if (Bukkit.getServer() != null && plugin.isEnabled()) {
+            storage.getPersistenceExecutor().submit(migrateTask);
+        } else {
+            migrateTask.run();
+        }
     }
 
 }

@@ -61,13 +61,13 @@ public class MinionX extends JavaPlugin {
 
         // Initialize Managers
         this.minionManager = new MinionManager();
-        this.playerLimitManager = new PlayerLimitManager(this);
         this.minionStorage = new MinionStorage(this);
         if (!this.minionStorage.init()) {
             getLogger().severe("MinionStorage failed to initialize. Aborting startup and disabling MinionX.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        this.playerLimitManager = new PlayerLimitManager(this);
 
         // Load all saved minions from disk / database
         this.minionStorage.loadAll(this.minionManager);

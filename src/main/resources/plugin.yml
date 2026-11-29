@@ -1,11 +1,13 @@
 name: MinionX
-version: 1.0.3
+version: 1.0.4
 main: com.minionx.MinionX
 api-version: '1.20'
 author: AbhinavVanama
 description: Autonomous Minion plugin for Paper / Purpur 1.20.4 - 1.21+
 softdepend:
   - Vault
+  - RoyaleEconomy
+  - LuckPerms
   - PlaceholderAPI
   - GriefPrevention
   - BentoBox
@@ -14,14 +16,20 @@ softdepend:
   - WorldGuard
   - AuraSkills
   - EcoSkills
+  - mcMMO
   - SuperiorSkyblock2
   - EcoCollections
   - ItemsAdder
   - MMOItems
   - EcoItems
+  - Oraxen
+  - Nexo
   - Geyser-Spigot
   - floodgate
   - MythicMobs
+libraries:
+  - com.zaxxer:HikariCP:5.1.0
+  - com.mysql:mysql-connector-j:8.4.0
 
 commands:
   minion:
@@ -59,4 +67,7 @@ permissions:
     default: op
   minionx.admin.bypass:
     description: Allows interacting with and releasing quarantined minion instances
+    default: op
+  minionx.quarantine.bypass:
+    description: Alias permission allowing interaction during quarantine mode
     default: op

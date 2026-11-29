@@ -2,7 +2,7 @@
 
 > **MinionX** - Autonomous Minions Plugin for **Paper / Purpur / Pufferfish 1.20.4 – 1.21+**  
 > **Author:** AbhinavVanama  
-> **Plugin Version:** `v1.0.3` (Release)  
+> **Plugin Version:** `v1.0.4` (Release)  
 > **Source Repository:** [https://github.com/vanamaabhinav/MinionX](https://github.com/vanamaabhinav/MinionX)
 
 ---
@@ -38,10 +38,10 @@ MinionX is engineered for production Minecraft servers with bounded-budget tick 
 ### Requirements:
 * **Server Software:** Paper, Purpur, or Pufferfish (1.20.4 – 1.21.x). *(Spigot and CraftBukkit are not supported due to modern display entities and asynchronous tick requirements)*.
 * **Java Version:** Java 17 LTS or newer *(Java 21 required for Minecraft 1.20.5+)*
-* **Network:** Optional connection for asynchronous GitHub update checks and anonymous bStats metrics.
+* **Network:** Optional connection for asynchronous GitHub update checks, anonymous bStats metrics, and Paper `plugin.yml` `libraries:` resolution (`HikariCP:5.1.0`, `mysql-connector-j:8.4.0`).
 
 ### Step-by-Step Installation:
-1. Download the latest `MinionX-1.0.3.jar` build.
+1. Download the latest `MinionX-1.0.4.jar` build.
 2. Drop the jar file into your server's `plugins/` folder.
 3. Start or restart your server.
 4. MinionX will automatically generate its configuration folder: `plugins/MinionX/`.
@@ -146,6 +146,14 @@ storage:
   # NOTE: MySQL is for persistent relational storage on a single server instance.
   # Multiple servers must use separate, isolated database schemas. Cross-server
   # proxy synchronization is not supported.
+  #
+  # v1.0.4 SQLite & MySQL Hardening:
+  # - SQLite honors storage.sqlite.file (with data/<file> fallback) and applies
+  #   PRAGMA journal_mode=WAL, synchronous=NORMAL, and busy_timeout=5000.
+  # - HikariCP pooling options: maximum-pool-size, minimum-idle,
+  #   connection-timeout-ms, and use-ssl (plus UTF-8 & allowPublicKeyRetrieval).
+  # - Schema v4 persists minion_player_limits (auto-importing legacy
+  #   data/player_limits.yml if empty) and minion_pending_storage_purges.
 ```
 
 ---
@@ -386,7 +394,8 @@ MinionX implements layered protection against griefing, duplication, entity tamp
 ### Security & Durability Highlights:
 * **Piston, Dispenser & Equipment Tamper Locks:** Blocks pistons from shifting minion armor stands (`BlockPistonExtendEvent` / `BlockPistonRetractEvent`), blocks Dispensers from equipping armor/skulls/pumpkins/shields (`BlockDispenseArmorEvent`), blocks direct manual armor-stand equipment swaps (`PlayerArmorStandManipulateEvent`), and applies native Paper `ArmorStand` equipment/movement locks (`setCanMove(false)`).
 * **Co-op Anti-Theft Security:** Island team members can open minion menus and collect items, but cannot pick up minions or break linked storage chests owned by other teammates unless `allow-team-break-storage` or `security.allow-team-pickup` is explicitly enabled in `config.yml`.
-* **Quarantine Auto-Recovery:** Optional `settings.quarantine-auto-recovery` periodically pings storage and lifts quarantine automatically once SQL/disk health recovers.
+* **Runtime Auto-Quarantine & Auto-Recovery:** Consecutive storage write failures (`AUTO_QUARANTINE_FAILURE_THRESHOLD = 3`) engage a runtime quarantine circuit breaker without mutating `config.yml`. Optional `settings.quarantine-auto-recovery` periodically pings storage, flushes queued pending mutations, and lifts runtime quarantine automatically once SQL/disk health recovers.
+* **Backups & Live Migration:** `/minion backup` runs SQLite `VACUUM INTO` or YAML directory backups (MySQL logs a safety guard warning in favor of `mysqldump`). `/minion migrate <yaml|sqlite|mysql> confirm` migrates placed minions, tombstones, pending storage purges, and player limits across backends.
 * **Thread-Safe Data Operations:** All inventory modifications and database flushes are fully synchronized and thread-safe, preventing transaction race conditions and menu click-spamming exploits.
 * **Atomic Disk Serialization:** Minion states are written to temporary files and atomically moved to destination paths, guaranteeing zero corrupted or truncated files if a server crashes mid-write.
 * **Safe Pickups & Pending Claim Queue (`/minion claim`):**
@@ -478,7 +487,7 @@ MinionX bridges custom RPG items across drop tables, compression recipes, and ha
 * **Enchanted Hopper**: Sells excess items at 90% of base price.
 * Base item prices are configured in `prices.yml`. Earned coins accumulate in the hopper slot and deposit directly into the player's balance via Vault upon collection.
 
-### 5. RPG Skill Integrations (AuraSkills & EcoSkills)
+### 5. RPG Skill Integrations (AuraSkills, EcoSkills & mcMMO)
 * When players claim resources from a minion, skill experience is awarded directly to their RPG profile.
 * Configurable in `config.yml` under `skill-rewards`:
   ```yaml
@@ -572,7 +581,9 @@ When **PlaceholderAPI** is installed, MinionX registers the `minionx` expansion 
 | `/minion recover resolve <opId> deliver [reason]` | `minionx.admin` | Delivers verified escrow items and safe XP (strictly rejects ambiguous operations to prevent duplication) |
 | `/minion recover resolve <opId> deliver-force-all [reason]` | `minionx.admin` | Force-delivers items from an ambiguous operation (withholding unresolved XP in ledger until audited) |
 | `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | `minionx.admin` | Explicit administrative override to deliver both items and stored XP after manual log verification |
-| `/minion reload` | `minionx.admin` | Hot-reloads all YAML configurations and registries |
+| `/minion reload` | `minionx.admin` | Hot-reloads all YAML configurations, registries, quarantine state, and loaded visuals |
+| `/minion backup` | `minionx.admin` | Creates an on-demand SQLite (`VACUUM INTO`) or YAML backup |
+| `/minion migrate <yaml|sqlite|mysql> confirm` | `minionx.admin` | Migrates storage snapshots, tombstones, purges, and limits to another backend |
 
 ### Permissions Matrix:
 * `minionx.admin` — Full administrative control over all MinionX commands, studios, and `/minionx` (Default: `op`).
@@ -584,6 +595,7 @@ When **PlaceholderAPI** is installed, MinionX registers the `minionx` expansion 
 * `minionx.bypass.protection` — Bypasses claim/island protection checks when placing or managing minions (Default: `op`).
 * `minionx.offline.unlimited` — Bypasses `settings.max-offline-hours` offline simulation cap (Default: `op`).
 * `minionx.admin.bypass` — Allows interacting with and releasing quarantined minion instances (Default: `op`).
+* `minionx.quarantine.bypass` — Allows bypassing quarantine protections alongside `minionx.admin` / `minionx.admin.bypass` (Default: `op`).
 
 ---
 
@@ -614,7 +626,7 @@ Add `MinionX.jar` as a provided dependency in your build tool:
 <dependency>
     <groupId>com.minionx</groupId>
     <artifactId>MinionX</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <scope>provided</scope>
 </dependency>
 ```

@@ -2,7 +2,7 @@
 
 > **MinionX** is an autonomous minion plugin designed for **Paper, Purpur, and Pufferfish (1.20.4 – 1.21+)**.  
 > **Author:** AbhinavVanama  
-> **Version:** `v1.0.3`  
+> **Version:** `v1.0.4`  
 
 ---
 
@@ -315,7 +315,7 @@ All settings are cleanly organized in `plugins/MinionX/`:
 
 | File | Purpose |
 |---|---|
-| `config.yml` | General server settings, feature toggles, bStats metrics toggle (`metrics.enabled`), storage backends (YAML, SQLite, single-instance MySQL), display modes, and skill/collection hooks. |
+| `config.yml` | General server settings, feature toggles, bStats metrics toggle (`metrics.enabled`), storage backends (YAML, SQLite with WAL mode, and pooled single-instance MySQL), live backend migration (`/minion migrate`), backups (`/minion backup`), display modes, and skill/economy/item hooks (including mcMMO, AuraSkills, EcoSkills, Oraxen, and Nexo). |
 | `tiers.yml` | Global default action delays, storage slot counts, and upgrade costs per tier. |
 | `minions.yml` | All 37 built-in minions + custom minions, target blocks/mobs, drop tables, per-tier heads, and tier overrides. |
 | `minion_heads.yml` | Bundled tier-by-tier custom head textures for built-in minion families. |
@@ -451,9 +451,11 @@ MinionX is built with safety controls to protect player inventories, prevent dup
 * **Crash Recovery & Item Protection (`/minion recover`)**:
   * If a server restarts or unexpectedly stops mid-pickup or during an economy payout, items and experience are never deleted or duplicated.
   * Pending recoveries are safely preserved across server reboots. Administrators can inspect and resolve pending recoveries at any time with `/minion recover`.
-* **Emergency Quarantine Mode (`/minion quarantine on`)**:
+* **Emergency Quarantine Mode (`/minion quarantine on`) & Auto-Protection**:
   * If server staff suspect an exploit or need to conduct maintenance, running `/minion quarantine on` immediately freezes all placed minion actions, pickups, and GUI interactions network-wide without needing to kick players or take the server offline.
   * Running `/minion quarantine off` instantly restores normal minion operations.
+  * If consecutive storage write errors occur at runtime, MinionX automatically pauses affected operations to protect minion data without overwriting your manual `config.yml` setting, and restores normal operation automatically once storage health recovers.
+  * Use `/minion backup` to create an on-demand SQLite or YAML storage snapshot, and `/minion migrate <yaml|sqlite|mysql> confirm` to switch storage backends without losing placed minions, tombstones, or player limits.
 
 ---
 
@@ -476,7 +478,9 @@ MinionX is built with safety controls to protect player inventories, prevent dup
 | `/minion recover resolve <opId> deliver-force-all [reason]` | `minionx.admin` | Force-delivers items from an ambiguous operation (withholding unresolved XP in ledger until audited). |
 | `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | `minionx.admin` | Audited administrative override that forces delivery of both items and stored XP after manual log verification. |
 | `/minion killall` | `minionx.admin` | Removes all active minion entities across the world. |
-| `/minion reload` | `minionx.admin` | Reloads all configuration files and item registries. |
+| `/minion reload` | `minionx.admin` | Reloads configuration files, item registries, quarantine state, and loaded minion visuals. |
+| `/minion backup` | `minionx.admin` | Creates an on-demand storage backup (SQLite or YAML). |
+| `/minion migrate <yaml|sqlite|mysql> confirm` | `minionx.admin` | Migrates saved minions, recovery tombstones, pending mutations, and player limits to another backend. |
 
 ### Permissions:
 * `minionx.use`: Allows players to place, interact with, claim from, and view their minions (Default: `true`).
@@ -488,6 +492,7 @@ MinionX is built with safety controls to protect player inventories, prevent dup
 * `minionx.bypass.protection`: Bypasses claim/island protection checks when placing or managing minions (Default: `op`).
 * `minionx.offline.unlimited`: Bypasses `settings.max-offline-hours` cap (Default: `op`).
 * `minionx.admin.bypass`: Allows interacting with and releasing quarantined minion instances (Default: `op`).
+* `minionx.quarantine.bypass`: Allows bypassing global quarantine restrictions on minion interactions and pickups (Default: `op`).
 
 ---
 

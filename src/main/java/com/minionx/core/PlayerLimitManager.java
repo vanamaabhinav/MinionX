@@ -28,6 +28,18 @@ public class PlayerLimitManager {
         load();
     }
 
+    public Map<UUID, Integer> getAllBonusSlots() {
+        return java.util.Collections.unmodifiableMap(new java.util.HashMap<>(bonusSlots));
+    }
+
+    public void replaceAllBonusSlots(Map<UUID, Integer> newSlots) {
+        bonusSlots.clear();
+        if (newSlots != null) {
+            bonusSlots.putAll(newSlots);
+        }
+        save();
+    }
+
     /**
      * Resolves the maximum number of minions a player is allowed to place.
      * @return Positive limit, or -1 for unlimited.
@@ -127,6 +139,27 @@ public class PlayerLimitManager {
     }
 
     public final void load() {
+        bonusSlots.clear();
+        com.minionx.storage.DatabaseStorage db = getDatabaseStorage();
+        if (db != null) {
+            Map<UUID, Integer> fromDb = db.loadPlayerLimits();
+            if (fromDb != null && !fromDb.isEmpty()) {
+                bonusSlots.putAll(fromDb);
+                return;
+            }
+            // Auto-import legacy data/player_limits.yml on first SQL startup if present
+            if (file.exists()) {
+                loadFromYamlFile();
+                if (!bonusSlots.isEmpty()) {
+                    db.saveAllPlayerLimits(bonusSlots);
+                }
+            }
+            return;
+        }
+        loadFromYamlFile();
+    }
+
+    private void loadFromYamlFile() {
         if (!file.exists()) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         for (String key : yaml.getKeys(false)) {
@@ -138,6 +171,11 @@ public class PlayerLimitManager {
     }
 
     public void save() {
+        com.minionx.storage.DatabaseStorage db = getDatabaseStorage();
+        if (db != null) {
+            db.saveAllPlayerLimits(new java.util.HashMap<>(bonusSlots));
+            return;
+        }
         try {
             if (!file.getParentFile().exists()) {
                 file.getParentFile().mkdirs();
@@ -153,7 +191,22 @@ public class PlayerLimitManager {
     }
 
     public void saveAsync() {
-        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, this::save);
+        com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
+        if (storage != null && storage.getDatabaseStorage() != null) {
+            Map<UUID, Integer> snapshot = new java.util.HashMap<>(bonusSlots);
+            storage.getPersistenceExecutor().submit(() -> storage.getDatabaseStorage().saveAllPlayerLimits(snapshot));
+            return;
+        }
+        if (plugin != null && plugin.getServer() != null && plugin.isEnabled()) {
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, this::save);
+        } else {
+            save();
+        }
+    }
+
+    private com.minionx.storage.DatabaseStorage getDatabaseStorage() {
+        if (plugin == null || plugin.getMinionStorage() == null) return null;
+        return plugin.getMinionStorage().getDatabaseStorage();
     }
 
     private int getLuckPermsMetaLimit(Player player) {

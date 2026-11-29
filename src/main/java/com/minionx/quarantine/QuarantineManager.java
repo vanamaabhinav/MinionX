@@ -15,7 +15,8 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public class QuarantineManager {
 
-    private static boolean quarantined = false;
+    private static volatile boolean quarantined = false;
+    private static volatile boolean runtimeAutoQuarantined = false;
     private static boolean freezeTicks = false;
     private static BukkitTask autoRecoveryTask = null;
 
@@ -49,8 +50,15 @@ public class QuarantineManager {
                 if (!isQuarantined()) return;
                 boolean healthy = checkStorageHealth(plugin);
                 if (healthy) {
+                    if (plugin.getMinionStorage() != null) {
+                        plugin.getMinionStorage().flushPendingMutationsSync();
+                        plugin.getMinionStorage().resetStorageFailures();
+                    }
                     Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (isQuarantined()) {
+                        if (runtimeAutoQuarantined) {
+                            liftRuntimeQuarantine();
+                            plugin.getLogger().info("[MinionX] Quarantine auto-recovery: Storage engine verified healthy. Runtime quarantine lifted.");
+                        } else if (quarantined) {
                             setQuarantined(false);
                             plugin.getLogger().info("[MinionX] Quarantine auto-recovery: Storage engine verified healthy. Quarantine mode automatically lifted.");
                         }
@@ -88,6 +96,14 @@ public class QuarantineManager {
     }
 
     public static boolean isQuarantined() {
+        return quarantined || runtimeAutoQuarantined;
+    }
+
+    public static boolean isRuntimeAutoQuarantined() {
+        return runtimeAutoQuarantined;
+    }
+
+    public static boolean isManualQuarantined() {
         return quarantined;
     }
 
@@ -95,16 +111,40 @@ public class QuarantineManager {
         return freezeTicks;
     }
 
+    public static void engageRuntimeQuarantine(String reason) {
+        if (runtimeAutoQuarantined) {
+            return;
+        }
+        runtimeAutoQuarantined = true;
+        broadcastQuarantineChange(true, reason != null ? reason : "Automatic SQL Outage Protection");
+    }
+
+    public static void liftRuntimeQuarantine() {
+        if (!runtimeAutoQuarantined) {
+            return;
+        }
+        runtimeAutoQuarantined = false;
+        if (!quarantined) {
+            broadcastQuarantineChange(false, "Storage Health Auto-Recovery");
+        }
+    }
+
     public static void setQuarantined(boolean enabled) {
         quarantined = enabled;
+        if (!enabled) {
+            runtimeAutoQuarantined = false;
+        }
         if (MinionX.getInstance() != null) {
             MinionX.getInstance().getConfig().set("settings.quarantine-mode", enabled);
             MinionX.getInstance().saveConfig();
         }
+        broadcastQuarantineChange(enabled, "Administrative Quarantine Mode Toggle");
+    }
 
+    private static void broadcastQuarantineChange(boolean enabled, String reason) {
         if (Bukkit.getServer() != null) {
             try {
-                com.minionx.api.event.MinionQuarantineEvent qEvent = new com.minionx.api.event.MinionQuarantineEvent(null, enabled, "Administrative Quarantine Mode Toggle");
+                com.minionx.api.event.MinionQuarantineEvent qEvent = new com.minionx.api.event.MinionQuarantineEvent(null, enabled, reason);
                 Bukkit.getPluginManager().callEvent(qEvent);
             } catch (Exception ignored) {}
             try {
@@ -125,6 +165,8 @@ public class QuarantineManager {
 
     public static boolean canBypass(Player player) {
         if (player == null) return false;
-        return player.hasPermission("minionx.admin") || player.hasPermission("minionx.admin.bypass");
+        return player.hasPermission("minionx.admin")
+                || player.hasPermission("minionx.admin.bypass")
+                || player.hasPermission("minionx.quarantine.bypass");
     }
 }

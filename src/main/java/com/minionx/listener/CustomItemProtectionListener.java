@@ -29,10 +29,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 public class CustomItemProtectionListener implements Listener {
 
     private String getMessage(String key, String def) {
-        if (MinionX.getInstance() == null || MinionX.getInstance().getConfig() == null) {
+        if (MinionX.getInstance() == null) {
             return def;
         }
-        return MinionX.getInstance().getConfig().getString("messages." + key, def);
+        return MinionX.getInstance().getMessage(key, def);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -137,20 +137,26 @@ public class CustomItemProtectionListener implements Listener {
         if (item == null || item.getType() == Material.AIR) return false;
         try {
             if (MinionItemFactory.getFuelId(item) != null) return true;
-            if (FuelRegistry.fromItemStack(item) != null) {
-                // Only consider custom if it has custom meta or is custom fuel
-                if (item.hasItemMeta() && item.getItemMeta() != null && (item.getItemMeta().hasDisplayName() || !item.getItemMeta().getPersistentDataContainer().isEmpty())) {
-                    return true;
-                }
-            }
             if (!item.hasItemMeta()) return false;
             ItemMeta meta = item.getItemMeta();
-            if (meta != null && meta.hasDisplayName()) {
+            if (meta == null) return false;
+
+            if (!meta.getPersistentDataContainer().isEmpty() && FuelRegistry.fromItemStack(item) != null) {
+                return true;
+            }
+            if (meta.hasDisplayName()) {
                 String name = meta.getDisplayName();
-                return name.contains("Enchanted Lava Bucket") || name.contains("Plasma Bucket") ||
-                        name.contains("Solar Panel") || name.contains("Enchanted Charcoal") ||
-                        name.contains("Enchanted Bread") || name.contains("Magma Bucket") ||
-                        name.contains("Coal") || name.contains("Charcoal");
+                String stripped = name.replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                for (com.minionx.api.CustomFuel fuel : FuelRegistry.getAll()) {
+                    String fuelStripped = fuel.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                    if (fuel.getDisplayName().equalsIgnoreCase(name) || fuelStripped.equalsIgnoreCase(stripped)) {
+                        return true;
+                    }
+                }
+                return stripped.contains("Enchanted Lava Bucket") || stripped.contains("Plasma Bucket")
+                        || stripped.contains("Solar Panel") || stripped.contains("Enchanted Charcoal")
+                        || stripped.contains("Enchanted Bread") || stripped.contains("Magma Bucket")
+                        || stripped.contains("Hamster Wheel") || stripped.contains("Foul Flesh");
             }
         } catch (Throwable ignored) {}
         return false;
@@ -163,16 +169,22 @@ public class CustomItemProtectionListener implements Listener {
             if (!item.hasItemMeta()) return false;
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return false;
-            if ((meta.hasDisplayName() || !meta.getPersistentDataContainer().isEmpty())
-                    && UpgradeRegistry.fromItemStack(item) != null) {
+
+            if (!meta.getPersistentDataContainer().isEmpty() && UpgradeRegistry.fromItemStack(item) != null) {
                 return true;
             }
             if (meta.hasDisplayName()) {
                 String name = meta.getDisplayName();
-                return name.contains("Auto-Smelter") || name.contains("Compactor") ||
-                        name.contains("Diamond Spreading") || name.contains("Flycatcher") ||
-                        name.contains("Minion Expander") || name.contains("Hyper Catalyst") ||
-                        name.contains("Super Compactor");
+                String stripped = name.replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                for (com.minionx.api.CustomUpgrade up : UpgradeRegistry.getAll()) {
+                    String upStripped = up.getDisplayName().replaceAll("(?i)[§&][0-9A-FK-ORX]", "");
+                    if (up.getDisplayName().equalsIgnoreCase(name) || upStripped.equalsIgnoreCase(stripped)) {
+                        return true;
+                    }
+                }
+                return stripped.contains("Auto-Smelter") || stripped.contains("Diamond Spreading")
+                        || stripped.contains("Flycatcher") || stripped.contains("Minion Expander")
+                        || stripped.contains("Hyper Catalyst") || stripped.contains("Super Compactor");
             }
         } catch (Throwable ignored) {}
         return false;

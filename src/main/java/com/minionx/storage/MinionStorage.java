@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 
@@ -32,7 +33,11 @@ import java.util.logging.Level;
  */
 public class MinionStorage implements AutoCloseable {
 
+    public static final int AUTO_QUARANTINE_FAILURE_THRESHOLD = 3;
+
     private final MinionX plugin;
+    private final File dataFolder;
+    private final FileConfiguration configOverride;
     private final File dataFile;
     private final File pendingOpsFile;
     private DatabaseStorage databaseStorage;
@@ -48,27 +53,44 @@ public class MinionStorage implements AutoCloseable {
     private final Set<UUID> tombstoneSet = ConcurrentHashMap.newKeySet();
     private final Set<UUID> payoutLocks = ConcurrentHashMap.newKeySet();
     private final Set<UUID> quarantinedMinions = ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicInteger consecutiveStorageFailures = new java.util.concurrent.atomic.AtomicInteger(0);
 
     public MinionStorage(MinionX plugin) {
-        this(plugin, plugin != null ? plugin.getDataFolder() : new File("."));
+        this(plugin, plugin != null ? plugin.getDataFolder() : new File("."), null);
     }
 
     public MinionStorage(MinionX plugin, File dataFolder) {
+        this(plugin, dataFolder, null);
+    }
+
+    public MinionStorage(File dataFolder, org.bukkit.configuration.file.FileConfiguration configOverride) {
+        this(null, dataFolder, configOverride);
+    }
+
+    private MinionStorage(MinionX plugin, File dataFolder, org.bukkit.configuration.file.FileConfiguration configOverride) {
         this.plugin = plugin;
+        this.dataFolder = dataFolder;
+        this.configOverride = configOverride;
         this.dataFile = new File(dataFolder, "data/minions.yml");
         this.pendingOpsFile = new File(dataFolder, "data/pending_operations.yml");
     }
 
+    private org.bukkit.configuration.file.FileConfiguration getEffectiveConfig() {
+        return plugin != null ? plugin.getConfig() : configOverride;
+    }
+
     public boolean init() {
-        if (plugin != null) {
-            String type = plugin.getConfig().getString("storage.type", "YAML").toUpperCase();
+        org.bukkit.configuration.file.FileConfiguration cfg = getEffectiveConfig();
+        if (cfg != null) {
+            String type = cfg.getString("storage.type", "YAML").toUpperCase();
             if ("SQLITE".equals(type) || "MYSQL".equals(type)) {
-                this.databaseStorage = new DatabaseStorage(plugin);
+                this.databaseStorage = plugin != null
+                        ? new DatabaseStorage(plugin)
+                        : new DatabaseStorage(cfg, dataFolder, java.util.logging.Logger.getLogger("MinionX-Storage"));
                 if (!this.databaseStorage.init()) {
-                    plugin.getLogger().severe("CRITICAL: Failed to initialize database storage! Aborting startup to prevent silent fallback.");
+                    logSevere("CRITICAL: Failed to initialize database storage! Aborting startup to prevent silent fallback.", null);
                     return false;
                 }
-                // Pre-load tombstones before allowing mutations or normal minion loading
                 Set<UUID> dbTombstones = this.databaseStorage.loadAllTombstones();
                 tombstoneSet.addAll(dbTombstones);
                 logInfo("Loaded " + dbTombstones.size() + " tombstones from database into tombstone fence.");
@@ -259,6 +281,7 @@ public class MinionStorage implements AutoCloseable {
         }
 
         if (success) {
+            resetStorageFailures();
             // Exact revision compare-and-remove eviction with tombstone protection
             for (Map.Entry<UUID, MinionMutation> entry : batch.entrySet()) {
                 UUID id = entry.getKey();
@@ -287,8 +310,28 @@ public class MinionStorage implements AutoCloseable {
                 });
             }
         } else {
-            logWarning("Persistence write failed: retaining " + batch.size() + " mutations in queue for retry.");
+            int failures = consecutiveStorageFailures.incrementAndGet();
+            logWarning("Persistence write failed (consecutive failures: " + failures + "): retaining " + batch.size() + " mutations in queue for retry.");
+            if (failures >= AUTO_QUARANTINE_FAILURE_THRESHOLD
+                    && getEffectiveConfig() != null
+                    && getEffectiveConfig().getBoolean("settings.quarantine-auto-recovery.enabled", false)
+                    && !com.minionx.quarantine.QuarantineManager.isQuarantined()) {
+                String reason = "Automatic SQL Outage Failsafe (" + failures + " consecutive storage failures)";
+                if (Bukkit.getServer() != null && plugin != null && plugin.isEnabled()) {
+                    Bukkit.getScheduler().runTask(plugin, () -> com.minionx.quarantine.QuarantineManager.engageRuntimeQuarantine(reason));
+                } else {
+                    com.minionx.quarantine.QuarantineManager.engageRuntimeQuarantine(reason);
+                }
+            }
         }
+    }
+
+    public int getConsecutiveStorageFailures() {
+        return consecutiveStorageFailures.get();
+    }
+
+    public void resetStorageFailures() {
+        consecutiveStorageFailures.set(0);
     }
 
     private synchronized boolean flushBatchToYaml(Map<UUID, MinionMutation> batch) {
@@ -1283,6 +1326,15 @@ public class MinionStorage implements AutoCloseable {
         if (plugin != null) plugin.getLogger().log(Level.SEVERE, msg, t);
     }
 
+    public CompletableFuture<Boolean> purgeAllMinionsAsync() {
+        pendingMutations.clear();
+        tombstoneSet.clear();
+        payoutLocks.clear();
+        barrierMinions.clear();
+        lastSavedRevisions.clear();
+        return CompletableFuture.supplyAsync(this::purgeAllMinions, persistenceExecutor);
+    }
+
     public synchronized boolean purgeAllMinions() {
         pendingMutations.clear();
         tombstoneSet.clear();
@@ -1311,6 +1363,351 @@ public class MinionStorage implements AutoCloseable {
             logSevere("Failed to purge all minions from YAML data storage!", e);
             return false;
         }
+    }
+
+    public String getBackendType() {
+        if (plugin != null && plugin.getConfig() != null) {
+            return plugin.getConfig().getString("storage.type", "YAML").toUpperCase();
+        }
+        return databaseStorage != null ? "SQLITE" : "YAML";
+    }
+
+    public void addPendingStoragePurgeAsync(String coordKey) {
+        if (coordKey == null || coordKey.isBlank()) return;
+        Runnable task = () -> addPendingStoragePurgeSync(coordKey);
+        if (persistenceExecutor != null && !persistenceExecutor.isShutdown() && Bukkit.getServer() != null) {
+            persistenceExecutor.submit(task);
+        } else {
+            task.run();
+        }
+    }
+
+    public synchronized void addPendingStoragePurgeSync(String coordKey) {
+        if (coordKey == null || coordKey.isBlank()) return;
+        if (databaseStorage != null) {
+            databaseStorage.addPendingStoragePurge(coordKey);
+            return;
+        }
+        try {
+            YamlConfiguration config = dataFile.exists() && dataFile.length() > 0
+                    ? YamlConfiguration.loadConfiguration(dataFile) : new YamlConfiguration();
+            List<String> purges = new ArrayList<>(config.getStringList("pending_storage_purges"));
+            if (!purges.contains(coordKey)) {
+                purges.add(coordKey);
+                config.set("pending_storage_purges", purges);
+                if (config.get("schema-version") == null) config.set("schema-version", 2);
+                writeYamlAtomically(config.saveToString());
+            }
+        } catch (IOException e) {
+            logSevere("Failed to persist pending storage purge in YAML: " + coordKey, e);
+        }
+    }
+
+    public void removePendingStoragePurgesAsync(Collection<String> coordKeys) {
+        if (coordKeys == null || coordKeys.isEmpty()) return;
+        List<String> copy = new ArrayList<>(coordKeys);
+        Runnable task = () -> removePendingStoragePurgesSync(copy);
+        if (persistenceExecutor != null && !persistenceExecutor.isShutdown() && Bukkit.getServer() != null) {
+            persistenceExecutor.submit(task);
+        } else {
+            task.run();
+        }
+    }
+
+    public synchronized void removePendingStoragePurgesSync(Collection<String> coordKeys) {
+        if (coordKeys == null || coordKeys.isEmpty()) return;
+        if (databaseStorage != null) {
+            databaseStorage.removePendingStoragePurges(coordKeys);
+            return;
+        }
+        if (!dataFile.exists()) return;
+        try {
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(dataFile);
+            List<String> purges = new ArrayList<>(config.getStringList("pending_storage_purges"));
+            if (purges.removeAll(coordKeys)) {
+                config.set("pending_storage_purges", purges.isEmpty() ? null : purges);
+                writeYamlAtomically(config.saveToString());
+            }
+        } catch (IOException e) {
+            logSevere("Failed to remove pending storage purges in YAML!", e);
+        }
+    }
+
+    public record MigrationResult(boolean success, String message, int minions, int tombstones, int pendingOps, int playerLimits, int pendingPurges) {}
+
+    public synchronized MigrationResult migrateToBackend(
+            String targetBackendRaw,
+            List<DatabaseStorage.MinionSnapshot> liveSnapshots,
+            Map<UUID, Integer> livePlayerLimits,
+            List<String> livePendingPurges
+    ) {
+        String targetType = targetBackendRaw != null ? targetBackendRaw.trim().toUpperCase() : "";
+        if (!"YAML".equals(targetType) && !"SQLITE".equals(targetType) && !"MYSQL".equals(targetType)) {
+            return new MigrationResult(false, "Unknown target backend: " + targetBackendRaw, 0, 0, 0, 0, 0);
+        }
+
+        // Flush any buffered writes in current backend first
+        flushPendingMutationsSync();
+
+        // Gather authoritative state from current backend + live overrides
+        Map<UUID, DatabaseStorage.MinionSnapshot> mergedSnapshots = new LinkedHashMap<>();
+        List<DatabaseStorage.MinionSnapshot> existingSnapshots = databaseStorage != null
+                ? databaseStorage.loadAllRawSnapshots()
+                : loadAllRawSnapshotsFromYaml();
+        for (DatabaseStorage.MinionSnapshot snap : existingSnapshots) {
+            mergedSnapshots.put(snap.id(), snap);
+        }
+        if (liveSnapshots != null) {
+            for (DatabaseStorage.MinionSnapshot snap : liveSnapshots) {
+                DatabaseStorage.MinionSnapshot existing = mergedSnapshots.get(snap.id());
+                if (existing == null || snap.stateRevision() >= existing.stateRevision()) {
+                    mergedSnapshots.put(snap.id(), snap);
+                }
+            }
+        }
+
+        Map<UUID, DatabaseStorage.TombstoneRecord> tombstonesMap = new LinkedHashMap<>();
+        if (databaseStorage != null) {
+            tombstonesMap.putAll(databaseStorage.loadAllTombstoneRecords());
+        } else {
+            tombstonesMap.putAll(loadAllTombstoneRecordsFromYaml());
+        }
+        for (UUID tombId : tombstonesMap.keySet()) {
+            mergedSnapshots.remove(tombId);
+        }
+
+        List<PendingOperation> pendingOps = new ArrayList<>(getPendingOperations());
+
+        Map<UUID, Integer> limitsToMigrate = new LinkedHashMap<>();
+        if (databaseStorage != null) {
+            limitsToMigrate.putAll(databaseStorage.loadPlayerLimits());
+        } else {
+            File limitsYaml = new File(dataFolder, "data/player_limits.yml");
+            if (limitsYaml.exists()) {
+                YamlConfiguration yc = YamlConfiguration.loadConfiguration(limitsYaml);
+                for (String k : yc.getKeys(false)) {
+                    try {
+                        limitsToMigrate.put(UUID.fromString(k), yc.getInt(k, 0));
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
+        }
+        if (livePlayerLimits != null) {
+            limitsToMigrate.putAll(livePlayerLimits);
+        }
+
+        Set<String> purgesToMigrate = new LinkedHashSet<>();
+        if (databaseStorage != null) {
+            purgesToMigrate.addAll(databaseStorage.loadPendingStoragePurges());
+        } else if (dataFile.exists()) {
+            YamlConfiguration yc = YamlConfiguration.loadConfiguration(dataFile);
+            purgesToMigrate.addAll(yc.getStringList("pending_storage_purges"));
+        }
+        if (livePendingPurges != null) {
+            purgesToMigrate.addAll(livePendingPurges);
+        }
+
+        List<DatabaseStorage.MinionSnapshot> finalSnapshots = new ArrayList<>(mergedSnapshots.values());
+
+        if ("YAML".equals(targetType)) {
+            try {
+                YamlConfiguration out = new YamlConfiguration();
+                out.set("schema-version", 2);
+                for (DatabaseStorage.MinionSnapshot snap : finalSnapshots) {
+                    populateConfigSectionFromSnapshot(out, snap);
+                }
+                for (DatabaseStorage.TombstoneRecord rec : tombstonesMap.values()) {
+                    String path = "tombstones." + rec.minionId().toString();
+                    if (rec.operationId() != null) out.set(path + ".operation-id", rec.operationId());
+                    out.set(path + ".deleted-revision", rec.deletedRevision());
+                    out.set(path + ".deleted-at", rec.deletedAt());
+                }
+                if (!purgesToMigrate.isEmpty()) {
+                    out.set("pending_storage_purges", new ArrayList<>(purgesToMigrate));
+                }
+                if (out.getKeys(false).isEmpty()) {
+                    out.set("schema-version", 2);
+                }
+                writeYamlAtomically(out.saveToString(), dataFile);
+
+                YamlConfiguration opOut = new YamlConfiguration();
+                for (PendingOperation op : pendingOps) {
+                    String p = "operations." + op.operationId();
+                    opOut.set(p + ".minion_id", op.minionId().toString());
+                    opOut.set(p + ".player_uuid", op.playerUuid().toString());
+                    opOut.set(p + ".state", op.state());
+                    opOut.set(p + ".created_at", op.createdAt());
+                    if (op.payload() != null) opOut.set(p + ".payload", op.payload());
+                }
+                if (pendingOps.isEmpty()) {
+                    opOut.set("operations", new LinkedHashMap<>());
+                }
+                writeYamlAtomically(opOut.saveToString(), pendingOpsFile);
+
+                File limitsFile = new File(dataFolder, "data/player_limits.yml");
+                if (limitsFile.getParentFile() != null && !limitsFile.getParentFile().exists()) {
+                    limitsFile.getParentFile().mkdirs();
+                }
+                YamlConfiguration limYaml = new YamlConfiguration();
+                for (Map.Entry<UUID, Integer> e : limitsToMigrate.entrySet()) {
+                    limYaml.set(e.getKey().toString(), e.getValue());
+                }
+                limYaml.save(limitsFile);
+
+                return new MigrationResult(true, "Successfully migrated all data to YAML.",
+                        finalSnapshots.size(), tombstonesMap.size(), pendingOps.size(), limitsToMigrate.size(), purgesToMigrate.size());
+            } catch (Exception e) {
+                logSevere("Migration to YAML failed!", e);
+                return new MigrationResult(false, "YAML migration error: " + e.getMessage(), 0, 0, 0, 0, 0);
+            }
+        } else {
+            DatabaseStorage targetDb = plugin != null
+                    ? new DatabaseStorage(plugin)
+                    : new DatabaseStorage(getEffectiveConfig(), dataFolder, java.util.logging.Logger.getLogger("MinionX-Migrate"));
+            try {
+                if (!targetDb.initForType(targetType, dataFolder)) {
+                    return new MigrationResult(false, "Failed to initialize target " + targetType + " database connection.", 0, 0, 0, 0, 0);
+                }
+                if (!targetDb.importTombstones(tombstonesMap.values())
+                        || !targetDb.saveSnapshots(finalSnapshots)
+                        || !targetDb.importPendingOperations(pendingOps)
+                        || !targetDb.saveAllPlayerLimits(limitsToMigrate)
+                        || !targetDb.savePendingStoragePurges(purgesToMigrate)) {
+                    return new MigrationResult(false, "Failed while writing records into target " + targetType + " database.", 0, 0, 0, 0, 0);
+                }
+                return new MigrationResult(true, "Successfully migrated all data to " + targetType + ".",
+                        finalSnapshots.size(), tombstonesMap.size(), pendingOps.size(), limitsToMigrate.size(), purgesToMigrate.size());
+            } finally {
+                targetDb.close();
+            }
+        }
+    }
+
+    public List<DatabaseStorage.MinionSnapshot> loadAllRawSnapshotsFromYaml() {
+        List<DatabaseStorage.MinionSnapshot> list = new ArrayList<>();
+        if (!dataFile.exists()) return list;
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(dataFile);
+        ConfigurationSection section = config.getConfigurationSection("minions");
+        if (section == null) return list;
+
+        for (String idStr : section.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(idStr);
+                if (tombstoneSet.contains(id)) continue;
+                String ownerStr = section.getString(idStr + ".owner");
+                UUID ownerId = ownerStr != null ? UUID.fromString(ownerStr) : null;
+                String typeStr = section.getString(idStr + ".type", "COBBLESTONE");
+                int tier = section.getInt(idStr + ".tier", 1);
+                String worldName = section.getString(idStr + ".world", "world");
+                double x = section.getDouble(idStr + ".x");
+                double y = section.getDouble(idStr + ".y");
+                double z = section.getDouble(idStr + ".z");
+                float yaw = (float) section.getDouble(idStr + ".yaw", 0.0);
+                float pitch = (float) section.getDouble(idStr + ".pitch", 0.0);
+
+                String remStr = null;
+                if (section.isConfigurationSection(idStr + ".drop-remainders")) {
+                    ConfigurationSection remSec = section.getConfigurationSection(idStr + ".drop-remainders");
+                    if (remSec != null) {
+                        Map<String, Long> remMap = new HashMap<>();
+                        for (String key : remSec.getKeys(false)) {
+                            remMap.put(key, remSec.getLong(key));
+                        }
+                        remStr = DatabaseStorage.serializeRemainders(remMap);
+                    }
+                } else {
+                    remStr = section.getString(idStr + ".drop-remainders");
+                }
+
+                List<ItemStack> inv = extractYamlItems(section.getList(idStr + ".items"));
+                String stId = section.getString(idStr + ".storage.id");
+                String stWorld = section.getString(idStr + ".storage.world");
+                Integer sx = (stId != null && section.contains(idStr + ".storage.x")) ? section.getInt(idStr + ".storage.x") : null;
+                Integer sy = (stId != null && section.contains(idStr + ".storage.y")) ? section.getInt(idStr + ".storage.y") : null;
+                Integer sz = (stId != null && section.contains(idStr + ".storage.z")) ? section.getInt(idStr + ".storage.z") : null;
+                List<ItemStack> stItems = (stId != null) ? extractYamlItems(section.getList(idStr + ".storage.items")) : Collections.emptyList();
+
+                list.add(new DatabaseStorage.MinionSnapshot(
+                        id, ownerId, typeStr, tier, worldName, x, y, z, yaw, pitch,
+                        section.getString(idStr + ".fuel"), section.getLong(idStr + ".fuel-end", 0L),
+                        section.getString(idStr + ".upgrade1"), section.getString(idStr + ".upgrade2"),
+                        section.getString(idStr + ".skin"), section.getString(idStr + ".shipping"),
+                        section.getDouble(idStr + ".shipping-coins", 0.0),
+                        stId, stWorld, sx, sy, sz,
+                        section.getLong(idStr + ".last-action", System.currentTimeMillis()),
+                        section.getBoolean(idStr + ".last-was-place", false),
+                        section.getInt(idStr + ".harvested", 0), section.getInt(idStr + ".xp", 0),
+                        section.getString(idStr + ".custom_id"), inv, stItems,
+                        section.getLong(idStr + ".state-revision", 0L),
+                        section.getLong(idStr + ".fractional-progress", 0L),
+                        remStr != null ? remStr : "{}"
+                ));
+            } catch (Exception ignored) {}
+        }
+        return list;
+    }
+
+    private List<ItemStack> extractYamlItems(List<?> rawList) {
+        List<ItemStack> items = new ArrayList<>();
+        if (rawList == null) return items;
+        for (Object obj : rawList) {
+            if (obj instanceof ItemStack stack) {
+                items.add(stack);
+            } else if (obj instanceof String rawStr) {
+                try {
+                    YamlConfiguration yc = new YamlConfiguration();
+                    yc.loadFromString(rawStr);
+                    ItemStack stack = yc.getItemStack("item");
+                    if (stack != null) items.add(stack);
+                } catch (Exception ignored) {}
+            }
+        }
+        return items;
+    }
+
+    private Map<UUID, DatabaseStorage.TombstoneRecord> loadAllTombstoneRecordsFromYaml() {
+        Map<UUID, DatabaseStorage.TombstoneRecord> map = new LinkedHashMap<>();
+        if (!dataFile.exists() || dataFile.length() == 0) return map;
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(dataFile);
+        ConfigurationSection tsSec = config.getConfigurationSection("tombstones");
+        if (tsSec == null) return map;
+        for (String idStr : tsSec.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(idStr);
+                String opId = tsSec.getString(idStr + ".operation-id");
+                long rev = tsSec.getLong(idStr + ".deleted-revision", 0L);
+                long at = tsSec.getLong(idStr + ".deleted-at", 0L);
+                map.put(id, new DatabaseStorage.TombstoneRecord(id, opId, rev, at));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return map;
+    }
+
+    public synchronized boolean createYamlBackupDirectory(File targetBackupDir) {
+        if (targetBackupDir == null) return false;
+        try {
+            if (!targetBackupDir.exists() && !targetBackupDir.mkdirs()) {
+                return false;
+            }
+            if (dataFile.exists()) {
+                Files.copy(dataFile.toPath(), new File(targetBackupDir, "minions.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (pendingOpsFile.exists()) {
+                Files.copy(pendingOpsFile.toPath(), new File(targetBackupDir, "pending_operations.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            File limitsFile = new File(dataFolder, "data/player_limits.yml");
+            if (limitsFile.exists()) {
+                Files.copy(limitsFile.toPath(), new File(targetBackupDir, "player_limits.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (IOException e) {
+            logSevere("Failed to backup YAML storage files!", e);
+            return false;
+        }
+    }
+
+    public File getDataFolder() {
+        return dataFolder;
     }
 
     public void close() {

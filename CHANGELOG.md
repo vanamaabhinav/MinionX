@@ -4,6 +4,24 @@ All notable changes to **MinionX** are documented in this file.
 
 ---
 
+## [1.0.4] - 2026-11-29
+
+### Added
+* **Live Storage Migration & Backups:** Added `/minion migrate <yaml|sqlite|mysql> confirm` to migrate placed minions, tombstones, pending storage purges, and player limits between YAML, SQLite, and MySQL, plus `/minion backup` for SQLite `VACUUM INTO` and YAML snapshots (with a safety guard for external MySQL backups).
+* **Schema v4 Parity:** Added `minion_player_limits` (auto-importing legacy `data/player_limits.yml` on first SQL initialization) and `minion_pending_storage_purges` tables across SQLite and MySQL.
+* **Integrations & Permissions:** Added `mcMMO` skill XP integration, declared soft-dependencies for `RoyaleEconomy`, `LuckPerms`, `mcMMO`, `Oraxen`, and `Nexo` in `plugin.yml`, and registered `minionx.quarantine.bypass`.
+
+### Changed
+* **SQLite & MySQL Connection Pooling:** Added `HikariCP` (`5.1.0`) and `mysql-connector-j` (`8.4.0`) via Paper's runtime `libraries:` loader; configured SQLite WAL mode (`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`), `storage.sqlite.file` path resolution, pooled MySQL/SQLite tuning (`maximum-pool-size`, `minimum-idle`, `connection-timeout-ms`, `use-ssl`, UTF-8), MariaDB/MySQL-compatible upserts, and joined bulk chunk/world loading.
+* **Async Command Offloading & Reload:** Moved `/minion claim`, `/minion recover list`, and `/minion killall` storage queries/purges off the main thread, added per-player `/minion claim` concurrency locking, and updated `/minion reload` to refresh quarantine state and loaded minion visuals.
+* **Runtime Auto-Quarantine:** Separated the runtime circuit breaker (`3` consecutive storage failures) from the manual `config.yml` quarantine flag so auto-recovery flushes pending mutations cleanly without rewriting `config.yml`.
+
+### Fixed
+* **Economy Safety:** Guarded shipping/hopper Vault payouts behind `EconomyHook.hasEconomy()` availability checks.
+* **Custom Item & Chest Linking Fixes:** Tightened custom item protection matching and ensured auto-linked chests on placement are recorded before the initial storage mutation.
+
+---
+
 ## [1.0.3] - 2026-11-01
 
 ### Grounded Overview for Buyers & Server Owners

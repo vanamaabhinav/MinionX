@@ -173,18 +173,7 @@ public class MinionPlaceListener implements Listener {
         // Register minion
         MinionX.getInstance().getMinionManager().register(minion);
 
-        // Persist newly placed minion immediately so it exists in persistence storage for pickups and reboots
-        if (MinionX.getInstance() != null && MinionX.getInstance().getStorage() != null) {
-            com.minionx.storage.DatabaseStorage.MinionSnapshot snap = com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
-            MinionX.getInstance().getStorage().submitMutation(snap, minion.getStateRevision());
-            MinionX.getInstance().getStorage().flushPendingMutationsAsync();
-        }
-
-        // Spawn visual representations
-        MinionVisual.spawnOrUpdate(minion);
-        MinionHologram.updateHologram(minion);
-
-        // Auto-link adjacent unlinked minion storage chest if present
+        // Auto-link adjacent unlinked minion storage chest before initial persistence snapshot
         for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
             Block adj = placeBlock.getRelative(face);
             if (adj.getState() instanceof TileState tile) {
@@ -204,6 +193,17 @@ public class MinionPlaceListener implements Listener {
                 }
             }
         }
+
+        // Persist newly placed minion (including any auto-linked storage) immediately
+        if (MinionX.getInstance() != null && MinionX.getInstance().getStorage() != null) {
+            com.minionx.storage.DatabaseStorage.MinionSnapshot snap = com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
+            MinionX.getInstance().getStorage().submitMutation(snap, minion.getStateRevision());
+            MinionX.getInstance().getStorage().flushPendingMutationsAsync();
+        }
+
+        // Spawn visual representations
+        MinionVisual.spawnOrUpdate(minion);
+        MinionHologram.updateHologram(minion);
 
 
         // Consume 1 item from hand
