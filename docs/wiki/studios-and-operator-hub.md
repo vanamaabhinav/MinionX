@@ -55,7 +55,7 @@ Open the hub with **`/minionx`** (aliases: `/minion op`, `/minionsx`, `/mxop`; r
 | **4** | Preview Head | Live miniature preview of head texture, armor, and current tier style. |
 | **6** | Archetype (`Pickaxe/Sword/Axe/Hoe`) | Cycle `MINER`, `COMBAT`, `FORAGING`, and `FARMING`. |
 | **10** | Target Resource / Mob | **Miner/Foraging:** drop solid block/log on cursor or click to cycle. **Combat/Farming:** Left-click cycles presets, Right-click types a Vanilla Mob or MythicMobs ID, Shift-click browses all mobs, or drop any Spawn Egg directly. |
-| **12** | Primary Drop | Click with **any custom RPG item** on cursor to clone exact display name, lore, enchants, NBT/PDC, `CustomModelData`, or skull texture. |
+| **12** | Primary Drop | Click with **any custom RPG item** on cursor to clone exact display name, lore, enchants, custom NBT tags, `CustomModelData`, or skull texture. |
 | **13** | Secondary Drop | Optional bonus drop: cursor-drop any item, Left-click cycles probability (`5%, 10%, 25%, 50%, 100%`), Right-click clears. |
 | **15** | Skull Texture | Left-click types Base64/username, Right-click cycles presets, **Shift-click** opens Grouped 12-Tier Head Families, or click with a Player Head on cursor. |
 | **16 & 24** | Armor & Hand Tool | Equip custom armor sets/tints (`16`) or drop any custom weapon/tool onto Slot `24` (empty hand cycles defaults). |

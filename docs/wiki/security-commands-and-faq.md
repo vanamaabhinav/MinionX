@@ -105,7 +105,7 @@ settings:
 {% endtabs %}
 
 ### On-Demand Backups & Live Backend Migration
-- **`/minion backup`:** Creates an online snapshot cleanly without stopping the server for **SQLite** and **YAML** storage. *(For external MySQL/MariaDB databases, `/minion backup` prints a safety notice recommending `mysqldump` rather than locking tables from Bukkit.)*
+- **`/minion backup`:** Creates an online snapshot cleanly without stopping the server for **SQLite** and **YAML** storage. *(For external MySQL/MariaDB databases, `/minion backup` prints a safety notice recommending `mysqldump` rather than locking tables directly from Minecraft.)*
 - **`/minion migrate <yaml|sqlite|mysql> confirm`:** Safely transfers all placed minion snapshots, recovery tombstones, pending storage purges, and per-player placement limits (`minion_player_limits`) between YAML, SQLite, and MySQL.
 
 {% hint style="info" %}
@@ -138,7 +138,7 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 | `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | `minionx.admin` | Audited admin override delivering both items and XP. |
 | `/minion killall` | `minionx.admin` | Removes all active minion entities, holograms, and tasks across worlds cleanly. |
 | `/minion reload` | `minionx.admin` | Hot-reloads YAML configs, registries, quarantine settings, and loaded visuals. |
-| `/minion backup` | `minionx.admin` | Creates an on-demand SQLite (`VACUUM INTO`) or YAML storage snapshot. |
+| `/minion backup` | `minionx.admin` | Creates an on-demand online SQLite or YAML storage snapshot. |
 | `/minion migrate <yaml\|sqlite\|mysql> confirm` | `minionx.admin` | Migrates minions, tombstones, pending purges, and limits to another backend. |
 
 ### Permissions

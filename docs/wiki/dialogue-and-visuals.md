@@ -64,19 +64,11 @@ dialogues:
 ### Comparing the 3 `nametags.mode` Options
 | Mode | Visual Behavior | Server Performance Characteristics |
 |---|---|---|
-| **`ALWAYS`** *(Default)* | Hologram text stays visible at standard entity view distance. | Lightweight non-ticking display entity—best for small-to-medium servers. |
-| **`TARGETED`** | Hides hologram text until a player walks within roughly **`6` blocks**. | Delegates distance culling natively to client view-range rendering with **zero server raycast overhead**—ideal for crowded SkyBlock islands. |
-| **`DISABLED`** | Spawns zero floating nametag entities. | Eliminates all nametag display packets completely on massive multi-hundred-minion networks. |
+| **`ALWAYS`** *(Default)* | Hologram text stays visible at standard entity view distance. | Lightweight floating text—best for small-to-medium servers. |
+| **`TARGETED`** | Hides hologram text until a player walks within roughly **`6` blocks**. | Uses Minecraft's client view-distance hiding with **zero server lag**—ideal for crowded SkyBlock islands. |
+| **`DISABLED`** | Spawns zero floating nametag entities. | Removes all floating nametag packets completely on massive multi-hundred-minion networks. |
 
 ### Supported Placeholders & Speech Matching
 - **Nametag Tokens:** `%tier%` (`11`), `%tier_roman%` (`XI`), `%minion_name%`, `%status%` (`Working...`, `Full`, `Partially Obstructed`, `No Mobs in Range!`), and `%total%` (lifetime harvested count).
 - **Live Status Transitions:** Whenever a `FULL` sleeping minion receives an adjacent chest, working compressor, shipping hopper, tier upgrade, or direct chest space removal, its hologram clears `(Full)` back to `Working` right away without waiting for a player relog.
 - **Built-In Speech Pools (`messages.yml`):** Automatically matches a minion's archetype (`mining`, `foraging`, `farming`) and falls back gracefully to `general` lines on combat or custom types, supporting both legacy `&` codes and `#RRGGBB` Hex colors.
-
-
----
-
-## 3. Advanced: Display Culling & Client View-Range Rendering
-
-- **`TARGETED` Mode Optimization (`0.1f` View Range):** Rather than scheduling server-side raycasts or player-distance loops every tick to hide/show distant holograms, `TARGETED` sets the underlying Display entity view-range scalar to `0.1f`, delegating visibility clipping natively to the Minecraft client and Paper chunk packet pipeline with zero server CPU raycast overhead.
-- **Zero-Allocation Disabled Mode (`DISABLED`):** Skips spawning nametag entities completely while preserving internal status tracking (`Working`, `Full`, `Partially Obstructed`, `No Mobs in Range!`) inside Dashboard **Slot 4**.

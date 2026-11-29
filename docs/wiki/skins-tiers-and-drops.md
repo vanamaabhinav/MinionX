@@ -122,7 +122,7 @@ tiers:
 
 ## 3. How to Build Custom Multi-Drop Loot Tables (`minions.yml`) & Built-In Showcase
 
-Every harvest rolls each entry in `drops:` independently (`1.0` = `100%`, `0.10` = `10%`). You can mix vanilla items, custom model data, custom NBT PDC keys, and external RPG items (**ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, **Nexo**).
+Every harvest rolls each entry in `drops:` independently (`1.0` = `100%`, `0.10` = `10%`). You can mix vanilla items, custom model data, custom NBT item tags, and external RPG items (**ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, **Nexo**).
 
 {% tabs %}
 {% tab title="Drop via Cursor (/minion create)" %}
@@ -163,5 +163,5 @@ custom-minions:
 ![Dark Oak Foraging Minion Showcase](.gitbook/assets/foraging-dark-oak.png)
 
 {% hint style="success" %}
-**Metadata Isolation Safety:** Vanilla compaction recipes in `recipes.yml` strictly ignore custom drops carrying custom display names, lore, `CustomModelData`, or PDC tags unless you add an explicit custom compression rule matching them.
+**Metadata Isolation Safety:** Vanilla compaction recipes in `recipes.yml` strictly ignore custom drops carrying custom display names, lore, `CustomModelData`, or custom item tags unless you add an explicit custom compression rule matching them.
 {% endhint %}

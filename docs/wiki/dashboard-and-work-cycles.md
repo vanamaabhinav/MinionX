@@ -238,8 +238,8 @@ gui:
 
 ---
 
-## 4. Advanced: Engine & Scheduler Internals
+## 4. Built-In Performance & Protection
 
-- **Bounded Generational Priority Queue (`2.0ms` Budget):** Instead of looping blindly over every idle/sleeping minion on every tick, active loaded minions are ordered by next-due cycle inside a bounded tick queue capped at a **`2.0ms` dispatch budget per tick**. Heavily loaded islands smoothly defer excess dispatches to the next tick rather than spiking MSPT.
-- **Chunk Lifecycle Auto-Pause:** Minions active only inside loaded chunks run live work cycles; unloaded chunks automatically switch over to time-segmented **offline catch-up** when a player returns.
-- **Non-Ticking Entity Optimization:** Minion armor stands disable entity AI ticking and physics movement locks (`setCanMove(false)` + native equipment locks across all slots) to keep entity tick cost near zero.
+- **Lag-Free Paced Scheduling:** Instead of scanning every sleeping or idle minion on every game tick, MinionX paces active work cycles inside a lightweight time-limited queue so crowded SkyBlock islands stay smooth.
+- **Zero-Lag Unloaded Chunks:** Minions work live only while their chunk is loaded. When chunks unload or players log off, work pauses and catches up automatically when players return.
+- **Tamper-Proof Worker Stands:** Pistons, water flow, dispensers, and manual right-clicks cannot push minions or steal equipped armor and tools.

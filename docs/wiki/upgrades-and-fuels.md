@@ -81,7 +81,7 @@ upgrades:
 
 ## 2. How to Create Custom Compression Recipes (`recipes.yml`)
 
-When a **Super Compactor 3000** (or any custom upgrade containing `SUPER_COMPACTOR`) is equipped, MinionX consults `plugins/MinionX/recipes.yml`. Unmodified vanilla items **never** swallow your custom-named or PDC-tagged RPG drops unless you add an explicit custom rule matching their metadata.
+When a **Super Compactor 3000** (or any custom upgrade containing `SUPER_COMPACTOR`) is equipped, MinionX consults `plugins/MinionX/recipes.yml`. Unmodified vanilla items **never** swallow your custom-named or custom-tagged RPG drops unless you add an explicit custom rule matching their tags.
 
 ```yaml
 # plugins/MinionX/recipes.yml

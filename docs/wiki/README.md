@@ -1,5 +1,5 @@
 ---
-description: "Autonomous SkyBlock-style minions for Paper, Purpur, and Pufferfish (1.20.4 - 1.21+) with a 2.0ms bounded scheduler, Schema v4 storage, 6 In-Game Studios, and modular YAML configs."
+description: "Autonomous SkyBlock-style minions for Paper, Purpur, and Pufferfish (1.20.4 - 1.21+) with lag-free scheduling, 6 In-Game Studios, and modular YAML configs."
 icon: house
 cover: .gitbook/assets/banner.png
 coverY: 0
@@ -21,7 +21,7 @@ layout:
 # MinionX Official Wiki (`v1.0.4`)
 
 {% hint style="success" %}
-**Built for Server Owners, Players & Plugin Developers (`v1.0.4`):** Every feature includes both live **In-Game Studios (`/minionx`)** and clean modular YAML configuration, backed by a **`2.0ms` bounded generational tick queue**, **`~737 KB`** lightweight JAR with automatic Paper `libraries:` loading, and **Schema v4 SQLite WAL / HikariCP MySQL** persistence.
+**Built for Server Owners & Players (`v1.0.4`):** Every feature works through both live **In-Game Studios (`/minionx`)** and clean modular YAML files, engineered for lag-free Paper servers (`~737 KB` lightweight plugin) with automatic YAML, SQLite, or MySQL data saving.
 {% endhint %}
 
 ---
@@ -29,10 +29,10 @@ layout:
 ## What's Included Out of the Box
 
 - **37 Built-In Minions + 3 Multi-Item Showcases:** Covers `MINER`, `FARMING`, `FORAGING`, and `COMBAT` archetypes (`amethyst`, `spider_example`, `ruby_minion`) with tier progression, animations, and custom drop tables in `minions.yml`.
-- **6 In-Game Creator Studios (`/minionx`):** Design minions, tiers, fuels, multi-behavior upgrades, cosmetic skins, and external storage chests in-game with instant persistence.
-- **Automated Storage & Shipping:** Expand minion storage with adjacent linked chests (`storages.yml`), wake `FULL` sleeping minions automatically upon adding capacity, and sell overflow via Budget or Enchanted Hoppers (`prices.yml`).
+- **6 In-Game Creator Studios (`/minionx`):** Design minions, tiers, fuels, multi-behavior upgrades, cosmetic skins, and external storage chests in-game with instant saving.
+- **Automated Storage & Shipping:** Expand minion storage with adjacent linked chests (`storages.yml`), wake `FULL` sleeping minions automatically when capacity frees up, and sell overflow via Budget or Enchanted Hoppers (`prices.yml`).
 - **Compaction, Fuels & Custom Items:** Compactor, Super Compactor 3000 (`recipes.yml`), Auto-Smelter, multi-drop upgrades, plus **ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, **Nexo**, and **MythicMobs** support.
-- **Zero-Loss Production Safety:** Bounded `2.0ms` tick queue, Schema v4 SQLite WAL & HikariCP MySQL, safe pickup escrow (`/minion claim`), crash recovery (`/minion recover`), co-op controls, and runtime auto-quarantine.
+- **Zero-Loss Anti-Dupe Safety:** Lag-safe tick pacing, safe YAML/SQLite/MySQL saving, full-inventory pickup escrow (`/minion claim`), crash recovery (`/minion recover`), co-op locks, and Emergency Quarantine Mode.
 
 ![Diamond Minion Working In-Game](.gitbook/assets/mining-diamond.png)
 
@@ -49,7 +49,7 @@ layout:
   </thead>
   <tbody>
     <tr>
-      <td><strong>Installation &amp; Quick Start</strong><br>Java 17/21 &amp; Paper matrix, Folia status, runtime libraries, and 11 YAML files.</td>
+      <td><strong>Installation &amp; Quick Start</strong><br>Server requirements, Folia &amp; Paper compatibility, automatic driver setup, and 11 YAML configs.</td>
       <td><a href="installation-and-quickstart.md">Installation &amp; Quick Start</a></td>
     </tr>
     <tr>
@@ -61,11 +61,11 @@ layout:
       <td><a href="first-custom-minion-tutorial.md">Tutorial: My First Custom Minion</a></td>
     </tr>
     <tr>
-      <td><strong>Economy &amp; Storage Chests</strong><br>Custom storage chests (Slot 8 Save), hoppers, prices.yml, FULL auto-wake, and Schema v4 SQL.</td>
+      <td><strong>Economy &amp; Storage Chests</strong><br>Custom storage chests (Slot 8 Save), hoppers, prices.yml, FULL auto-wake, and database options.</td>
       <td><a href="economy-and-storage.md">Economy &amp; Storage Chests</a></td>
     </tr>
     <tr>
-      <td><strong>Upgrades &amp; Fuels</strong><br>Multi-behavior upgrades, Super Compactor recipes, fuels.yml, and metadata isolation.</td>
+      <td><strong>Upgrades &amp; Fuels</strong><br>Multi-behavior upgrades, Super Compactor recipes, fuels.yml, and custom drop protection.</td>
       <td><a href="upgrades-and-fuels.md">Upgrades &amp; Fuels</a></td>
     </tr>
     <tr>
@@ -73,7 +73,7 @@ layout:
       <td><a href="skins-tiers-and-drops.md">Skins, Tiers &amp; Multi-Drops</a></td>
     </tr>
     <tr>
-      <td><strong>Dialogue &amp; Visuals</strong><br>Nametag culling modes (ALWAYS/TARGETED/DISABLED) and speech bubbles in messages.yml.</td>
+      <td><strong>Dialogue &amp; Visuals</strong><br>Floating nametags (ALWAYS/TARGETED/DISABLED) and speech bubbles in messages.yml.</td>
       <td><a href="dialogue-and-visuals.md">Dialogue &amp; Visuals</a></td>
     </tr>
     <tr>
@@ -81,23 +81,23 @@ layout:
       <td><a href="studios-and-operator-hub.md">Studios &amp; Operator Hub</a></td>
     </tr>
     <tr>
-      <td><strong>Offline Catch-Up &amp; Skills</strong><br>Time-segmented fuel catch-up, AuraSkills/EcoSkills/mcMMO XP, and commands.</td>
+      <td><strong>Offline Catch-Up &amp; Skills</strong><br>Offline fuel catch-up, AuraSkills/EcoSkills/mcMMO XP, and reward commands.</td>
       <td><a href="offline-catchup-and-skills.md">Offline Catch-Up &amp; Skills</a></td>
     </tr>
     <tr>
-      <td><strong>Configs &amp; Integrations</strong><br>11 modular configs, MythicMobs, BentoBox/SuperiorSkyblock2 compatibility, and PAPI tokens.</td>
+      <td><strong>Configs &amp; Integrations</strong><br>11 modular configs, MythicMobs, BentoBox/SuperiorSkyblock2 compatibility, and placeholders.</td>
       <td><a href="configs-and-integrations.md">Configs &amp; Integrations</a></td>
     </tr>
     <tr>
-      <td><strong>Security, Commands &amp; Permissions</strong><br>Locks, Quarantine auto-recovery, /minion recover, commands, and LuckPerms setup.</td>
+      <td><strong>Security, Commands &amp; Permissions</strong><br>Anti-theft locks, Quarantine safety mode, recovery commands, and LuckPerms setup.</td>
       <td><a href="security-commands-and-faq.md">Security, Commands &amp; Permissions</a></td>
     </tr>
     <tr>
-      <td><strong>Troubleshooting &amp; FAQ</strong><br>Diagnostics for /minion give syntaxes, FULL wake, Super Compactor, and SQL migrations.</td>
+      <td><strong>Troubleshooting &amp; FAQ</strong><br>Common fixes for /minion give syntaxes, FULL wake, Super Compactor, and migrations.</td>
       <td><a href="troubleshooting-and-faq.md">Troubleshooting &amp; FAQ</a></td>
     </tr>
     <tr>
-      <td><strong>Developer API &amp; Events</strong><br>Local JAR Maven/Gradle setup, MinionXAPI static queries, and Cancellable Bukkit events.</td>
+      <td><strong>Developer API &amp; Events</strong><br>Add-on plugin setup, Java query methods, Bukkit events, and engine/database specs.</td>
       <td><a href="developer-api.md">Developer API &amp; Events</a></td>
     </tr>
   </tbody>

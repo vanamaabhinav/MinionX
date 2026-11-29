@@ -116,7 +116,7 @@ upgrades:
 {% endtab %}
 
 {% tab title="Custom Item Sell Prices (prices.yml)" %}
-Define base sell prices for vanilla materials under `prices:` and custom drops (matched by display name, `CustomModelData`, PDC NBT tags, or **ItemsAdder / MMOItems / EcoItems** IDs) under `custom-prices:` in `plugins/MinionX/prices.yml`:
+Define base sell prices for vanilla materials under `prices:` and custom drops (matched by display name, `CustomModelData`, custom NBT item tags, or **ItemsAdder / MMOItems / EcoItems** IDs) under `custom-prices:` in `plugins/MinionX/prices.yml`:
 
 ```yaml
 # plugins/MinionX/prices.yml
@@ -182,10 +182,10 @@ Items explicitly configured at **`0.0`** in `prices.yml` are **never sold or del
 
 ---
 
-## 5. Advanced: Schema v4 Storage Engine & MySQL 8 Connector/J Notes
+## 5. Saving Minion & Chest Data (`YAML`, `SQLite`, or `MySQL`)
 
-- **SQLite WAL Concurrency (`storage.type: SQLITE`):** Applies `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`, and `PRAGMA busy_timeout=5000;` automatically via a pooled single-writer HikariCP connection, enabling lock-free online snapshots via `/minion backup` (`VACUUM INTO`).
-- **MySQL 8 / MariaDB Connection Pooling (`storage.type: MYSQL`):** Runs via `HikariCP 5.1.0` + `mysql-connector-j:8.4.0` loaded automatically by Paper (`libraries:`):
-  - **JDBC Parameters Applied by MinionX:** Appends `?useSSL=<storage.mysql.use-ssl>&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf8&serverTimezone=UTC` automatically (`use-ssl` defaults to `false`), plus prepared-statement caching (`cachePrepStmts=true`, `prepStmtCacheSize=250`, `prepStmtCacheSqlLimit=2048`).
-  - **Single-Server Schema Isolation:** Always dedicate one isolated database schema per server instance (`minions` on Server A, `minions_s2` on Server B). Multi-server live state synchronization across shared schemas is unsupported.
-- **Schema v4 Data Coverage:** Stores placed minion instances (`JOIN` bulk loads), recovery tombstones/escrow operations (`pending_operations`), pending chest purges (`minion_pending_storage_purges`), and persistent player limits (`minion_player_limits`, auto-importing legacy `data/player_limits.yml` when empty).
+- **`YAML` *(Default)*:** Stores placed minions locally in `minions_data.yml` with zero extra setup—great for small and medium servers.
+- **`SQLite` *(Recommended Single-Server)*:** Saves data into a fast local `minions.db` file with safe live backups via `/minion backup`.
+- **`MySQL` *(Dedicated Database)*:** Connects to a MySQL/MariaDB server via `config.yml`. Always use **one isolated database per Minecraft server** (cross-server live minion sync is not supported).
+
+*Need exact MySQL URL flags or SQLite database specs? See **[Developer API & Technical Reference](developer-api.md)**.*

@@ -18,7 +18,7 @@ A: Only **skins** and **storage chests** take a category prefix (`/minion give <
 A: As of `v1.0.4`, linking an external Minion Storage chest, installing a Compactor / Super Compactor 3000 / Auto-Smelter (built-in or custom), equipping a Slot `28` Automated Shipping hopper, upgrading the minion's tier (unlocking more slots), or removing items directly from a linked chest immediately re-evaluates capacity, clears `(Full)` on the hologram, and wakes the minion cleanly. Equipping a pure speed/expander upgrade while storage remains `100%` full intentionally keeps `(Full)` to avoid hologram flickering.
 
 **Q: Will Super Compactor 3000 swallow custom RPG drops from plugins or quests?**  
-A: No. Vanilla compression rules in `recipes.yml` strictly require unmodified items—anything carrying custom display names, lore, `CustomModelData`, or PDC tags is skipped safely unless you define an explicit matching rule in `recipes.yml`.
+A: No. Vanilla compression rules in `recipes.yml` strictly require unmodified items—anything carrying custom display names, lore, `CustomModelData`, or custom NBT tags is skipped safely unless you define an explicit matching rule in `recipes.yml`.
 
 **Q: Why does a high-tier upgrade cost require Enchanted blocks instead of thousands of raw items, and can I cap a minion below Tier XII?**  
 A: When a single-item `upgrade-cost` exceeds `640` items (or cannot fit in 36 player inventory slots), MinionX automatically converts costs into matching Enchanted items from `recipes.yml`. To use custom multi-ingredient costs or lower caps, define `max-tier` and per-tier `upgrade-requirements:` in `minions.yml` or inside **Tier Studio (`/minion tier <id>`)**.
@@ -31,7 +31,7 @@ A: When a single-item `upgrade-cost` exceeds `640` items (or cannot fit in 36 pl
 A: Radius `4` matches vanilla farmland hydration (`4` blocks from a central water block) and avoids crossing `16×16` chunk borders into unloaded chunks or neighboring player claims.
 
 **Q: Why are players blocked from placing a chest beside their Minion Storage?**  
-A: Placing regular or trapped chests next to a linked Minion Storage chest is blocked intentionally to stop vanilla double-chest merging and hopper siphon bypasses (`InventoryMoveItemEvent`).
+A: Placing regular or trapped chests next to a linked Minion Storage chest is blocked intentionally to prevent double-chest merging and vanilla hopper or dropper siphon bypasses.
 
 **Q: A minion stopped spawning mobs and shows `No Mobs in Range!`. Is that a bug?**  
 A: No. If spawned mobs are knocked outside the minion's working boundary, MinionX pauses spawning and tracks those living mobs until they return or are slain, preventing infinite entity over-spawning.
