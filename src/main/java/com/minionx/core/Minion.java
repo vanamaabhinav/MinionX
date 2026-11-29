@@ -159,9 +159,7 @@ public class Minion {
         this.tier = Math.max(1, Math.min(getMaxTier(), tier));
         advanceStateRevision();
         advanceSchedulingGeneration();
-        if (!isFullSleeping() && MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
-            MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
-        }
+        notifyScheduleAfterCapacityChange();
     }
 
     public Location getLocation() {
@@ -308,9 +306,7 @@ public class Minion {
         this.upgrade1Id = upgrade1Id != null ? upgrade1Id.toLowerCase() : null;
         advanceStateRevision();
         advanceSchedulingGeneration();
-        if (!isFullSleeping() && MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
-            MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
-        }
+        notifyScheduleAfterCapacityChange();
     }
 
     public CustomUpgrade getCustomUpgrade1() {
@@ -347,9 +343,7 @@ public class Minion {
         this.upgrade2Id = upgrade2Id != null ? upgrade2Id.toLowerCase() : null;
         advanceStateRevision();
         advanceSchedulingGeneration();
-        if (!isFullSleeping() && MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
-            MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
-        }
+        notifyScheduleAfterCapacityChange();
     }
 
     public CustomUpgrade getCustomUpgrade2() {
@@ -399,6 +393,9 @@ public class Minion {
 
     public void setShippingId(String shippingId) {
         this.shippingId = shippingId != null && !shippingId.isBlank() ? shippingId.toLowerCase() : null;
+        advanceStateRevision();
+        advanceSchedulingGeneration();
+        notifyScheduleAfterCapacityChange();
     }
 
     public CustomUpgrade getShippingUpgrade() {
@@ -967,6 +964,7 @@ public class Minion {
     public void linkStorage(Location location, String storageId) {
         this.storageLocation = location;
         this.storageId = storageId;
+        wakeIfCapacityRestored();
     }
 
     public void unlinkStorage() {
@@ -1099,6 +1097,82 @@ public class Minion {
         if (this.isFullSleeping.compareAndSet(true, false)) {
             advanceStateRevision();
             advanceSchedulingGeneration();
+        }
+    }
+
+    private ItemStack resolveExpectedDropForCapacity() {
+        com.minionx.api.MinionDefinition def = getDefinition();
+        if (def == null) {
+            return null;
+        }
+        ItemStack drop = def.getExactDropItem();
+        if (drop == null) {
+            return null;
+        }
+        boolean hasSmelter = hasUpgrade(com.minionx.api.MinionUpgradeType.AUTO_SMELTER)
+                || hasUpgradeBehavior(com.minionx.api.CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
+        return hasSmelter ? com.minionx.core.CompressionManager.applyAutoSmelt(drop) : drop;
+    }
+
+    /**
+     * Checks whether a sleeping or FULL minion has available inventory space,
+     * linked chest space, or active shipping capacity for its expected drop.
+     */
+    public boolean hasCapacityToResume() {
+        ItemStack expectedDrop = resolveExpectedDropForCapacity();
+        if (expectedDrop != null) {
+            return canAccept(expectedDrop);
+        }
+        if (inventory.size() < getStorageSlots()) {
+            return true;
+        }
+        if (hasLinkedStorage()) {
+            com.minionx.api.CustomMinionStorage st = getLinkedStorage();
+            int cap = st != null ? st.getCapacity() : 9;
+            if (storageContents.size() < cap) {
+                return true;
+            }
+        }
+        return hasAutoSeller();
+    }
+
+    /**
+     * Evaluates compression and capacity after storage, upgrades, shipping, or tier changes.
+     * Wakes a FULL/sleeping minion immediately when capacity or valid shipping becomes available.
+     *
+     * @return true if the minion was FULL or sleeping and transitioned back to IDLE
+     */
+    public boolean wakeIfCapacityRestored() {
+        if (this.state != MinionState.FULL && !isFullSleeping()) {
+            return false;
+        }
+        if (com.minionx.util.FeatureToggle.isUpgradesEnabled()) {
+            com.minionx.core.CompressionManager.processCompaction(this);
+        }
+        if (!hasCapacityToResume()) {
+            return false;
+        }
+        wakeUp();
+        if (this.state == MinionState.FULL) {
+            this.state = MinionState.IDLE;
+            this.lastActionTime = System.currentTimeMillis();
+        }
+        advanceStateRevision();
+        if (org.bukkit.Bukkit.getServer() != null) {
+            com.minionx.visual.MinionHologram.updateHologram(this);
+        }
+        if (MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
+            MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
+        }
+        return true;
+    }
+
+    private void notifyScheduleAfterCapacityChange() {
+        if (wakeIfCapacityRestored()) {
+            return;
+        }
+        if (!isFullSleeping() && MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
+            MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
         }
     }
 

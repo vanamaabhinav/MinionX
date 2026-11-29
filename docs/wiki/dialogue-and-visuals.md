@@ -1,29 +1,29 @@
 ---
-description: "Deep guide to floating hologram nametags (ALWAYS, TARGETED, DISABLED), proximity culling, archetype speech bubbles, animations/sounds/particles, and messages.yml formatting."
+description: "How to customize floating nametag formats, culling modes (ALWAYS, TARGETED, DISABLED), custom chat prefixes, and archetype speech bubbles in config.yml & messages.yml."
 icon: comment-dots
 ---
 
 # Dialogue & Visual Displays
 
-MinionX uses lightweight display entities and player-friendly floating text so islands feel alive while giving admins precise control over client rendering load and chat branding.
+MinionX renders floating hologram status text and ambient quips above placed minions while letting server owners tune visual styling, custom dialogue pools, and packet load.
 
 ![Diamond Minion Nametag In-Game](.gitbook/assets/mining-diamond.png)
 
 ---
 
-## 1. Floating Nametags & Rendering Modes (`config.yml`)
+## 1. How to Customize Nametag Formats, Colors & Speech Bubbles
 
-Every minion displays its Roman numeral tier, configured minion name, and real-time status (`Working...`, `Full`, `Partially Obstructed`, `No Mobs in Range!`) above its head.
+Customize your server prefix, add new archetype dialogue lines, change hologram colors, or swap rendering modes live—with changes pushed to active minions right after **`/minion reload`**.
 
-### Comparing the 3 `nametags.mode` Options
-| Mode | Visual Behavior | Server Performance Characteristics |
-|---|---|---|
-| **`ALWAYS`** *(Default)* | Hologram text stays visible at standard entity view distance. | Lightweight non-ticking display entity—best for small-to-medium servers. |
-| **`TARGETED`** | Hides hologram text until a player walks within roughly **`6` blocks**. | Delegates distance culling natively to Paper's client view-range rendering (`0.1f`) with **zero server raycast overhead**—ideal for crowded SkyBlock islands. |
-| **`DISABLED`** | Spawns zero floating nametag entities. | Eliminates all nametag display packets completely on massive multi-hundred-minion networks. |
+{% tabs %}
+{% tab title="Live Visual Reload & Studio Shortcuts" %}
+1. **Nametag Format & Culling Mode (`plugins/MinionX/config.yml`):** Edit `nametags.format`, switch `nametags.mode` (`ALWAYS`, `TARGETED`, `DISABLED`), or toggle `settings.enable-animations`, `enable-sounds`, and `enable-particles`.
+2. **Custom Speech Bubbles & Prefix (`plugins/MinionX/messages.yml`):** Edit `prefix` (supports `&0–&f` and `#RRGGBB` Hex), tweak `dialogues.format` & `duration-seconds`, and append custom lines under `general`, `mining`, `foraging`, or `farming`.
+3. **Instant Hot-Reload (`/minion reload` or `/minionx` → Slot 47):** Loaded minions update their floating holograms and appearance immediately without restarting the server.
+4. **Equipment & Skull Appearance (`/minionx`):** Pair visual tuning with **Custom Skin Creator (`Slot 22`)** or per-tier progressive looks inside **Minion Creator Studio (`Slot 19` → `Slot 25`)**.
+{% endtab %}
 
-### Config Snippet & Global Visual Toggles (`config.yml`)
-
+{% tab title="YAML Configuration (config.yml & messages.yml)" %}
 ```yaml
 # plugins/MinionX/config.yml
 settings:
@@ -36,27 +36,6 @@ nametags:
   format: "&e[Lv.%tier_roman%] &a%minion_name% Minion &7(%status%&7)"
 ```
 
-**Supported Nametag Placeholders:**
-- `%tier%` / `%tier_roman%`: Numeric (`11`) or Roman (`XI`) tier.
-- `%minion_name%`: Minion display name.
-- `%status%`: Current operating state (`Working...`, `Full`, etc.).
-- `%total%`: Total lifetime harvests counter.
-
----
-
-## 2. Floating Speech Bubbles & Branding Messages (`messages.yml`)
-
-Minions occasionally spawn short temporary dialogue holograms above their heads for `duration-seconds` while idle or working:
-- **Archetype Matching:** Picks randomly from `messages.mining`, `messages.foraging`, or `messages.farming` matching the minion's archetype, falling back to `messages.general` lines cleanly.
-- **Full Color Support:** Both legacy `&0–&f` codes and modern `#RRGGBB` Hex colors work across `prefix`, security messages, and dialogues.
-
-{% tabs %}
-{% tab title="Live Visual Customization" %}
-- **Instant Visual Hot-Reload (`/minion reload` or `/minionx` → Slot 47):** Changing `nametags.mode`, `nametags.format`, `enable-animations`, `enable-particles`, or `messages.yml` dialogues updates loaded placed minions immediately on reload without restarting the server.
-- **Appearance Studios (`/minionx`):** Customize skin heads, armor colors, and held tools via **Custom Skin Creator (`Slot 22`)**, or configure per-tier armor progression inside **Minion Creator Studio (`Slot 19` → Toggle Multi-Tier Mode `Slot 25`)**.
-{% endtab %}
-
-{% tab title="YAML Configuration (messages.yml)" %}
 ```yaml
 # plugins/MinionX/messages.yml
 prefix: "&6&l[Minion&c&lX&6&l] &r"
@@ -77,9 +56,21 @@ dialogues:
     farming:
       - "Crops are growing fast!"
 ```
-
-**Key Explanation:**
-- `dialogues.enabled`: Set `false` to disable floating quip bubbles while keeping nametags enabled.
-- `duration-seconds`: Controls how long each temporary speech bubble stays visible above the minion's head (`5` seconds default).
 {% endtab %}
 {% endtabs %}
+
+---
+
+## 2. Built-In Visual Defaults & Rendering Modes
+
+### Comparing the 3 `nametags.mode` Options
+| Mode | Visual Behavior | Server Performance Characteristics |
+|---|---|---|
+| **`ALWAYS`** *(Default)* | Hologram text stays visible at standard entity view distance. | Lightweight non-ticking display entity—best for small-to-medium servers. |
+| **`TARGETED`** | Hides hologram text until a player walks within roughly **`6` blocks**. | Delegates distance culling natively to client view-range rendering with **zero server raycast overhead**—ideal for crowded SkyBlock islands. |
+| **`DISABLED`** | Spawns zero floating nametag entities. | Eliminates all nametag display packets completely on massive multi-hundred-minion networks. |
+
+### Supported Placeholders & Speech Matching
+- **Nametag Tokens:** `%tier%` (`11`), `%tier_roman%` (`XI`), `%minion_name%`, `%status%` (`Working...`, `Full`, `Partially Obstructed`, `No Mobs in Range!`), and `%total%` (lifetime harvested count).
+- **Live Status Transitions:** Whenever a `FULL` sleeping minion receives an adjacent chest, working compressor, shipping hopper, tier upgrade, or direct chest space removal, its hologram clears `(Full)` back to `Working` right away without waiting for a player relog.
+- **Built-In Speech Pools (`messages.yml`):** Automatically matches a minion's archetype (`mining`, `foraging`, `farming`) and falls back gracefully to `general` lines on combat or custom types, supporting both legacy `&` codes and `#RRGGBB` Hex colors.

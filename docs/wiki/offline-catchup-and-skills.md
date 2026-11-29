@@ -1,23 +1,51 @@
 ---
-description: "Deep dive into time-segmented offline production catch-up, fuel burn boundaries, RPG skill XP hooks (AuraSkills, EcoSkills, mcMMO), and collection command rewards."
+description: "How to configure RPG Skill XP (AuraSkills, EcoSkills, mcMMO) and custom console collection-commands for new custom minions, plus offline catch-up defaults."
 icon: clock-rotate-left
 ---
 
 # Offline Production, RPG Skills & Collections
 
-MinionX avoids background chunk-loading lag by pausing tick tasks when chunks unload or the server stops—then running deterministic **offline catch-up** as soon as players return or chunks load.
+MinionX avoids background chunk-loading lag by pausing tick tasks when chunks unload or the server restarts—then calculating deterministic **offline catch-up** as soon as players return.
 
 ---
 
-## 1. Time-Segmented Offline Catch-Up Simulation
+## 1. How to Wire Custom Minions into RPG Skills & Command Rewards
 
-### Step-by-Step How Offline Catch-Up Computes Production
-1. **Elapsed Window Check:** Measures downtime since the minion's last recorded cycle, clamped cleanly by `settings.max-offline-hours` (default `168` hours = `7` days; players with `minionx.offline.unlimited` or OP bypass the cap).
-2. **Fuel Expiration Boundaries:** Instead of assuming a temporary fuel boosted all `168` hours, MinionX splits downtime cleanly at the exact remaining fuel expiration timestamp—running fast boosted cycles while fuel burned, then standard base-delay cycles afterward.
-3. **Full Modifier Pipeline:** Simulated offline harvests apply equipped **Auto-Smelter**, **Compactor / Super Compactor 3000**, and **Item Spreading** upgrades identically to live harvests.
-4. **Capacity Saturation & Overflow:** Once internal slots and adjacent linked storage chests saturate, the minion enters `FULL` cleanly unless an Automated Shipping hopper (`Slot 28`) converts remaining cycles into coins—stopping safely on items priced at `0.0` so nothing is ever lost.
+Whenever you create a brand-new minion in `/minion create` or `minions.yml` (such as `void_crystal` or `ruby_minion`), you can reward **AuraSkills**, **EcoSkills**, **mcMMO**, or any custom quest/collection plugin when players claim its drops.
 
-### Config Snippet & Syntax (`config.yml`)
+{% tabs %}
+{% tab title="Skill Rewards & Command Rewards Setup (config.yml)" %}
+1. Note your new minion's exact lowercase YAML ID *(e.g. `void_crystal` or `ruby_minion`)*.
+2. Add an entry under `skill-rewards.types.<minion_id>` in `plugins/MinionX/config.yml` specifying `skill:` and `xp-per-item:`.
+3. Add console commands under `collection-commands.types.<minion_id>` *(for minion-specific rewards)* or `collection-commands.global` *(for every claim)*—using tokens like `%player%`, `%amount%`, and `{amount * 1.5}` inline math.
+4. Click **Reload Plugin (`Slot 47`)** in **`/minionx`** *(or run `/minion reload`)*, pull your custom minion from **Admin Starter Kits (`Slot 32`)** or **Minions Catalog (`Slot 10`)**, and claim items via **Collect All (`Slot 48`)** or chest pickup to test!
+
+```yaml
+# plugins/MinionX/config.yml
+skill-rewards:
+  types:
+    void_crystal:
+      skill: "mining"       # Supported: mining, foraging, farming, combat, fishing, agility, alchemy, enchanting
+      xp-per-item: 6.5      # XP awarded per item collected
+    ruby_minion:
+      skill: "mining"
+      xp-per-item: 4.0
+
+collection-commands:
+  enabled: true
+  global: []
+  # Example running on EVERY claim:
+  #   - "collections add %player% %item% %amount%"
+  types:
+    void_crystal:
+      - "quests progress %player% harvest_void %amount%"
+    ruby_minion:
+      - "battlepass xp give %player% {amount * 0.5}"
+```
+{% endtab %}
+
+{% tab title="Offline Simulation Caps (config.yml)" %}
+Tune global downtime simulation limits cleanly in `plugins/MinionX/config.yml`:
 
 ```yaml
 # plugins/MinionX/config.yml
@@ -25,79 +53,39 @@ features:
   offline-catchup: true     # Master toggle for offline catch-up calculations
 
 settings:
-  max-offline-hours: 168    # Cap simulated downtime (168 = 7 days, -1 = unlimited, 0 = disabled)
+  max-offline-hours: 168    # Cap simulated downtime: 168 = 7 days, -1 = unlimited, 0 = disabled
 ```
 
-**Key Explanation:**
-- Setting `max-offline-hours: 0` (or `features.offline-catchup: false`) disables offline generation while keeping live chunk-loaded production running.
-- Setting `max-offline-hours: -1` removes the cap for all players globally.
-
----
-
-## 2. RPG Skill Rewards (`AuraSkills`, `EcoSkills`, `mcMMO`)
-
-Skill experience awards automatically whenever a player claims resources—either via **Collect All (`Slot 48`)** or clicking individual stacks inside internal storage or linked chests.
-
-{% tabs %}
-{% tab title="Supported Skills & Formula" %}
-- **Detected Plugins:** Automatically hooks **AuraSkills**, **EcoSkills**, and **mcMMO** on startup and `/minion reload`.
-- **Calculation:** `total_xp = claimed_item_count × xp-per-item`.
-- **Supported Skill Keys:** `mining`, `foraging`, `farming`, `combat`, `fishing`, `agility`, `alchemy`, `enchanting`.
-- Unconfigured minion IDs simply award vanilla collection feedback without throwing errors.
-{% endtab %}
-
-{% tab title="YAML Configuration (config.yml)" %}
-```yaml
-# plugins/MinionX/config.yml
-skill-rewards:
-  types:
-    cobblestone:
-      skill: "mining"       # Target RPG skill name
-      xp-per-item: 1.0      # Skill XP granted per item claimed
-    diamond:
-      skill: "mining"
-      xp-per-item: 5.0
-    wheat:
-      skill: "farming"
-      xp-per-item: 2.0
-    oak:
-      skill: "foraging"
-      xp-per-item: 3.0
-    zombie:
-      skill: "combat"
-      xp-per-item: 4.0
-```
+- Players with `minionx.offline.unlimited` (or OP) bypass `max-offline-hours`.
+- Setting `max-offline-hours: 0` or `features.offline-catchup: false` turns off offline generation while leaving live chunk-loaded production running.
 {% endtab %}
 {% endtabs %}
 
 ---
 
-## 3. Collection Integrations & Console Command Rewards
+## 2. Built-In RPG Skill Defaults & Native Integrations
 
-- **Zero-Config Natives (`EcoCollections` & `SuperiorSkyblock2`):** Collecting drops automatically advances player collections in EcoCollections and Island Collections in SuperiorSkyblock2 without writing commands.
-- **Custom Plugins (`collection-commands` in `config.yml`):** Run custom console commands on every claim for quests, battlepasses, leveling, or custom economy rewards:
+### Built-In `skill-rewards.types` Examples (`config.yml`)
+| Minion ID | Default Skill | XP per Item |
+|---|---|---|
+| `cobblestone` | `mining` | `1.0` |
+| `diamond` | `mining` | `5.0` |
+| `wheat` | `farming` | `2.0` |
+| `oak` | `foraging` | `3.0` |
+| `zombie` | `combat` | `4.0` |
 
-```yaml
-# plugins/MinionX/config.yml
-collection-commands:
-  enabled: true
-  # Runs on EVERY collection event across all minion types
-  global: []
-  # Example:
-  #   - "collections add %player% %item% %amount%"
-  # Runs ONLY when claiming from specific minion IDs
-  types:
-    cobblestone: []
-    # Example:
-    #   - "quests progress %player% mine_cobble %amount%"
-```
+- **Auto-Detected RPG Hooks:** **AuraSkills**, **EcoSkills**, and **mcMMO** link automatically on startup and `/minion reload`. Unmapped custom minion IDs silently grant normal collection claims without errors.
+- **Zero-Config Native Collections (`EcoCollections` & `SuperiorSkyblock2`):** Player collections (EcoCollections) and Island Collections (SuperiorSkyblock2) increment automatically on item collection without extra command syntax.
 
-**Supported Tokens & Math:**
-- Player & minion tokens: `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`.
-- Evaluates `{expression}` inline math (e.g., `{amount * 1.5}`) and resolves external **PlaceholderAPI** placeholders automatically.
+### Supported Command Tokens & Math (`collection-commands`)
+- **Available Tokens:** `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`.
+- **Inline Arithmetic & PlaceholderAPI:** Evaluates `{expression}` formulas *(such as `{amount * 1.5}`)* and expands external PlaceholderAPI placeholders on every executed command.
 
 ---
 
-## 4. Testing Custom Minion Rewards via `/minionx`
+## 3. Time-Segmented Offline Catch-Up Pipeline
 
-After creating a custom minion in **Minion Creator Studio** (`/minionx` → **Slot 19**), test its drops cleanly via **Admin Starter Kits (Slot 32)** or **Minions Catalog (Slot 10)**, add its `<id>` entry under `skill-rewards.types` and `collection-commands.types` in `config.yml`, and click **Reload Plugin (Slot 47)** for immediate activation.
+1. **Elapsed Downtime Check:** Measures real time since the minion's last completed cycle, capped cleanly by `settings.max-offline-hours` (`168h` default).
+2. **Exact Fuel Expiration Splitting:** Temporary fuels do **not** apply unfairly across an entire offline window—MinionX splits simulation time cleanly at the remaining fuel expiration timestamp, running fast boosted cycles while active fuel burns and base-delay cycles afterward.
+3. **Full Upgrade Pipeline:** Simulated offline harvests apply equipped **Auto-Smelter**, **Compactor / Super Compactor 3000**, and **Item Spreading** rules identically to online cycles.
+4. **Saturation & Overflow:** Once internal storage and any adjacent linked storage chest fill up, the minion pauses cleanly at `FULL`—or routes remaining cycles through an equipped **Slot 28 Automated Shipping Hopper** *(stopping safely on `0.0`-priced items)*.

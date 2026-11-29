@@ -159,7 +159,10 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 A: MinionX intentionally blocks placing regular or trapped chests directly adjacent to a linked minion storage chest so vanilla double-chest merging cannot bypass withdrawal-only protections or hopper locks.
 
 **Q: If storage disconnects briefly, does MinionX overwrite `config.yml`?**  
-A: No. Consecutive write failures trigger runtime quarantine in memory (`runtimeAutoQuarantined`), preserving your `settings.quarantine-mode` setting in `config.yml`. Enabling `quarantine-auto-recovery.enabled: true` lifts runtime quarantine automatically once storage responds.
+A: No. Consecutive write failures trigger an in-memory runtime quarantine state, preserving your manual `settings.quarantine-mode` setting in `config.yml`. Enabling `quarantine-auto-recovery.enabled: true` lifts runtime quarantine automatically once storage responds.
+
+**Q: When I attach a chest or install a Compactor/Hopper on a `FULL` minion, does it wake automatically?**  
+A: Yes. Linking an external Minion Storage chest, installing a Compactor, Super Compactor 3000, Auto-Smelter, or Automated Shipping hopper (`Slot 28`), upgrading the minion tier, or removing items directly from a linked chest re-evaluates capacity right away—clearing `(Full)` on its hologram and resuming work automatically. Installing a speed-only upgrade on a minion with zero free capacity keeps `(Full)` cleanly without flickering.
 
 **Q: How does Automated Shipping handle items missing from `prices.yml` vs. `0.0`?**  
 A: Missing items fall back to `default-price` (`1.0`). Items explicitly set to `0.0` never sell or get discarded—the minion pauses safely at `FULL` until players clear storage.

@@ -1,41 +1,46 @@
 ---
-description: "Deep guide to 55 cosmetic skins (skins.yml), per-tier armor & head styles (tier-styles), custom max-tier progression, multi-item costs, RPG multi-drops, and Skin/Tier/Minion Studios."
+description: "How to create custom cosmetic skins (skins.yml), custom tiers & multi-item costs (tiers.yml), and custom RPG multi-drop tables (minions.yml), plus built-in defaults."
 icon: palette
 ---
 
 # Cosmetic Skins, Custom Tiers & Multi-Drops
 
-MinionX keeps **cosmetic appearance** (`skins.yml` & `tier-styles`), **tier scaling** (`tiers.yml` & per-minion `tiers:`), and **multi-drop loot tables** (`minions.yml`) modular so every minion can progress visually and economically to match your server.
+MinionX keeps **cosmetic looks** (`skins.yml` & `tier-styles`), **tier scaling** (`tiers.yml` & per-minion `tiers:`), and **multi-drop loot tables** (`minions.yml`) modular so buyers can craft server-unique cosmetics, progression curves, and drops without touching built-in defaults.
 
 ---
 
-## 1. Cosmetic Skins & Per-Tier Visual Progression (`skins.yml` & `minions.yml`)
+## 1. How to Create Custom Cosmetic Skins (`skins.yml`) & Built-In `55` Skins
 
-### Cosmetic Skins (`55` Built-In)
-Placing any skin token into **Slot 10** of the Minion Dashboard transforms the minion's skull texture, chestplate/leggings/boots material, leather dye tint, and held tool—without changing tier delays or loot. Clicking an equipped skin with an empty cursor safely returns the skin item and restores the minion's tier visual style.
+Cosmetic skins equip in **Slot 10** of the Minion Dashboard to change a minion's head texture, chestplate/leggings/boots material, leather dye color, and held tool—without affecting cooldown delays or loot.
 
-![Minion Skins Catalog GUI](.gitbook/assets/skins-showcase.png)
+{% tabs %}
+{% tab title="In-Game Studio (/minion create skin)" %}
+1. Run **`/minion create skin`** *(or **`/minionx`** → **Custom Skin Creator**, Leather Tunic in **Slot 22**).*
+2. **Set Skull Head (`Slot 10`):** Click **Slot 10** while holding any custom Player Head on your cursor to copy its Base64 skin value immediately—or click with an empty hand to enter a Base64 texture or player name in chat.
+3. **Pick Armor Material (`Slot 12`):** Cycle `LEATHER -> CHAINMAIL -> IRON -> GOLD -> DIAMOND -> NETHERITE`.
+4. **Apply Hex/RGB Dye (`Slot 14`):** Cycle popular dye colors or enter any Hex (`#FFAA00`) or RGB (`255,170,0`) tint for leather armor.
+5. **Select Held Weapon/Tool (`Slot 16`):** Set any pickaxe, sword, axe, hoe, or custom item icon to display in the minion's hand.
+6. **Save & Test (`Slot 49`):** Click **Save (`Slot 49`)** to append straight into `plugins/MinionX/skins.yml`, then give a copy with `/minion give <player> skin <id> 1`.
+{% endtab %}
+
+{% tab title="YAML Configuration (skins.yml & tier-styles)" %}
+Add your skin under `skins:` in `plugins/MinionX/skins.yml`, or define per-tier progressive looks directly inside any minion under `tier-styles:` in `minions.yml`:
 
 ```yaml
 # plugins/MinionX/skins.yml
 skins:
-  snowman:
-    display-name: "Snowman Minion Skin"
-    skull-texture: "ewogICJ0aW1lc3RhbXAiIDogMTY2OTY3MjEzODA2MCw..." # Base64 texture or player name
-    armor-color: "#F0F8FF"       # Hex (#RRGGBB), RGB (255,85,85), or color name
-    armor-material: LEATHER      # LEATHER, CHAINMAIL, IRON, GOLD, DIAMOND, NETHERITE
-    hand-item: DIAMOND_SWORD     # Optional weapon or tool override
+  astronaut_suit:
+    display-name: "&bAstronaut Minion Skin"
+    skull-texture: "eyJ0aW1lc3RhbXAiOi..."   # Base64 texture or player name (e.g. MHF_Chest)
+    armor-color: "#E2E8F0"                    # Hex (#RRGGBB), RGB (226,232,240), or color name
+    armor-material: LEATHER                   # LEATHER, CHAINMAIL, IRON, GOLD, DIAMOND, NETHERITE
+    hand-item: IRON_PICKAXE                   # Optional held tool/weapon override
     description:
-      - "&7Cosmetic skin for your Minion."
+      - "&7Equips a lunar suit cosmetic overlay."
 ```
 
-### Per-Tier Visual Styles (`tier-styles:` in `minions.yml`)
-Even without cosmetic skins, minions automatically evolve visually as players upgrade them (`Tier 1` wooden/leather look up to `Tier 12` elite armor & animated custom heads):
-
-![In-World Farming, Foraging & Combat Minions](.gitbook/assets/farming-wheat.png)
-
 ```yaml
-# plugins/MinionX/minions.yml (snippet under custom-minions.<id>)
+# plugins/MinionX/minions.yml (inside custom-minions.<id>)
 tier-styles:
   1:
     skull-texture: "eyJ0aW1lc3RhbXAiOi..."
@@ -43,45 +48,93 @@ tier-styles:
     skull-texture: "eyJ0aW1lc3RhbXAiOi..."
     armor-material: IRON_CHESTPLATE
 ```
+{% endtab %}
+{% endtabs %}
 
-- **Priority Rule:** Any cosmetic skin inserted into **Slot 10** temporarily overrides `tier-styles`; removing the skin restores the tier's configured style immediately.
+### Included Cosmetic Skins & Priority Behavior
+- **55 Built-In Skins (`skins.yml`):** Ready-to-use seasonal, mob, gemstone, and themed skins *(including `snowman`, `santa`, `grinch`, `ghost`, `killer`, `sand_castle`, `beach_ball`, and dozens more)* accessible anytime via `/minionx` → **Skins Catalog (Slot 14)**.
+- **Temporary Skin Priority:** Equipping a skin in **Slot 10** cleanly overrides `tier-styles`; clicking with an empty cursor safely returns the skin token and restores the minion's configured tier armor and head.
+
+![Minion Skins Catalog GUI](.gitbook/assets/skins-showcase.png)
 
 ---
 
-## 2. Global Tiers, Overrides & Multi-Item Cost Compression (`tiers.yml`)
+## 2. How to Create Custom Tiers, Level Caps & Multi-Item Costs (`tiers.yml`)
 
-Global defaults live in `tiers.yml` (`1–12+`), and any individual minion can override specific tiers, cap `max-tier` (for example, Tier V or Tier VII), or require multiple custom items per upgrade.
+Create new global tier milestones above Tier XII, override delays/storage on any specific minion, cap `max-tier` per minion, or require multi-item RPG recipes to upgrade.
 
-### Precedence & Automatic Inventory Compression Rules
-1. **Tier Resolution Order:** Minion-specific `tiers.<tier>` entries take priority over `tiers.yml`. Un-overridden tiers inherit global values automatically.
-2. **Multi-Item Cost Precedence (`upgrade-requirements`):** When `upgrade-requirements:` is configured on a tier, it strictly replaces the single-item fallback `upgrade-cost:`.
-3. **Auto-Enchanted Compression for High Tiers:** If only single-item `upgrade-cost` is used and a tier's requirement exceeds `2,000` items (or reaches Tier `5+`), MinionX converts the cost automatically into matching **Enchanted** items from `recipes.yml` so players can carry it inside 36 inventory slots.
-4. **Live Inventory Capacity Checks:** Both the **Next Tier button (`Slot 5`)** and **Tier Studio (`Slot 16`)** compute exact stack counts (`X/36 inv slots`) and warn admins if a custom recipe cannot fit inside a player inventory.
-5. **Max-Tier UI Cleanliness:** Once a minion reaches its individual `max-tier`, **Slot 50 (`Quick-Upgrade`)** switches to Bedrock (`Max Tier Reached`) and unreachable storage slots display neutral borders instead of misleading lock messages.
+{% tabs %}
+{% tab title="In-Game Tier Studio (/minion tier)" %}
+1. Run **`/minion tier`** for global defaults *(or **`/minion tier <minion_id>`** / **`/minionx`** → **Tier Studio**, Nether Star in **Slot 21**).*
+2. **Browse & Select Tier:** Step across paginated tiers (`I–LIV`, `45` per page).
+3. **Tune Tier Delay, Storage & Cost:**
+   - **Slot 10 (`Action Delay`):** `±0.5s` *(Shift `±0.1s`)*.
+   - **Slot 12 (`Storage Slots`):** `±1` *(Shift `±3`, `1–15` internal dashboard slots)*.
+   - **Slot 14 (`Single Upgrade Cost`):** `±64` *(Shift `±512`)*.
+   - **Slot 16 (`Multi-Item Requirements`):** Open the ingredient builder to add multiple distinct vanilla/custom items per upgrade tier while watching live **`X/36 inv slots`** inventory fit checks!
+4. **Custom Caps & Tiers Above XII:** Use **Slot 49 (`Smithing Template`)** inside a minion's Tier Studio to set its individual `max-tier`, or **Slot 49 (`Anvil`)** in Global Tier Studio to create Tier `13`, `14`, `15+` globally.
+{% endtab %}
 
+{% tab title="YAML Configuration (tiers.yml & minions.yml)" %}
 ```yaml
-# plugins/MinionX/tiers.yml (global default example)
+# plugins/MinionX/tiers.yml (Global defaults 1-12+ or higher)
 tiers:
   1:
     action-delay: 14.0
     storage-slots: 1
     upgrade-cost: 80
-  5:
-    action-delay: 11.0
-    storage-slots: 6
-    upgrade-cost: 1024
+  12:
+    action-delay: 5.0
+    storage-slots: 15
+    upgrade-cost: 81920
 ```
+
+Add `max-tier:` and per-tier `tiers:` directly under any minion in `minions.yml` to override global tiers cleanly:
+
+```yaml
+# plugins/MinionX/minions.yml (inside custom-minions.<id>)
+max-tier: 7
+tiers:
+  5:
+    action-delay: 16.0
+    storage-slots: 6
+    upgrade-requirements:    # Overrides upgrade-cost completely
+      - item: REDSTONE_BLOCK
+        amount: 8
+        display-name: "&aEnchanted Redstone"
+        pdc-key: "minionx:compressed"
+        pdc-value: "redstone"
+      - item: DIAMOND
+        amount: 16
+```
+{% endtab %}
+{% endtabs %}
+
+### Included Global Tiers & Automatic Upgrade Rules
+1. **Built-In Global Tiers (`1–12`):** `tiers.yml` scales delays smoothly down to fast endgame tiers while unlocking up to `15` internal dashboard storage slots.
+2. **Precedence Order:** Per-minion `tiers.<tier>` overrides `tiers.yml`; missing tiers inherit global defaults automatically. When `upgrade-requirements:` exists on a tier, it strictly replaces `upgrade-cost:`.
+3. **Auto-Enchanted Compression for High Tiers:** Single-item `upgrade-cost` values exceeding `2,000` (or Tier `5+`) automatically convert into matching **Enchanted** items from `recipes.yml` so players can carry costs within 36 inventory slots.
+4. **Live Capacity & `FULL` Wake on Upgrade:** Upgrading via **Quick-Upgrade (Slot 50)** checks player inventory fit, turns the button to Bedrock at `max-tier` with neutral borders on unreachable storage slots, and automatically wakes a `FULL` sleeping minion whenever the new tier unlocks extra storage slots!
+
+![In-World Farming, Foraging & Combat Minions](.gitbook/assets/farming-wheat.png)
 
 ---
 
-## 3. Multi-Drop Engine & Custom RPG Items (`minions.yml`)
+## 3. How to Build Custom Multi-Drop Loot Tables (`minions.yml`) & Built-In Showcase
 
-Each harvest rolls every configured drop independently (`1.0` = `100%`, `0.10` = `10%`), supporting vanilla materials, custom display names/lore/glints/`CustomModelData`/NBT PDC tags, and third-party items from **ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, and **Nexo**.
+Every harvest rolls each entry in `drops:` independently (`1.0` = `100%`, `0.10` = `10%`). You can mix vanilla items, custom model data, custom NBT PDC keys, and external RPG items (**ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, **Nexo**).
 
-![Dark Oak Foraging Minion Showcase](.gitbook/assets/foraging-dark-oak.png)
+{% tabs %}
+{% tab title="Drop via Cursor (/minion create)" %}
+1. Open **`/minion create`** (`Slot 19` in `/minionx`).
+2. Hold any already-customized item from another plugin *(e.g. a server crate gem, MMOItems shard, or tagged item)* on your cursor.
+3. Click **Slot 12** *(Primary Drop)* or **Slot 13** *(Secondary/Rare Drop)* to clone its material, display name, lore, `CustomModelData`, enchantments, and NBT tags automatically.
+4. Set exact drop chance & quantity and click **Save (`Slot 49`)**.
+{% endtab %}
 
+{% tab title="YAML Schema (Included ruby_minion Example)" %}
 ```yaml
-# plugins/MinionX/minions.yml (verified ruby_minion multi-drop + multi-item example)
+# plugins/MinionX/minions.yml (built-in ruby_minion multi-drop + multi-item showcase)
 custom-minions:
   ruby_minion:
     display-name: "&cRuby Minion"
@@ -92,50 +145,23 @@ custom-minions:
     drops:
       - material: REDSTONE
         amount: 2
-        chance: 1.0                # Guaranteed primary drop (100%)
+        chance: 1.0                # 100% guaranteed primary drop
       - material: REDSTONE_BLOCK
         amount: 1
-        chance: 0.1                # Rare bonus custom drop (10%)
+        chance: 0.1                # 10% custom rare drop
         display-name: "&cCompressed Ruby"
         glow: true
-    tiers:
-      5:
-        action-delay: 16.0
-        storage-slots: 6
-        upgrade-requirements:
-          - item: REDSTONE_BLOCK
-            amount: 8
-            display-name: "&aEnchanted Redstone"
-            pdc-key: "minionx:compressed"
-            pdc-value: "redstone"
-          - item: DIAMOND
-            amount: 16
 ```
 
-![Zombie Combat Minion Showcase](.gitbook/assets/combat-zombie.png)
-
-{% hint style="success" %}
-**Metadata Isolation Safety:** Vanilla compaction recipes in `recipes.yml` strictly ignore drops that carry custom names, lore, `CustomModelData`, or tags unless an explicit matching custom compression recipe is configured.
-{% endhint %}
-
----
-
-## 4. Configure via In-Game Studios or YAML
-
-{% tabs %}
-{% tab title="In-Game Studios (Skin, Tier & Minion)" %}
-- **Custom Skin Creator (`/minion create skin` or `/minionx` → Slot 22):**
-  - Click **Slot 10** with a Player Head on cursor to copy textures (or chat-enter Base64/player names), **Slot 12** to cycle `LEATHER → NETHERITE`, **Slot 14** to cycle/type Hex/RGB leather tint, and **Slot 16** for held tools/weapons. Save via **Slot 49**.
-- **Tier Studio (`/minion tier [id]` or `/minionx` → Slot 21):**
-  - Browse paginated tiers (`I–LIV`, `45`/page); edit any tier's Delay (`Slot 10`: `±0.5s` / Shift `±0.1s`), Storage (`Slot 12`: `±1` / Shift `±3`), single Cost (`Slot 14`: `±64` / Shift `±512`), or open **Multi-Item Requirements (`Slot 16`)** with live `X/36 inv slots` validation.
-  - Adjust per-minion `max-tier` directly via **Slot 49 (`Smithing Template`)** or create global tiers above XII via **Slot 49 (`Anvil`)**.
-- **Minion Creator Studio (`/minion create` or `/minionx` → Slot 19):**
-  - Drop exact RPG items from your cursor onto **Slots 12–13** (Drops) or **Slot 24** (Hand Weapon/Tool); toggle **Multi-Tier Style Mode (`Slot 25`)** and step through **Slot 33 (`Tier Carousel`)**; Shift-click **Slot 15** to copy 12-tier head families in one click!
-{% endtab %}
-
-{% tab title="YAML Tips (minions.yml)" %}
-- `max-tier`: Caps progression per minion (omitting falls back cleanly to `tiers.yml`).
-- `upgrade-requirements`: Always overrides single-item `upgrade-cost`; supports mixing vanilla items and custom PDC/model/plugin items.
-- `tier-styles`: Keys (`1`, `2`, ..., `12`) customize `skull-texture`, `armor-material`, `armor-color`, and `held-tool` tier by tier.
+**Built-In Reference Examples Included in `minions.yml`:**
+- **`ruby_minion` (`max-tier: 7`):** Multi-drop mining setup + mixed custom-item `upgrade-requirements`.
+- **`amethyst` (`MINING`):** Amethyst shards plus tagged essence showcase matching custom `prices.yml` entries.
+- **`spider_example` (`COMBAT`):** Multi-drop combat loot *(String + Spider Eye)* demonstration.
 {% endtab %}
 {% endtabs %}
+
+![Dark Oak Foraging Minion Showcase](.gitbook/assets/foraging-dark-oak.png)
+
+{% hint style="success" %}
+**Metadata Isolation Safety:** Vanilla compaction recipes in `recipes.yml` strictly ignore custom drops carrying custom display names, lore, `CustomModelData`, or PDC tags unless you add an explicit custom compression rule matching them.
+{% endhint %}

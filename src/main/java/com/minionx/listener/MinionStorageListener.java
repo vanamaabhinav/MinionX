@@ -185,10 +185,12 @@ public class MinionStorageListener implements Listener {
         }
 
         // Link storage to minion!
+        targetMinion.advanceStateRevision();
         targetMinion.linkStorage(block.getLocation(), storageId);
         if (com.minionx.MinionX.getInstance() != null && com.minionx.MinionX.getInstance().getMinionManager() != null) {
             com.minionx.MinionX.getInstance().getMinionManager().registerStorageBlock(block.getLocation(), targetMinion.getMinionId());
         }
+        persistMinionState(targetMinion);
 
         // Force chest to be a single chest so Minecraft/Paper never attempts double chest merge
         if (block.getBlockData() instanceof org.bukkit.block.data.type.Chest chestData) {
@@ -336,7 +338,10 @@ public class MinionStorageListener implements Listener {
         if (com.minionx.MinionX.getInstance() != null && com.minionx.MinionX.getInstance().getMinionManager() != null && minion.getLinkedStorageLocation() != null) {
             com.minionx.MinionX.getInstance().getMinionManager().unregisterStorageBlock(minion.getLinkedStorageLocation());
         }
+        minion.advanceStateRevision();
         minion.unlinkStorage();
+        com.minionx.visual.MinionHologram.updateHologram(minion);
+        persistMinionState(minion);
         player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&eRemoved Minion Storage chest and unlinked from " + minion.getDisplayName() + " Minion."));
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
     }
@@ -445,6 +450,9 @@ public class MinionStorageListener implements Listener {
                 minion.getStorageContents().add(item.clone());
             }
         }
+        minion.advanceStateRevision();
+        minion.wakeIfCapacityRestored();
+        persistMinionState(minion);
 
         if (event.getPlayer() instanceof Player p && minion.getLocation() != null) {
             p.playSound(minion.getLocation(), Sound.BLOCK_CHEST_CLOSE, 0.8f, 1.0f);
@@ -574,6 +582,14 @@ public class MinionStorageListener implements Listener {
         return null;
     }
 
+    private static void persistMinionState(Minion minion) {
+        if (minion != null && MinionX.getInstance() != null && MinionX.getInstance().getStorage() != null) {
+            com.minionx.storage.DatabaseStorage.MinionSnapshot snap = com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
+            MinionX.getInstance().getStorage().submitMutation(snap, minion.getStateRevision());
+            MinionX.getInstance().getStorage().flushPendingMutationsAsync();
+        }
+    }
+
     /**
      * Completely removes and unlinks the storage chest block when a minion is removed or picked up.
      */
@@ -608,6 +624,9 @@ public class MinionStorageListener implements Listener {
         if (com.minionx.MinionX.getInstance() != null && com.minionx.MinionX.getInstance().getMinionManager() != null && sl != null) {
             com.minionx.MinionX.getInstance().getMinionManager().unregisterStorageBlock(sl);
         }
+        minion.advanceStateRevision();
         minion.unlinkStorage();
+        com.minionx.visual.MinionHologram.updateHologram(minion);
+        persistMinionState(minion);
     }
 }
