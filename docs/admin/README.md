@@ -33,46 +33,46 @@ This technical manual covers production installation, storage engine configurati
 <table data-view="cards">
   <thead>
     <tr>
-      <th>Section</th>
-      <th>Page</th>
+      <th></th>
+      <th data-hidden data-card-target data-type="content-ref"></th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td><strong>Installation &amp; Quick Start</strong><br>Paper/Java requirements, Paper runtime libraries resolution, and JAR deployment.</td>
-      <td><a href="installation-and-quickstart.md">installation-and-quickstart.md</a></td>
+      <td><a href="installation-and-quickstart.md"></a></td>
     </tr>
     <tr>
       <td><strong>Work Cycles &amp; Storage</strong><br>Bounded scheduler, SQLite WAL, HikariCP MySQL pooling, Schema v4, and migration.</td>
-      <td><a href="work-cycles-and-storage.md">work-cycles-and-storage.md</a></td>
+      <td><a href="work-cycles-and-storage.md"></a></td>
     </tr>
     <tr>
       <td><strong>Studios &amp; Tier Customization</strong><br>All 6 Creator Studio internals, per-minion max tiers, and multi-item requirements.</td>
-      <td><a href="studios-and-tier-customization.md">studios-and-tier-customization.md</a></td>
+      <td><a href="studios-and-tier-customization.md"></a></td>
     </tr>
     <tr>
       <td><strong>Compactors, Items &amp; Drops</strong><br>Unified custom item schema, Super Compactor 3000 isolation, and multi-drop rates.</td>
-      <td><a href="compactors-items-and-drops.md">compactors-items-and-drops.md</a></td>
+      <td><a href="compactors-items-and-drops.md"></a></td>
     </tr>
     <tr>
       <td><strong>Operator Hub &amp; Quarantine</strong><br>Runtime auto-quarantine circuit breaker, auto-recovery, and escrow ledger recovery.</td>
-      <td><a href="operator-hub-and-quarantine.md">operator-hub-and-quarantine.md</a></td>
+      <td><a href="operator-hub-and-quarantine.md"></a></td>
     </tr>
     <tr>
       <td><strong>Integrations &amp; Protection</strong><br>9-point claim boundaries, MythicMobs, economy, RPG skills, and PAPI placeholders.</td>
-      <td><a href="integrations-and-protection.md">integrations-and-protection.md</a></td>
+      <td><a href="integrations-and-protection.md"></a></td>
     </tr>
     <tr>
       <td><strong>Commands &amp; Permissions</strong><br>Full admin/player command matrix, /minion backup &amp; migrate, and permission nodes.</td>
-      <td><a href="commands-and-permissions.md">commands-and-permissions.md</a></td>
+      <td><a href="commands-and-permissions.md"></a></td>
     </tr>
     <tr>
       <td><strong>Troubleshooting &amp; FAQ</strong><br>Production diagnostics for compression isolation, storage recovery, and offline caps.</td>
-      <td><a href="troubleshooting-and-faq.md">troubleshooting-and-faq.md</a></td>
+      <td><a href="troubleshooting-and-faq.md"></a></td>
     </tr>
     <tr>
       <td><strong>Developer API &amp; Events</strong><br>Maven 1.0.4 provided dependency, static MinionXAPI methods, and Bukkit events.</td>
-      <td><a href="developer-api.md">developer-api.md</a></td>
+      <td><a href="developer-api.md"></a></td>
     </tr>
   </tbody>
 </table>
