@@ -20,4 +20,4 @@
 * [Security, Commands & FAQ](security-commands-and-faq.md)
 
 ## Release Notes
-* [Changelog (GitHub)](https://github.com/vanamaabhinav/MinionX/blob/main/CHANGELOG.md)
+* [Updates & Changelog](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/updates)
