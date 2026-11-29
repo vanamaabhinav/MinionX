@@ -78,7 +78,7 @@ settings:
 - **Zero-Config Native Collections (`EcoCollections` & `SuperiorSkyblock2`):** Player collections (EcoCollections) and Island Collections (SuperiorSkyblock2) increment automatically on item collection without extra command syntax.
 
 ### Supported Command Tokens & Math (`collection-commands`)
-- **Available Tokens:** `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`.
+- **Available Tokens:** `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%tier%`, `%tier_roman%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`.
 - **Inline Arithmetic & PlaceholderAPI:** Evaluates `{expression}` formulas *(such as `{amount * 1.5}`)* and expands external PlaceholderAPI placeholders on every executed command.
 
 ---

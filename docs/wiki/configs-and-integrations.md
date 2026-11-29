@@ -104,6 +104,7 @@ storage:
     database: "minions"
     username: "root"
     password: ""
+    use-ssl: false
     maximum-pool-size: 10
     minimum-idle: 2
     connection-timeout-ms: 5000
@@ -141,3 +142,16 @@ Use these 6 tokens across **TAB**, **FeatherBoard**, **DeluxeMenus**, scoreboard
 - **Nametags & Dialogues:** `%tier%`, `%tier_roman%`, `%minion_name%`, `%status%`, `%total%`, `%message%`.
 - **Dashboard & Lores:** `%delay%`, `%harvested%`, `%stored%`, `%capacity%`, `%status%`, `%name%`, `%id%`, `%ratio%`, `%coins%`, `%type%`, `%slots%`.
 - **Messages (`messages.yml`):** `%minion%`, `%type%`, `%tier%`, `%cost%`, `%material%`, `%amount%`, `%xp%`, `%fuel%`, `%time%`, `%limit%`, `%owner%`.
+
+
+---
+
+## 5. Compatibility Matrix & Protection Edge-Cases
+
+| Plugin Hook | Verified Behavior & Edge-Case Notes |
+|---|---|
+| **BentoBox / AOneBlock / BSkyBlock** | Checks island membership and wilderness protections across all 9 boundary points (`5×5`, `7×7`, `9×9`). Wilderness placement outside an island claim is denied unless the player holds `minionx.bypass.protection`. Note: on **AOneBlock** islands, give MinionX a `5×5` solid block platform away from the active magic center phase block so expanding platforms never collide with phase resets. |
+| **SuperiorSkyblock2** | Validates `SuperiorSkyblockAPI` island trust and automatically forwards collected resource stacks into island collections when players claim drops (zero `collection-commands` needed). |
+| **WorldGuard / GriefPrevention / Towny / Lands** | Checks build trust across all 9 perimeter points before placement or `Minion Expander` growth; GriefPrevention & Lands additionally verify container/access trust when opening GUIs or linked external chests. |
+| **Vault & RoyaleEconomy** | Deposits Automated Shipping hopper payouts (`Slot 28`) cleanly. If the economy provider is temporarily unavailable, earned coins stay safely inside the hopper until claimed. |
+| **GeyserMC & Floodgate** | Automatically adapts catalog/editor pagination for Bedrock touch screens when `settings.geyser-touch-friendly: true` in `config.yml`. |

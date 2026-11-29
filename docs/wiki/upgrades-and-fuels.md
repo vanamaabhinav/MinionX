@@ -30,7 +30,7 @@ Instead of limiting you to single-effect upgrades, MinionX lets any custom upgra
 4. **Configure Multi-Drop Spreading (`Slots 18–26` Paginated Shelf):**
    - Hold any bonus item *(vanilla ore, custom `CustomModelData` gem, or plugin item)* on your cursor and drop it onto the **Spreading Shelf** to add `ITEM_SPREADING`.
    - Adjust drop chances (`Left/Right ±5%`), adjust quantities (`Shift-click ±1`), or press **`[Q]` Drop** to remove entries.
-5. **Save & Test (`Slot 49`):** Click **Save (`Slot 49`)** to append straight to `upgrades.yml`, then run `/minion give <player> upgrade <id> 1` to test it inside Slot `37` or `46`.
+5. **Save & Test (`Slot 49`):** Click **Save (`Slot 49`)** to append straight to `upgrades.yml`, then run `/minion give <player> arcane_core` to test it inside Slot `37` or `46`.
 {% endtab %}
 
 {% tab title="YAML Configuration (upgrades.yml)" %}
@@ -159,7 +159,7 @@ Fuel equipped in **Slot 19** accelerates every minion action using the additive 
 2. Set ID, Display Name, Material icon, and `CustomModelData`.
 3. **Adjust Speed Buff (`Slots 19, 20, 24, 25`):** Click `-10%`, `-5%`, `+5%`, or `+10%` while previewing the calculated delay math live in **Slot 22**.
 4. **Choose Duration or Permanent (`Slots 29 & 31`):** Cycle burn duration presets (`30m → 1h → 2h → 6h → 12h → 1d → 3d → 7d`) at **Slot 29**, or toggle **Permanent vs Temporary** at **Slot 31**.
-5. **Save & Test (`Slots 49 & 53`):** Click **Slot 53** to spawn a live test item into your inventory, or **Slot 49** to write directly into `plugins/MinionX/fuels.yml` *(give with `/minion give <player> fuel <id> 1`)*.
+5. **Save & Test (`Slots 49 & 53`):** Click **Slot 53** to spawn a live test item into your inventory, or **Slot 49** to write directly into `plugins/MinionX/fuels.yml` *(give anytime with `/minion give <player> plasma_cell`)*.
 {% endtab %}
 
 {% tab title="YAML Configuration (fuels.yml)" %}

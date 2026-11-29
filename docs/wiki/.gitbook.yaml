@@ -2,3 +2,16 @@ root: ./
 structure:
   readme: README.md
   summary: SUMMARY.md
+
+redirects:
+  admin: README.md
+  admin/readme: README.md
+  admin/installation-and-quickstart: installation-and-quickstart.md
+  admin/work-cycles-and-storage: economy-and-storage.md
+  admin/studios-and-tier-customization: studios-and-operator-hub.md
+  admin/compactors-items-and-drops: upgrades-and-fuels.md
+  admin/operator-hub-and-quarantine: security-commands-and-faq.md
+  admin/integrations-and-protection: configs-and-integrations.md
+  admin/commands-and-permissions: security-commands-and-faq.md
+  admin/troubleshooting-and-faq: troubleshooting-and-faq.md
+  admin/developer-api: developer-api.md

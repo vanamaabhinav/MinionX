@@ -7,8 +7,6 @@ icon: comment-dots
 
 MinionX renders floating hologram status text and ambient quips above placed minions while letting server owners tune visual styling, custom dialogue pools, and packet load.
 
-![Diamond Minion Nametag In-Game](.gitbook/assets/mining-diamond.png)
-
 ---
 
 ## 1. How to Customize Nametag Formats, Colors & Speech Bubbles
@@ -74,3 +72,11 @@ dialogues:
 - **Nametag Tokens:** `%tier%` (`11`), `%tier_roman%` (`XI`), `%minion_name%`, `%status%` (`Working...`, `Full`, `Partially Obstructed`, `No Mobs in Range!`), and `%total%` (lifetime harvested count).
 - **Live Status Transitions:** Whenever a `FULL` sleeping minion receives an adjacent chest, working compressor, shipping hopper, tier upgrade, or direct chest space removal, its hologram clears `(Full)` back to `Working` right away without waiting for a player relog.
 - **Built-In Speech Pools (`messages.yml`):** Automatically matches a minion's archetype (`mining`, `foraging`, `farming`) and falls back gracefully to `general` lines on combat or custom types, supporting both legacy `&` codes and `#RRGGBB` Hex colors.
+
+
+---
+
+## 3. Advanced: Display Culling & Client View-Range Rendering
+
+- **`TARGETED` Mode Optimization (`0.1f` View Range):** Rather than scheduling server-side raycasts or player-distance loops every tick to hide/show distant holograms, `TARGETED` sets the underlying Display entity view-range scalar to `0.1f`, delegating visibility clipping natively to the Minecraft client and Paper chunk packet pipeline with zero server CPU raycast overhead.
+- **Zero-Allocation Disabled Mode (`DISABLED`):** Skips spawning nametag entities completely while preserving internal status tracking (`Working`, `Full`, `Partially Obstructed`, `No Mobs in Range!`) inside Dashboard **Slot 4**.

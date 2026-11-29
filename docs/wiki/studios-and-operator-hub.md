@@ -9,7 +9,6 @@ layout:
 
 Almost everything in MinionX can be designed, cloned, tested, and saved straight from interactive 54-slot menus inside Minecraft—no manual YAML indentation required unless you want to batch-edit files later.
 
-![MinionX 6 In-Game Creator Studios Overview](.gitbook/assets/studios-overview.png)
 
 ---
 
@@ -135,6 +134,10 @@ Open the hub with **`/minionx`** (aliases: `/minion op`, `/minionsx`, `/mxop`; r
 - **Slots 19, 20, 22, 24, 25:** Adjust capacity between `1` and `27` slots (`-5`, `-1`, center counter, `+1`, `+5`).
 - **Slots 27–53:** Live 27-slot mini visualizer updating lime (`UNLOCKED`) and gray (`LOCKED`) panes around center Slot `13` symmetry as you adjust capacity.
 - **Slot 8 (`Emerald Block`):** Saves directly to `storages.yml` and registers globally.
+
+{% hint style="warning" %}
+**Save Button Exception:** **Storage Studio (`Slot 8`)** places its Save button in the top row because **Slots 27–53** are dedicated to the live 27-slot chest visualizer. All other 5 Creator Studios (Minion, Tier, Upgrade, Fuel, Skin) place Save in **Slot 49**.
+{% endhint %}
 {% endtab %}
 {% endtabs %}
 

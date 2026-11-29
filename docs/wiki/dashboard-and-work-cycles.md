@@ -43,11 +43,11 @@ Design, equip, balance, and register a brand-new minion without editing YAML by 
    - **Slot 22:** Base internal storage slots (`1–15`).
    - **Slot 31:** Jump directly into **Per-Minion Tier Studio** to customize delays, storage, and multi-item upgrade costs per tier.
    - **Slot 34:** Set individual `max-tier` cap (`1–54`).
-8. **Save, Give & Test (`Slot 49`):** Click **Save & Deploy (`Slot 49`)** to write your new minion straight into `plugins/MinionX/minions.yml` and receive a **Tier I** item immediately *(or spawn any tier later with `/minion give <player> minion <id> <tier>`)*.
+8. **Save, Give & Test (`Slot 49`):** Click **Save & Deploy (`Slot 49`)** to write your new minion straight into `plugins/MinionX/minions.yml` and receive a **Tier I** item immediately *(or spawn any tier later with `/minion give <player> <id> [tier]`)*.
 {% endtab %}
 
 {% tab title="YAML Recipes (All 4 Archetypes)" %}
-Define custom minions under `custom-minions:` in `plugins/MinionX/minions.yml`, then run **`/minion reload`** and test with `/minion give <player> minion <id> 1`:
+Define custom minions under `custom-minions:` in `plugins/MinionX/minions.yml`, then run **`/minion reload`** and test with `/minion give <player> void_crystal 1`:
 
 ```yaml
 # plugins/MinionX/minions.yml
@@ -148,7 +148,7 @@ Once your new minion works cleanly, connect its custom drops across the rest of 
 3. **RPG Skill XP & Quest Commands (`plugins/MinionX/config.yml`):** Register `skill-rewards.types.<minion_id>` for **AuraSkills / EcoSkills / mcMMO** and `collection-commands.types.<minion_id>` for server quests or leaderboards *(see **Offline Catch-Up & Skills**)*.
 4. **Live Verification Commands:**
    - Run `/minion reload` after manual YAML edits.
-   - Spawn & place any tier with `/minion give <player> minion <id> [tier]`.
+   - Spawn & place any tier with `/minion give <player> <type|custom_id> [tier]`.
    - Or browse and spawn from **`/minionx` → Minions Catalog (`Slot 10`)**.
 {% endtab %}
 {% endtabs %}
@@ -234,3 +234,12 @@ gui:
       upgrade-tier: 50
       pickup: 53
 ```
+
+
+---
+
+## 4. Advanced: Engine & Scheduler Internals
+
+- **Bounded Generational Priority Queue (`2.0ms` Budget):** Instead of looping blindly over every idle/sleeping minion on every tick, active loaded minions are ordered by next-due cycle inside a bounded tick queue capped at a **`2.0ms` dispatch budget per tick**. Heavily loaded islands smoothly defer excess dispatches to the next tick rather than spiking MSPT.
+- **Chunk Lifecycle Auto-Pause:** Minions active only inside loaded chunks run live work cycles; unloaded chunks automatically switch over to time-segmented **offline catch-up** when a player returns.
+- **Non-Ticking Entity Optimization:** Minion armor stands disable entity AI ticking and physics movement locks (`setCanMove(false)` + native equipment locks across all slots) to keep entity tick cost near zero.

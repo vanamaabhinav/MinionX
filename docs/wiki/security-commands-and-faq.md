@@ -114,17 +114,21 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 
 ---
 
-## 4. Complete Commands & Permissions Reference
+## 4. Complete Commands, Permissions & LuckPerms Setup
 
 ### Commands
 | Command | Permission | Description |
 |---|---|---|
 | `/minionx` | `minionx.admin` | Opens the 54-slot Operator Hub (aliases: `/minion op`, `/minionsx`, `/mxop`). |
-| `/minion create [type]` | `minionx.admin` | Opens a Creator Studio (`minion`, `fuel`, `skin`, `upgrade`, `storage`). |
+| `/minion create [minion\|upgrade\|fuel\|skin\|storage]` | `minionx.admin` | Opens the requested in-game Creator Studio (defaults to Minion Creator Studio). |
 | `/minion tier [id]` | `minionx.admin` | Opens Global (`tiers.yml`) or Per-Minion (`minions.yml`) Tier Studio. |
-| `/minion give <player> <item> [tier]` | `minionx.admin` | Gives a minion head, fuel, upgrade, skin, or storage chest. |
-| `/minion limit <check\|set\|add\|remove> <player> [n]` | `minionx.admin` | Inspects or edits persistent player minion limits. |
-| `/minion quarantine [on\|off\|status]` | `minionx.admin` | Toggles or checks Emergency Quarantine status. |
+| `/minion give <player> <minion_type\|custom_id> [tier]` | `minionx.admin` | Gives a built-in or custom minion head item (Tiers `I`–`XII+` or custom `max-tier`). |
+| `/minion give <player> <fuel_id>` | `minionx.admin` | Gives a fuel item directly by its `fuels.yml` ID. |
+| `/minion give <player> <upgrade_id>` | `minionx.admin` | Gives a utility upgrade or Slot `28` hopper directly by its `upgrades.yml` ID. |
+| `/minion give <player> skin <skin_id>` | `minionx.admin` | Gives a cosmetic skin token from `skins.yml` *(direct `<skin_id>` also works)*. |
+| `/minion give <player> storage <storage_id> [amount]` | `minionx.admin` | Gives external storage chests from `storages.yml` *(direct `<storage_id> [amount]` also works)*. |
+| `/minion limit <check\|add\|remove\|set> <player> [amount]` | `minionx.admin` | Inspects (`check`) or edits persistent player minion limits (`<player> <amount>`). |
+| `/minion quarantine [on\|off\|status\|toggle]` | `minionx.admin` | Toggles or checks Emergency Quarantine status. |
 | `/minion list` | `minionx.use` | Displays a player's active minions and world coordinates. |
 | `/minion claim` | `minionx.use` | Collects verified escrow items and XP asynchronously; blocks ambiguous entries. |
 | `/minion recover list` | `minionx.admin` | Lists pending, quarantined, or ambiguous escrow operations asynchronously. |
@@ -134,8 +138,8 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 | `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | `minionx.admin` | Audited admin override delivering both items and XP. |
 | `/minion killall` | `minionx.admin` | Removes all active minion entities, holograms, and tasks across worlds cleanly. |
 | `/minion reload` | `minionx.admin` | Hot-reloads YAML configs, registries, quarantine settings, and loaded visuals. |
-| `/minion backup` | `minionx.admin` | Creates an on-demand SQLite or YAML storage snapshot. |
-| `/minion migrate <yaml|sqlite|mysql> confirm` | `minionx.admin` | Migrates minions, tombstones, pending purges, and limits to another backend. |
+| `/minion backup` | `minionx.admin` | Creates an on-demand SQLite (`VACUUM INTO`) or YAML storage snapshot. |
+| `/minion migrate <yaml\|sqlite\|mysql> confirm` | `minionx.admin` | Migrates minions, tombstones, pending purges, and limits to another backend. |
 
 ### Permissions
 | Permission | Default | Effect |
@@ -151,21 +155,28 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 | `minionx.admin.bypass` | `op` | Allows interacting with and releasing quarantined minion instances. |
 | `minionx.quarantine.bypass` | `op` | Allows bypassing global quarantine restrictions alongside `minionx.admin.bypass`. |
 
+### Copy-Paste LuckPerms Role Matrix
+
+```bash
+# Default Player Group (5 global default limit + claims/storage enabled)
+lp group default permission set minionx.use true
+lp group default permission set minionx.storage true
+
+# VIP / Donator Rank (raises placement cap to 15 + unlimited offline catch-up)
+lp group vip permission set minionx.limit.15 true
+lp group vip permission set minionx.offline.unlimited true
+
+# Moderator / Support Staff (inspection + quarantine & protection bypass without Studio editing)
+lp group moderator permission set minionx.bypass.protection true
+lp group moderator permission set minionx.quarantine.bypass true
+
+# Server Administrator (full studios, limits, recovery, backups, migrations)
+lp group admin permission set minionx.admin true
+lp group admin permission set minionx.bypass.limit true
+```
+
 ---
 
-## 5. Frequently Asked Questions (FAQ)
+## 5. Quick FAQ & Diagnostics
 
-**Q: Why did a player get blocked from placing a chest beside their minion storage?**  
-A: MinionX intentionally blocks placing regular or trapped chests directly adjacent to a linked minion storage chest so vanilla double-chest merging cannot bypass withdrawal-only protections or hopper locks.
-
-**Q: If storage disconnects briefly, does MinionX overwrite `config.yml`?**  
-A: No. Consecutive write failures trigger an in-memory runtime quarantine state, preserving your manual `settings.quarantine-mode` setting in `config.yml`. Enabling `quarantine-auto-recovery.enabled: true` lifts runtime quarantine automatically once storage responds.
-
-**Q: When I attach a chest or install a Compactor/Hopper on a `FULL` minion, does it wake automatically?**  
-A: Yes. Linking an external Minion Storage chest, installing a Compactor, Super Compactor 3000, Auto-Smelter, or Automated Shipping hopper (`Slot 28`), upgrading the minion tier, or removing items directly from a linked chest re-evaluates capacity right away—clearing `(Full)` on its hologram and resuming work automatically. Installing a speed-only upgrade on a minion with zero free capacity keeps `(Full)` cleanly without flickering.
-
-**Q: How does Automated Shipping handle items missing from `prices.yml` vs. `0.0`?**  
-A: Missing items fall back to `default-price` (`1.0`). Items explicitly set to `0.0` never sell or get discarded—the minion pauses safely at `FULL` until players clear storage.
-
-**Q: Can custom minions cap below Tier 12 or require multiple ingredients per upgrade?**  
-A: Yes. Set `max-tier` and per-tier `upgrade-requirements` inside `minions.yml` or interactively inside **Tier Studio** (`/minion tier <id>`).
+- **Looking for detailed diagnostics & troubleshooting?** See **[Troubleshooting & FAQ](troubleshooting-and-faq.md)** for compression isolation checks, tier auto-compression limits, `FULL` smart auto-wake rules, MySQL/SQLite migrations, and crash escrow recovery.

@@ -97,7 +97,7 @@ Automated Shipping hoppers operate in **Slot 28** of the Minion Dashboard. Whene
 1. Run **`/minion create upgrade`** *(or **`/minionx`** → **Upgrade Studio**, Smithing Table in **Slot 25**).*
 2. Choose an icon item via **Slot 4** *(hotbar `1–9`, `F` offhand, or cursor drop)* and optional `CustomModelData` at **Slot 6**.
 3. Click **Slot 14 (`Auto-Seller Ratio`)** (`Left +5%` / `Right -5%`) to set your custom payout percentage *(for example, `0.75` for `75%`, or `1.20` for an VIP `120%` hopper)*. Note: `AUTO_SELLER` runs standalone inside **Slot 28**, so enabling it clears competing utility upgrade behaviors automatically.
-4. Click **Save (`Slot 49`)** to persist into `upgrades.yml`, then test with `/minion give <player> upgrade <id> 1`.
+4. Click **Save (`Slot 49`)** to persist into `upgrades.yml`, then test with `/minion give <player> elite_hopper`.
 
 **YAML Alternative (`plugins/MinionX/upgrades.yml`):**
 
@@ -178,3 +178,14 @@ flowchart TD
 {% hint style="info" %}
 Items explicitly configured at **`0.0`** in `prices.yml` are **never sold or deleted**—even with an Enchanted Hopper equipped, the minion holds them safely and pauses cleanly at `FULL`.
 {% endhint %}
+
+
+---
+
+## 5. Advanced: Schema v4 Storage Engine & MySQL 8 Connector/J Notes
+
+- **SQLite WAL Concurrency (`storage.type: SQLITE`):** Applies `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`, and `PRAGMA busy_timeout=5000;` automatically via a pooled single-writer HikariCP connection, enabling lock-free online snapshots via `/minion backup` (`VACUUM INTO`).
+- **MySQL 8 / MariaDB Connection Pooling (`storage.type: MYSQL`):** Runs via `HikariCP 5.1.0` + `mysql-connector-j:8.4.0` loaded automatically by Paper (`libraries:`):
+  - **JDBC Parameters Applied by MinionX:** Appends `?useSSL=<storage.mysql.use-ssl>&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf8&serverTimezone=UTC` automatically (`use-ssl` defaults to `false`), plus prepared-statement caching (`cachePrepStmts=true`, `prepStmtCacheSize=250`, `prepStmtCacheSqlLimit=2048`).
+  - **Single-Server Schema Isolation:** Always dedicate one isolated database schema per server instance (`minions` on Server A, `minions_s2` on Server B). Multi-server live state synchronization across shared schemas is unsupported.
+- **Schema v4 Data Coverage:** Stores placed minion instances (`JOIN` bulk loads), recovery tombstones/escrow operations (`pending_operations`), pending chest purges (`minion_pending_storage_purges`), and persistent player limits (`minion_player_limits`, auto-importing legacy `data/player_limits.yml` when empty).

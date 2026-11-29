@@ -155,7 +155,7 @@ custom-minions:
 
 **Built-In Reference Examples Included in `minions.yml`:**
 - **`ruby_minion` (`max-tier: 7`):** Multi-drop mining setup + mixed custom-item `upgrade-requirements`.
-- **`amethyst` (`MINING`):** Amethyst shards plus tagged essence showcase matching custom `prices.yml` entries.
+- **`amethyst` (`MINER`):** Amethyst shards plus tagged essence showcase matching custom `prices.yml` entries.
 - **`spider_example` (`COMBAT`):** Multi-drop combat loot *(String + Spider Eye)* demonstration.
 {% endtab %}
 {% endtabs %}

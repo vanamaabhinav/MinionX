@@ -2,22 +2,28 @@
 
 * [Overview](README.md)
 
-## Core Mechanics
+## Getting Started
+* [Installation & Quick Start](installation-and-quickstart.md)
 * [Creating Minions & Dashboard](dashboard-and-work-cycles.md)
-* [Economy & Storage Chests](economy-and-storage.md)
-* [Offline Catch-Up & Skills](offline-catchup-and-skills.md)
+* [Tutorial: My First Custom Minion](first-custom-minion-tutorial.md)
 
-## Progression & Customization
+## Core Systems & Customization
+* [Economy & Storage Chests](economy-and-storage.md)
 * [Upgrades & Fuels](upgrades-and-fuels.md)
 * [Skins, Tiers & Multi-Drops](skins-tiers-and-drops.md)
 * [Dialogue & Visuals](dialogue-and-visuals.md)
 
-## Management & Setup
+## Operations & Integrations
 * [Studios & Operator Hub](studios-and-operator-hub.md)
+* [Offline Catch-Up & Skills](offline-catchup-and-skills.md)
 * [Configs & Integrations](configs-and-integrations.md)
+* [Security, Commands & Permissions](security-commands-and-faq.md)
 
-## Security & Reference
-* [Security, Commands & FAQ](security-commands-and-faq.md)
+## Reference & Developers
+* [Troubleshooting & FAQ](troubleshooting-and-faq.md)
+* [Developer API & Events](developer-api.md)
 
-## Release Notes
+## Community & Resources
+* [Store & Download (BuiltByBit)](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/)
 * [Updates & Changelog](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/updates)
+* [Discord Support & Bug Reports](https://discord.gg/b8VeXPQmSQ)
