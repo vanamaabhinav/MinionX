@@ -182,7 +182,7 @@ Low-level architectural specifications kept here for plugin developers and netwo
 
 - **Scheduler Dispatch Budget:** Loaded minions run inside a bounded generational priority queue capped at **`2.0ms` (`2_000_000 ns`)** per server tick; any excess dispatches defer smoothly to the following tick.
 - **Display Entity Optimization (`TARGETED` Mode):** Holograms set the Display entity view-range scalar to `0.1f`, relying on client distance clipping with zero server raycast overhead.
-- **Runtime `libraries:` (`plugin.yml`):** Paper downloads `com.zaxxer:HikariCP:5.1.0` and `com.mysql:mysql-connector-j:8.4.0` at boot, keeping `MinionX-1.0.4.jar` shaded at `~737 KB` (`bStats` `3.2.1` relocated).
+- **Runtime `libraries:` (`plugin.yml`):** Paper downloads `com.zaxxer:HikariCP:5.1.0` and `com.mysql:mysql-connector-j:8.4.0` at boot, keeping `MinionX-1.0.4.jar` shaded at `~720 KB` (`719.9 KiB`; `bStats` `3.2.1` relocated).
 - **SQLite WAL Pragmas (`storage.type: SQLITE`):** Applies `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`, and `PRAGMA busy_timeout=5000;` over a single pooled HikariCP connection; `/minion backup` executes online `VACUUM INTO`.
 - **MySQL 8 / MariaDB JDBC Parameters (`storage.type: MYSQL`):** Builds `?useSSL=<storage.mysql.use-ssl>&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf8&serverTimezone=UTC` with prepared-statement caching (`cachePrepStmts=true`, `prepStmtCacheSize=250`, `prepStmtCacheSqlLimit=2048`). Dedicate one isolated schema per server instance.
 - **Schema v4 Persistence:** Stores placed minion snapshots (`JOIN` bulk loads), escrow/recovery tombstones (`pending_operations`), pending chest purges (`minion_pending_storage_purges`), and persistent player caps (`minion_player_limits`).

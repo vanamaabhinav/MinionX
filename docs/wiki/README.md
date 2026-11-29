@@ -21,7 +21,7 @@ layout:
 # MinionX Official Wiki (`v1.0.4`)
 
 {% hint style="success" %}
-**Built for Server Owners & Players (`v1.0.4`):** Every feature works through both live **In-Game Studios (`/minionx`)** and clean modular YAML files, engineered for lag-free Paper servers (`~737 KB` lightweight plugin) with automatic YAML, SQLite, or MySQL data saving.
+**Built for Server Owners & Players (`v1.0.4`):** Every feature works through both live **In-Game Studios (`/minionx`)** and clean modular YAML files, engineered for lag-free Paper servers (`~720 KB` lightweight plugin) with automatic YAML, SQLite, or MySQL data saving.
 {% endhint %}
 
 ---
@@ -49,7 +49,7 @@ layout:
   </thead>
   <tbody>
     <tr>
-      <td><strong>Installation &amp; Quick Start</strong><br>Server requirements, Folia &amp; Paper compatibility, automatic driver setup, and 11 YAML configs.</td>
+      <td><strong>Installation &amp; Quick Start</strong><br>Server requirements, Folia &amp; Paper compatibility, automatic driver setup, and generated YAML configs.</td>
       <td><a href="installation-and-quickstart.md">Installation &amp; Quick Start</a></td>
     </tr>
     <tr>
@@ -85,7 +85,7 @@ layout:
       <td><a href="offline-catchup-and-skills.md">Offline Catch-Up &amp; Skills</a></td>
     </tr>
     <tr>
-      <td><strong>Configs &amp; Integrations</strong><br>11 modular configs, MythicMobs, BentoBox/SuperiorSkyblock2 compatibility, and placeholders.</td>
+      <td><strong>Configs &amp; Integrations</strong><br>10 modular configs (+ head library), MythicMobs, BentoBox/SuperiorSkyblock2 compatibility, and placeholders.</td>
       <td><a href="configs-and-integrations.md">Configs &amp; Integrations</a></td>
     </tr>
     <tr>

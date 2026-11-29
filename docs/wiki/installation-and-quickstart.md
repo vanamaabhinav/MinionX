@@ -1,11 +1,11 @@
 ---
-description: "Server compatibility (Java 17/21, Paper/Purpur/Pufferfish, Folia status), simple drag-and-drop installation, all 11 generated config files, and a quick smoke test."
+description: "Server compatibility (Java 17/21, Paper/Purpur/Pufferfish, Folia status), simple drag-and-drop installation, all 10 generated config files (+ bundled head library), and a quick smoke test."
 icon: download
 ---
 
 # Installation & Quick Start Deployment
 
-MinionX is built for Paper-based Minecraft servers with lag-free minion scheduling, offline production catch-up, and a lightweight (`~737 KB`) plugin file that downloads database drivers automatically if needed.
+MinionX is built for Paper-based Minecraft servers with lag-free minion scheduling, offline production catch-up, and a lightweight (`~720 KB`) plugin file that downloads database drivers automatically if needed.
 
 ---
 
@@ -20,7 +20,7 @@ MinionX is built for Paper-based Minecraft servers with lag-free minion scheduli
 | **Folia** | — | **Not Currently Supported *(Planned)*** | Multi-threaded Folia region scheduling is not yet supported. |
 
 ### Zero Manual Driver Downloads Needed
-- MinionX stays small (`~737 KB`) and automatically lets Paper fetch optional MySQL/database pooling drivers on first startup—so there are no extra dependency JARs to download manually. *(SQLite works completely offline out of the box.)*
+- MinionX stays small (`~720 KB`) and automatically lets Paper fetch optional MySQL/database pooling drivers on first startup—so there are no extra dependency JARs to download manually. *(SQLite works completely offline out of the box.)*
 
 ---
 
@@ -43,9 +43,9 @@ Start the server so MinionX loads its required libraries cleanly and initializes
 {% endstep %}
 
 {% step %}
-### Verify All `11` Generated Config Files
-Confirm `plugins/MinionX/` contains all **11 modular YAML config files**:
-`config.yml`, `minions.yml`, `minion_heads.yml`, `tiers.yml`, `fuels.yml`, `upgrades.yml`, `skins.yml`, `storages.yml`, `prices.yml`, `recipes.yml`, and `messages.yml`.
+### Verify Generated Config Files
+Confirm `plugins/MinionX/` generates cleanly with **10 editable YAML config files**:
+`config.yml`, `minions.yml`, `tiers.yml`, `fuels.yml`, `upgrades.yml`, `skins.yml`, `storages.yml`, `prices.yml`, `recipes.yml`, and `messages.yml`. *(The bundled 12-tier skull texture catalog, `minion_heads.yml`, loads automatically from inside the plugin JAR.)*
 {% endstep %}
 {% endstepper %}
 

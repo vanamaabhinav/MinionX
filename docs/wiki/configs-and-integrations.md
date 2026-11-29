@@ -62,21 +62,21 @@ custom-prices:
 
 ---
 
-## 2. All 11 Modular Configuration Files (`plugins/MinionX/`)
+## 2. All 10 Editable Configs (`plugins/MinionX/`) + Bundled Head Library
 
-| File | Responsibility | Modified In-Game By |
-|---|---|---|
-| `config.yml` | Feature toggles, limits, offline caps, nametags, GUI slots, storage backend (`YAML`, `SQLITE`, `MYSQL`), security, skill rewards, commands, and metrics (`metrics.enabled`). | `/minion quarantine`, `/minion reload`, `/minion migrate` |
-| `tiers.yml` | Global default action delays, internal storage slots (`1–15`), and single-item upgrade costs (`1–12+`). | Global Tier Studio (`/minion tier`) |
-| `minions.yml` | `37` built-in minions + `3` multi-item showcases (`amethyst`, `spider_example`, `ruby_minion`), drops, `max-tier` caps, `tier-styles`, and tier overrides. | Minion Creator Studio (`/minion create`) & Per-Minion Tier Studio |
-| `minion_heads.yml` | Tier-by-tier custom skull texture families (`1–12`) used by built-in minions and one-click family copy in Minion Studio. | Shipped defaults |
-| `fuels.yml` | Temporary & permanent fuel definitions, speed buffs, durations, `CustomModelData`, and glint. | Fuel Studio (`/minion create fuel`) |
-| `upgrades.yml` | Standalone shipping hoppers (`AUTO_SELLER`) and multi-behavior upgrades (`AUTO_SMELTER`, `COMPACTOR`, `SUPER_COMPACTOR`, `SPEED_BUFF`, `EXPANDER`, `ITEM_SPREADING`). | Upgrade Studio (`/minion create upgrade`) |
-| `skins.yml` | `55` built-in cosmetic skins plus custom heads, armor types, Hex/RGB dyes, and held tools. | Skin Creator (`/minion create skin`) |
-| `storages.yml` | External minion storage chests (`CHEST`, `BARREL`, `TRAPPED_CHEST`, `ENDER_CHEST`) and `1–27` slot capacities. | Storage Studio (`/minion create storage`) |
-| `prices.yml` | Base NPC sell values (`prices:`), `custom-prices:`, and `default-price` fallback used by Automated Shipping hoppers. | Manual YAML edits |
-| `recipes.yml` | Super Compactor 3000 rules for vanilla and custom-tagged RPG items (`compression-recipes:`). | Manual YAML edits |
-| `messages.yml` | Chat prefix, action feedback, security alerts, Hex color formatting, and archetype dialogues (`dialogues:`). | Manual YAML edits |
+| File | Location | Responsibility | Modified In-Game By |
+|---|---|---|---|
+| `config.yml` | `plugins/MinionX/` | Feature toggles, limits, offline caps, nametags, GUI slots, storage backend (`YAML`, `SQLITE`, `MYSQL`), security, skill rewards, commands, and metrics (`metrics.enabled`). | `/minion quarantine`, `/minion reload`, `/minion migrate` |
+| `tiers.yml` | `plugins/MinionX/` | Global default action delays, internal storage slots (`1–15`), and single-item upgrade costs (`1–12+`). | Global Tier Studio (`/minion tier`) |
+| `minions.yml` | `plugins/MinionX/` | `37` built-in minions + `3` multi-item showcases (`amethyst`, `spider_example`, `ruby_minion`), drops, `max-tier` caps, `tier-styles`, and tier overrides. | Minion Creator Studio (`/minion create`) & Per-Minion Tier Studio |
+| `fuels.yml` | `plugins/MinionX/` | Temporary & permanent fuel definitions, speed buffs, durations, `CustomModelData`, and glint. | Fuel Studio (`/minion create fuel`) |
+| `upgrades.yml` | `plugins/MinionX/` | Standalone shipping hoppers (`AUTO_SELLER`) and multi-behavior upgrades (`AUTO_SMELTER`, `COMPACTOR`, `SUPER_COMPACTOR`, `SPEED_BUFF`, `EXPANDER`, `ITEM_SPREADING`). | Upgrade Studio (`/minion create upgrade`) |
+| `skins.yml` | `plugins/MinionX/` | `55` built-in cosmetic skins plus custom heads, armor types, Hex/RGB dyes, and held tools. | Skin Creator (`/minion create skin`) |
+| `storages.yml` | `plugins/MinionX/` | External minion storage chests (`CHEST`, `BARREL`, `TRAPPED_CHEST`, `ENDER_CHEST`) and `1–27` slot capacities. | Storage Studio (`/minion create storage`) |
+| `prices.yml` | `plugins/MinionX/` | Base NPC sell values (`prices:`), `custom-prices:`, and `default-price` fallback used by Automated Shipping hoppers. | Manual YAML edits |
+| `recipes.yml` | `plugins/MinionX/` | Super Compactor 3000 rules for vanilla and custom-tagged RPG items (`compression-recipes:`). | Manual YAML edits |
+| `messages.yml` | `plugins/MinionX/` | Chat prefix, action feedback, security alerts, Hex color formatting, and archetype dialogues (`dialogues:`). | Manual YAML edits |
+| `minion_heads.yml` | *Bundled in JAR* | Built-in 12-tier skull texture families (`1–12`) used automatically and available for one-click family copy in Minion Studio. | Shipped defaults |
 
 ---
 

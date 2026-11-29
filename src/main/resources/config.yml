@@ -473,10 +473,9 @@ security:
 # UPDATES & METRICS
 # ==============================================================================
 update-checker:
-  # Asynchronously checks the GitHub API on startup to see if a newer version
-  # of MinionX has been released. If an update is available, notifies console
-  # and operators upon joining. Does not block server startup.
-  enabled: true
+  # Closed-source BuiltByBit releases: remote update polling is disabled by default.
+  # Check https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/updates for releases.
+  enabled: false
 
 metrics:
   # Sends anonymous plugin usage statistics to bStats.org (e.g. server version,
