@@ -1130,6 +1130,74 @@ public class MinionStorage implements AutoCloseable {
         }
     }
 
+    /**
+     * Synchronizes the pre-payout minion snapshot across YAML/SQLite/MySQL before atomically
+     * reserving payout coins, preventing false aborts between periodic 5-minute auto-saves.
+     */
+    public synchronized DatabaseStorage.PayoutReservationResult syncPrePayoutAndReserveAtomic(
+            DatabaseStorage.MinionSnapshot prePayoutSnapshot,
+            String operationId,
+            UUID minionId,
+            UUID playerUuid,
+            double amount,
+            long revision) {
+        if (prePayoutSnapshot == null || operationId == null || minionId == null || playerUuid == null
+                || !Double.isFinite(amount) || amount < 0.0001) {
+            return DatabaseStorage.PayoutReservationResult.FAILED_CONFIRMED_ROLLBACK;
+        }
+        if (tombstoneSet.contains(minionId)) {
+            return DatabaseStorage.PayoutReservationResult.FAILED_CONFIRMED_ROLLBACK;
+        }
+
+        if (databaseStorage != null) {
+            boolean synced = databaseStorage.saveSnapshots(List.of(prePayoutSnapshot));
+            if (!synced) {
+                quarantineMinion(minionId);
+                return DatabaseStorage.PayoutReservationResult.UNKNOWN_OUTCOME;
+            }
+        } else {
+            try {
+                YamlConfiguration config;
+                if (dataFile.exists() && dataFile.length() > 0) {
+                    config = YamlConfiguration.loadConfiguration(dataFile);
+                } else {
+                    config = new YamlConfiguration();
+                    config.set("schema-version", 2);
+                }
+                String path = "minions." + minionId.toString();
+                long currentRev = config.getLong(path + ".state-revision", -1L);
+                if (!config.contains(path) || currentRev < revision) {
+                    populateConfigSectionFromSnapshot(config, prePayoutSnapshot);
+                    if (config.get("schema-version") == null) {
+                        config.set("schema-version", 2);
+                    }
+                    if (!writeYamlAtomically(config.saveToString())) {
+                        quarantineMinion(minionId);
+                        return DatabaseStorage.PayoutReservationResult.UNKNOWN_OUTCOME;
+                    }
+                }
+            } catch (Exception e) {
+                logSevere("Failed to sync pre-payout YAML snapshot for " + minionId, e);
+                quarantineMinion(minionId);
+                return DatabaseStorage.PayoutReservationResult.UNKNOWN_OUTCOME;
+            }
+        }
+
+        lastSavedRevisions.put(minionId, revision);
+        pendingMutations.computeIfPresent(minionId, (k, current) -> {
+            if (current.isTombstone()) {
+                return current;
+            }
+            return current.stateRevision() <= revision ? null : current;
+        });
+
+        DatabaseStorage.PayoutReservationResult res = reservePayoutAtomic(operationId, minionId, playerUuid, amount, revision);
+        if (res == DatabaseStorage.PayoutReservationResult.RESERVED) {
+            lastSavedRevisions.put(minionId, revision + 1);
+        }
+        return res;
+    }
+
     public synchronized DatabaseStorage.PayoutReservationResult reservePayoutAtomic(String operationId, UUID minionId, UUID playerUuid, double amount, long revision) {
         if (operationId == null || minionId == null || playerUuid == null || !Double.isFinite(amount) || amount < 0.0001) {
             return DatabaseStorage.PayoutReservationResult.FAILED_CONFIRMED_ROLLBACK;

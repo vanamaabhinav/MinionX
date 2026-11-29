@@ -459,6 +459,22 @@ public class Minion {
         }
     }
 
+    /**
+     * Restores reserved payout coins back into live shipping balance without advancing stateRevision,
+     * keeping in-memory revision aligned when persistence reservation rolled back or is explicitly synced.
+     */
+    public synchronized void restoreReservedCoins() {
+        if (this.reservedShippingCoins <= 0.0) {
+            return;
+        }
+        double normalized = java.math.BigDecimal.valueOf(this.reservedShippingCoins)
+                .setScale(4, java.math.RoundingMode.HALF_UP).doubleValue();
+        this.reservedShippingCoins = 0.0;
+        long addMicros = Math.round(normalized * 1_000_000.0);
+        this.shippingCoinsMicros = Math.addExact(this.shippingCoinsMicros, addMicros);
+        this.shippingCoins = this.shippingCoinsMicros / 1_000_000.0;
+    }
+
     public synchronized void commitReservedCoins() {
         this.reservedShippingCoins = 0.0;
         advanceStateRevision();
@@ -1074,6 +1090,10 @@ public class Minion {
 
     public long advanceStateRevision() {
         return stateRevision.incrementAndGet();
+    }
+
+    public long ensureMinimumStateRevision(long minRevision) {
+        return stateRevision.updateAndGet(cur -> Math.max(cur, minRevision));
     }
 
     public long getSchedulingGeneration() {

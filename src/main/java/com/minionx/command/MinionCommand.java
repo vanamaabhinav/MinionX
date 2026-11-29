@@ -252,10 +252,11 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             }
             ItemStack customItem = MinionItemFactory.createCustomMinionItem(customDef, tier, 0);
             giveItemSafely(target, customItem);
-            sender.sendMessage(ColorUtil.color("&aGave " + customDef.getDisplayName() + " Minion "
+            String formattedTitle = ColorUtil.formatMinionTitle(customDef.getDisplayName());
+            sender.sendMessage(ColorUtil.color("&aGave " + formattedTitle + " "
                     + MinionTier.toRoman(tier) + " to " + target.getName() + "."));
             target.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
-                    "&aYou received a " + customDef.getDisplayName() + " Minion " + MinionTier.toRoman(tier) + "!"));
+                    "&aYou received a " + formattedTitle + " " + MinionTier.toRoman(tier) + "!"));
             return;
         }
 
@@ -297,10 +298,11 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         ItemStack minionItem = MinionItemFactory.createMinionItem(type, tier, 0);
         giveItemSafely(target, minionItem);
 
-        sender.sendMessage(ColorUtil.color("&aGave " + type.getDisplayName() + " Minion " + MinionTier.toRoman(tier)
+        String formattedType = ColorUtil.formatMinionTitle(type.getDisplayName());
+        sender.sendMessage(ColorUtil.color("&aGave " + formattedType + " " + MinionTier.toRoman(tier)
                 + " to " + target.getName() + "."));
         target.sendMessage(ColorUtil.getPrefix() + ColorUtil
-                .color("&aYou received a " + type.getDisplayName() + " Minion " + MinionTier.toRoman(tier) + "!"));
+                .color("&aYou received a " + formattedType + " " + MinionTier.toRoman(tier) + "!"));
     }
 
     private void giveItemSafely(Player target, ItemStack item) {
@@ -410,7 +412,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             String coords = loc != null ? String.format("%d, %d, %d", loc.getBlockX(), loc.getBlockY(), loc.getBlockZ())
                     : "Unknown";
             player.sendMessage(
-                    ColorUtil.color("&e- &a" + m.getDisplayName() + " Minion " + MinionTier.toRoman(m.getTier()) +
+                    ColorUtil.color("&e- &a" + ColorUtil.formatMinionTitle(m.getDisplayName()) + " " + MinionTier.toRoman(m.getTier()) +
                             " &7at &f[" + coords + "] &7- " + m.getState().getDisplayStatus()));
         }
     }

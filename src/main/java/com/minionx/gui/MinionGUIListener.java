@@ -997,8 +997,10 @@ public class MinionGUIListener implements Listener {
             return;
         }
 
-        // 2. Main-Thread State Ownership: capture DB revision and reserve coins in dual-balance model
+        // 2. Main-Thread State Ownership: capture pre-payout snapshot before reserving live balance
         long dbRev = minion.getStateRevision();
+        com.minionx.storage.DatabaseStorage.MinionSnapshot prePayoutSnapshot =
+                com.minionx.storage.DatabaseStorage.MinionSnapshot.fromMinion(minion);
         if (!minion.reserveClaimableCoins(normalizedCoins)) {
             storage.releasePayoutLock(minion.getMinionId());
             return;
@@ -1008,9 +1010,10 @@ public class MinionGUIListener implements Listener {
         UUID minionId = minion.getMinionId();
         UUID playerUuid = player.getUniqueId();
 
-        // 3. Dispatch atomic reservation to persistence
+        // 3. Flush pre-payout snapshot and dispatch atomic reservation across YAML/SQLite/MySQL
         storage.getPersistenceExecutor().submit(() -> {
-            DatabaseStorage.PayoutReservationResult reservationResult = storage.reservePayoutAtomic(opId, minionId, playerUuid, normalizedCoins, dbRev);
+            DatabaseStorage.PayoutReservationResult reservationResult =
+                    storage.syncPrePayoutAndReserveAtomic(prePayoutSnapshot, opId, minionId, playerUuid, normalizedCoins, dbRev);
             if (reservationResult == DatabaseStorage.PayoutReservationResult.UNKNOWN_OUTCOME) {
                 // Ambiguous commit, attempted replay, or rollback failure: keep payout lock and retain reserved balance!
                 Runnable quarantineNotify = () -> {
@@ -1029,7 +1032,7 @@ public class MinionGUIListener implements Listener {
             if (reservationResult == DatabaseStorage.PayoutReservationResult.ALREADY_CONFIRMED) {
                 // Payout was already completed previously: restore tentatively reserved live balance and release lock
                 Runnable alreadyConfirmedTask = () -> {
-                    minion.cancelReservedCoins();
+                    minion.restoreReservedCoins();
                     storage.releasePayoutLock(minionId);
                     if (player.isOnline()) {
                         player.sendMessage(ColorUtil.color("&eThis automated shipping payout has already been processed."));
@@ -1044,9 +1047,9 @@ public class MinionGUIListener implements Listener {
             }
 
             if (reservationResult == DatabaseStorage.PayoutReservationResult.FAILED_CONFIRMED_ROLLBACK) {
-                // Reservation cleanly failed: restore live balance on main thread and release lock
+                // Reservation cleanly failed without modifying storage: restore live balance preserving revision
                 Runnable restoreTask = () -> {
-                    minion.cancelReservedCoins();
+                    minion.restoreReservedCoins();
                     storage.releasePayoutLock(minionId);
                     if (player.isOnline()) {
                         player.sendMessage(ColorUtil.color("&cFailed to secure payout ledger. Payout aborted."));
@@ -1068,6 +1071,7 @@ public class MinionGUIListener implements Listener {
 
                 if (result.isSuccess()) {
                     minion.commitReservedCoins();
+                    minion.ensureMinimumStateRevision(dbRev + 1);
                     storage.getPersistenceExecutor().submit(() -> {
                         boolean confirmed = false;
                         try {
@@ -1106,7 +1110,8 @@ public class MinionGUIListener implements Listener {
                         boolean finalRolledBack = rolledBack;
                         Runnable mainRestore = () -> {
                             if (finalRolledBack) {
-                                minion.cancelReservedCoins();
+                                minion.restoreReservedCoins();
+                                minion.ensureMinimumStateRevision(dbRev + 2);
                                 storage.releasePayoutLock(minionId);
                                 if (player.isOnline()) {
                                     player.sendMessage(ColorUtil.color("&cEconomy deposit failed (" + result.errorMessage() + "). Coins restored to minion."));

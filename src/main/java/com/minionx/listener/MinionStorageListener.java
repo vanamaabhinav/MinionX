@@ -207,10 +207,11 @@ public class MinionStorageListener implements Listener {
             tile.update();
         }
 
+        String formattedTitle = ColorUtil.formatMinionTitle(targetMinion.getDisplayName());
         if (unlinked.size() > 1) {
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aPlaced between multiple minions! Linked storage to adjacent &e" + targetMinion.getDisplayName() + " Minion &a(facing direction)."));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aPlaced between multiple minions! Linked storage to adjacent &e" + formattedTitle + " &a(facing direction)."));
         } else {
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aLinked storage to adjacent &e" + targetMinion.getDisplayName() + " Minion&a!"));
+            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aLinked storage to adjacent &e" + formattedTitle + "&a!"));
         }
         player.playSound(player.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1.0f, 1.2f);
     }
@@ -342,7 +343,7 @@ public class MinionStorageListener implements Listener {
         minion.unlinkStorage();
         com.minionx.visual.MinionHologram.updateHologram(minion);
         persistMinionState(minion);
-        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&eRemoved Minion Storage chest and unlinked from " + minion.getDisplayName() + " Minion."));
+        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&eRemoved Minion Storage chest and unlinked from " + ColorUtil.formatMinionTitle(minion.getDisplayName()) + "."));
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
     }
 

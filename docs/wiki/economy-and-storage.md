@@ -55,12 +55,20 @@ Row 3: 18  19  20  21  22  23  24  25  26
 By default (`use-custom-layouts: false`), MinionX calculates symmetrical slots outward from Slot `13` automatically. To customize exact slot positions for any capacity size in `plugins/MinionX/storages.yml`, set `use-custom-layouts: true` and list exact `0–26` indices under `layouts:` matching your chest's `capacity` *(the list length must equal the capacity, or MinionX safely uses the default layout)*:
 
 ```yaml
-# plugins/MinionX/storages.yml
+# plugins/MinionX/storages.yml (Paired Example: 5-slot cross storage + custom layout)
+storages:
+  emerald_vault:
+    display-name: "&2Emerald Cross Vault"
+    capacity: 5
+    material: BARREL
+    lore:
+      - "&7Stores &e5 slots &7in a custom cross pattern."
+
 storage-layouts:
-  use-custom-layouts: false
+  use-custom-layouts: true
   layouts:
+    5: [4, 10, 13, 16, 22]                # 5 slots arranged in a "+" cross around Slot 13
     9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
-    15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]
 ```
 
 **Test In-Game:** Run `/minion give <player> storage void_vault 1` and place it directly adjacent (`North`, `South`, `East`, or `West`) to any minion.
@@ -182,7 +190,7 @@ flowchart TD
 1. **Exact Payout Formula:** `coins_earned = base_item_price × sell-ratio × item_amount`.
 2. **Dynamic Enchanted Pricing:** Compressed Enchanted drops created by Super Compactor 3000 automatically compute `input-amount × base_input_material_price` unless you define an explicit override under `custom-prices:`.
 3. **Waking `FULL` Minions Immediately:** Dropping any built-in or custom `AUTO_SELLER` hopper into **Slot 28** on an already-`FULL` sleeping minion checks whether its active drop can be sold (`price > 0.0`), immediately clears `FULL`, and resumes production.
-4. **Safe Coin Holding & Vault Claiming:** Earned coins accumulate safely in **Slot 28** and pay out via **Vault** (or **RoyaleEconomy**) on Left-click, **Collect All (Slot 48)**, or Shift-click retrieval—never disappearing if Vault isn't loaded yet.
+4. **Safe Coin Holding & Vault Linking:** Earned coins accumulate safely in **Slot 28** and pay out through **Vault** on Left-click, **Collect All (Slot 48)**, or Shift-click retrieval. Any economy plugin that hooks into Vault (**EssentialsX**, **CMI**, **CoinsEngine**, **RoyaleEconomy**) receives deposits automatically—Vault must be installed on your server alongside your economy plugin.
 
 {% hint style="info" %}
 Items explicitly configured at **`0.0`** in `prices.yml` are **never sold or deleted**—even with an Enchanted Hopper equipped, the minion holds them safely and pauses cleanly at `FULL`.

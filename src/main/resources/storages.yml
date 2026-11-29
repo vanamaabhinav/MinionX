@@ -94,7 +94,19 @@ storages:
 storage-layouts:
   use-custom-layouts: false
   layouts: {}
-  # Example overriding 9-slot and 15-slot chests:
-  # layouts:
-  #   9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
-  #   15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]
+  # ----------------------------------------------------------------------------
+  # Paired Example: Custom Storage Chest ("emerald_vault") + Custom Layout
+  # ----------------------------------------------------------------------------
+  # Step 1: Define your custom chest under `storages:` above:
+  #   emerald_vault:
+  #     display-name: "&2Emerald Cross Vault"
+  #     capacity: 5
+  #     material: BARREL
+  #     lore:
+  #       - "&7Stores &e5 slots &7in a custom cross pattern."
+  #
+  # Step 2: Set `use-custom-layouts: true` above and map capacity `5` below:
+  #   layouts:
+  #     5: [4, 10, 13, 16, 22]   # 5 slots arranged as a "+" cross around Slot 13
+  #     9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
+  #     15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]

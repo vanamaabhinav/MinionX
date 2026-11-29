@@ -297,7 +297,7 @@ public class OperatorGUI {
                         inv.setItem(i, border);
 
                 inv.setItem(4, createNamedItem(Material.CHEST,
-                                ColorUtil.color("&b" + type.getDisplayName() + " Minion Tiers (I to XII)"),
+                                ColorUtil.color("&b" + ColorUtil.formatMinionTitle(type.getDisplayName()) + " Tiers (I to XII)"),
                                 List.of(ColorUtil.color("&7Click any tier to receive that minion item."),
                                                 ColorUtil.color("&7Shift-Click to receive a full stack."))));
 
@@ -334,7 +334,7 @@ public class OperatorGUI {
                 int max = Math.min(def.getMaxTier(), tierSlots.length);
 
                 inv.setItem(4, createNamedItem(Material.CHEST,
-                                ColorUtil.color("&b" + def.getDisplayName() + " Minion Tiers (I to "
+                                ColorUtil.color("&b" + ColorUtil.formatMinionTitle(def.getDisplayName()) + " Tiers (I to "
                                                 + MinionTier.toRoman(max) + ")"),
                                 List.of(ColorUtil.color("&7Click any tier to receive that minion item."),
                                                 ColorUtil.color("&7Shift-Click to receive a full stack."))));
