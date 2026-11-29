@@ -425,30 +425,6 @@ messages:
   no-mobs-in-range-status: "&cNo Mobs in Range!"
 
 # ==============================================================================
-# MINION STORAGE SYMMETRICAL SLOT CONFIGURATION
-# ==============================================================================
-# When players open a linked Minion Storage chest (Small, Medium, Large, etc.),
-# MinionX displays a 27-slot chest GUI. By default, unlocked slots are calculated
-# mathematically to radiate symmetrically outward from the exact center (Slot 13):
-#
-#   Capacity 1  -> [13]
-#   Capacity 3  -> [12, 13, 14]
-#   Capacity 9  -> Full row 2: [9, 10, 11, 12, 13, 14, 15, 16, 17]
-#   Capacity 15 -> Symmetrical grid across rows 1, 2, 3
-#   Capacity 27 -> Entire 27-slot inventory unlocked
-#
-# If you prefer to manually define specific slot patterns for each capacity level,
-# set `use-custom-layouts: true` and configure the slot lists below:
-# ==============================================================================
-storage-layouts:
-  use-custom-layouts: false
-  # Example custom layout definition:
-  # layouts:
-  #   9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
-  #   15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]
-
-
-# ==============================================================================
 # MINION ACCESS & CO-OP SECURITY
 # ==============================================================================
 security:

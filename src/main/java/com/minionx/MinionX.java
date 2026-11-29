@@ -247,6 +247,7 @@ public class MinionX extends JavaPlugin {
 
         boolean storageEnabled = com.minionx.util.FeatureToggle.isStorageChestsEnabled();
         this.storagesConfig = loadSubConfig("storages.yml", storageEnabled);
+        com.minionx.util.FeatureToggle.reload(getConfig(), this.messagesConfig, this.storagesConfig);
 
         org.bukkit.configuration.ConfigurationSection tiersSec = tiersConfig.contains("tiers")
                 ? tiersConfig.getConfigurationSection("tiers")

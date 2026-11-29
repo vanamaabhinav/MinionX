@@ -72,7 +72,7 @@ custom-prices:
 | `fuels.yml` | `plugins/MinionX/` | Temporary & permanent fuel definitions, speed buffs, durations, `CustomModelData`, and glint. | Fuel Studio (`/minion create fuel`) |
 | `upgrades.yml` | `plugins/MinionX/` | Standalone shipping hoppers (`AUTO_SELLER`) and multi-behavior upgrades (`AUTO_SMELTER`, `COMPACTOR`, `SUPER_COMPACTOR`, `SPEED_BUFF`, `EXPANDER`, `ITEM_SPREADING`). | Upgrade Studio (`/minion create upgrade`) |
 | `skins.yml` | `plugins/MinionX/` | `55` built-in cosmetic skins plus custom heads, armor types, Hex/RGB dyes, and held tools. | Skin Creator (`/minion create skin`) |
-| `storages.yml` | `plugins/MinionX/` | External minion storage chests (`CHEST`, `BARREL`, `TRAPPED_CHEST`, `ENDER_CHEST`) and `1–27` slot capacities. | Storage Studio (`/minion create storage`) |
+| `storages.yml` | `plugins/MinionX/` | External minion storage chests (`CHEST`, `BARREL`, `TRAPPED_CHEST`, `ENDER_CHEST`), `1–27` capacities, and `storage-layouts`. | Storage Studio (`/minion create storage`) |
 | `prices.yml` | `plugins/MinionX/` | Base NPC sell values (`prices:`), `custom-prices:`, and `default-price` fallback used by Automated Shipping hoppers. | Manual YAML edits |
 | `recipes.yml` | `plugins/MinionX/` | Super Compactor 3000 rules for vanilla and custom-tagged RPG items (`compression-recipes:`). | Manual YAML edits |
 | `messages.yml` | `plugins/MinionX/` | Chat prefix, action feedback, security alerts, Hex color formatting, and archetype dialogues (`dialogues:`). | Manual YAML edits |

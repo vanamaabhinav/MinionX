@@ -42,16 +42,25 @@ storages:
       - "&ePlace North/South/East/West of minion!"
 ```
 
-*(Optional)* Override symmetrical center-outward slot layouts per capacity size in `plugins/MinionX/config.yml`:
+### Custom Storage Chest Slot Layouts (`storages.yml`)
+
+Every linked chest opens a **27-slot GUI (`0–26`)** centered on **Slot `13`**:
+
+```text
+Row 1:  0   1   2   3   4   5   6   7   8
+Row 2:  9  10  11  12 [13] 14  15  16  17   (13 = exact center)
+Row 3: 18  19  20  21  22  23  24  25  26
+```
+
+By default (`use-custom-layouts: false`), MinionX calculates symmetrical slots outward from Slot `13` automatically. To customize exact slot positions for any capacity size in `plugins/MinionX/storages.yml`, set `use-custom-layouts: true` and list exact `0–26` indices under `layouts:` matching your chest's `capacity` *(the list length must equal the capacity, or MinionX safely uses the default layout)*:
 
 ```yaml
-# plugins/MinionX/config.yml
+# plugins/MinionX/storages.yml
 storage-layouts:
   use-custom-layouts: false
-  # Set true to map exact 0-26 GUI slot numbers per capacity size:
-  # layouts:
-  #   9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
-  #   15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]
+  layouts:
+    9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
+    15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]
 ```
 
 **Test In-Game:** Run `/minion give <player> storage void_vault 1` and place it directly adjacent (`North`, `South`, `East`, or `West`) to any minion.

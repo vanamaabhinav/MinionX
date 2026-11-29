@@ -31,14 +31,22 @@ public class FeatureToggle {
         MinionX plugin = MinionX.getInstance();
         FileConfiguration config = plugin != null ? plugin.getConfig() : null;
         FileConfiguration msgConfig = plugin != null ? plugin.getMessagesConfig() : null;
-        reload(config, msgConfig);
+        FileConfiguration storagesConfig = plugin != null ? plugin.getStoragesConfig() : null;
+        reload(config, msgConfig, storagesConfig);
     }
 
     public static void reload(FileConfiguration config) {
-        reload(config, null);
+        reload(config, null, null);
     }
 
     public static void reload(FileConfiguration config, FileConfiguration msgConfig) {
+        reload(config, msgConfig, null);
+    }
+
+    /**
+     * Reloads feature toggles from config.yml, messages.yml, and storages.yml.
+     */
+    public static void reload(FileConfiguration config, FileConfiguration msgConfig, FileConfiguration storagesConfig) {
         // 1. Visual & Audio Toggles (supports new 'features.*' and legacy 'settings.*' paths)
         animationsEnabled = getBooleanWithFallback(config, "features.enable-animations", "settings.enable-animations", true);
         soundsEnabled = getBooleanWithFallback(config, "features.enable-sounds", "settings.enable-sounds", true);
@@ -68,8 +76,8 @@ public class FeatureToggle {
         skinsEnabled = config == null || config.getBoolean("features.skins", true);
         storageChestsEnabled = config == null || config.getBoolean("features.storage-chests", true);
 
-        // 5. Storage Custom Layouts
-        customStorageLayoutsEnabled = config != null && config.getBoolean("storage-layouts.use-custom-layouts", false);
+        // 5. Storage Custom Layouts (configured in storages.yml)
+        customStorageLayoutsEnabled = storagesConfig != null && storagesConfig.getBoolean("storage-layouts.use-custom-layouts", false);
 
         // 6. Nametags Mode (valid modes: ALWAYS, TARGETED, DISABLED)
         if (config != null && config.contains("nametags.mode")) {

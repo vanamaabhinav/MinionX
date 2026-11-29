@@ -4,6 +4,7 @@ import com.minionx.api.FuelRegistry;
 import com.minionx.api.MinionSkinRegistry;
 import com.minionx.api.MinionStorageRegistry;
 import com.minionx.api.UpgradeRegistry;
+import com.minionx.gui.SymmetricalSlotCalculator;
 import com.minionx.util.FeatureToggle;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterAll;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,10 +71,12 @@ public class FeatureToggleTest {
         config.set("settings.enable-particles", false);
         config.set("settings.geyser-touch-friendly", false);
         config.set("dialogues.enabled", false);
-        config.set("storage-layouts.use-custom-layouts", true);
         config.set("nametags.mode", "TARGETED");
 
-        FeatureToggle.reload(config);
+        YamlConfiguration storages = new YamlConfiguration();
+        storages.set("storage-layouts.use-custom-layouts", true);
+
+        FeatureToggle.reload(config, null, storages);
 
         assertFalse(FeatureToggle.isFuelsEnabled());
         assertFalse(FeatureToggle.isUpgradesEnabled());
@@ -139,5 +144,25 @@ public class FeatureToggleTest {
 
         MinionStorageRegistry.load();
         assertTrue(MinionStorageRegistry.getAll().isEmpty(), "MinionStorageRegistry should be completely empty when storage chests are disabled");
+    }
+
+    @Test
+    @DisplayName("Custom storage-layouts loaded from storages.yml should support layouts.<capacity> and validate slot bounds")
+    void testCustomStorageLayoutsFromStoragesYml() {
+        YamlConfiguration storages = new YamlConfiguration();
+        storages.set("storage-layouts.use-custom-layouts", true);
+        storages.set("storage-layouts.layouts.3", List.of(10, 13, 16));
+        storages.set("storage-layouts.9", List.of(10, 11, 12, 13, 14, 15, 16, 19, 20));
+        // Invalid length and out-of-range index should safely fall back to built-in layouts
+        storages.set("storage-layouts.layouts.4", List.of(1, 2));
+        storages.set("storage-layouts.layouts.2", List.of(12, 99));
+
+        FeatureToggle.reload(new YamlConfiguration(), null, storages);
+
+        assertTrue(FeatureToggle.isCustomStorageLayoutsEnabled());
+        assertEquals(List.of(10, 13, 16), SymmetricalSlotCalculator.getSlots(3, storages));
+        assertEquals(List.of(10, 11, 12, 13, 14, 15, 16, 19, 20), SymmetricalSlotCalculator.getSlots(9, storages));
+        assertEquals(List.of(11, 12, 14, 15), SymmetricalSlotCalculator.getSlots(4, storages));
+        assertEquals(List.of(12, 14), SymmetricalSlotCalculator.getSlots(2, storages));
     }
 }

@@ -71,3 +71,30 @@ storages:
       - "&7storage by &e27 slots&7 (Full chest)."
       - "&7"
       - "&ePlace adjacent to minion to link!"
+
+# ==============================================================================
+# Custom Storage Chest Slot Layouts (Optional)
+# ==============================================================================
+# Every Minion Storage chest opens a 27-slot GUI indexed from 0 to 26:
+#
+#   Row 1:  0   1   2   3   4   5   6   7   8
+#   Row 2:  9  10  11  12 [13] 14  15  16  17   (13 = exact center)
+#   Row 3: 18  19  20  21  22  23  24  25  26
+#
+# By default (use-custom-layouts: false), unlocked slots radiate symmetrically
+# from center Slot 13 (e.g., capacity 3 -> [12, 13, 14], 9 -> 3x3 square, 15 -> 3x5 grid).
+#
+# To use your own custom slot patterns per chest capacity:
+#   1. Set `use-custom-layouts: true` below.
+#   2. Add the capacity number under `layouts:` with a list of 0-26 slot IDs.
+#   3. IMPORTANT: The number of slots in each list MUST match the capacity number
+#      and contain unique valid indices (0-26), otherwise MinionX safely falls back
+#      to the built-in symmetrical layout for that capacity.
+# ==============================================================================
+storage-layouts:
+  use-custom-layouts: false
+  layouts: {}
+  # Example overriding 9-slot and 15-slot chests:
+  # layouts:
+  #   9: [10, 11, 12, 13, 14, 15, 16, 19, 20]
+  #   15: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19]

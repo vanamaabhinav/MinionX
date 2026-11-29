@@ -7,9 +7,8 @@ import java.util.*;
 
 /**
  * Calculates symmetrical 0-indexed slot layouts in a 27-slot chest (3 rows x 9
- * columns)
- * centered at Slot 13 (row 1, column 4).
- * Overridable from config.yml under 'storage-layouts'.
+ * columns) centered at Slot 13 (row 1, column 4).
+ * Overridable from storages.yml under 'storage-layouts'.
  */
 public class SymmetricalSlotCalculator {
 
@@ -56,20 +55,33 @@ public class SymmetricalSlotCalculator {
     }
 
     public static List<Integer> getSlots(int capacity) {
-        int clamped = Math.max(1, Math.min(27, capacity));
-
-        // Check config override
+        FileConfiguration storagesCfg = null;
         try {
-            if (MinionX.getInstance() != null && com.minionx.util.FeatureToggle.isCustomStorageLayoutsEnabled()) {
-                FileConfiguration cfg = MinionX.getInstance().getConfig();
-                if (cfg != null && cfg.isList("storage-layouts." + clamped)) {
-                    List<Integer> custom = cfg.getIntegerList("storage-layouts." + clamped);
-                    if (!custom.isEmpty() && custom.size() == clamped) {
-                        return custom;
-                    }
-                }
+            if (MinionX.getInstance() != null) {
+                storagesCfg = MinionX.getInstance().getStoragesConfig();
             }
         } catch (Throwable ignored) {
+        }
+        return getSlots(capacity, storagesCfg);
+    }
+
+    /**
+     * Resolves unlocked slot indices (0-26) for the given capacity using custom
+     * layouts from storages.yml when enabled, falling back to built-in layouts.
+     */
+    public static List<Integer> getSlots(int capacity, FileConfiguration storagesCfg) {
+        int clamped = Math.max(1, Math.min(27, capacity));
+
+        if (com.minionx.util.FeatureToggle.isCustomStorageLayoutsEnabled() && storagesCfg != null) {
+            List<Integer> custom = null;
+            if (storagesCfg.isList("storage-layouts.layouts." + clamped)) {
+                custom = storagesCfg.getIntegerList("storage-layouts.layouts." + clamped);
+            } else if (storagesCfg.isList("storage-layouts." + clamped)) {
+                custom = storagesCfg.getIntegerList("storage-layouts." + clamped);
+            }
+            if (isValidCustomLayout(custom, clamped)) {
+                return custom;
+            }
         }
 
         List<Integer> builtin = BUILTIN_LAYOUTS.get(clamped);
@@ -82,6 +94,19 @@ public class SymmetricalSlotCalculator {
         for (int i = 0; i < clamped; i++)
             fallback.add(i);
         return fallback;
+    }
+
+    private static boolean isValidCustomLayout(List<Integer> slots, int expectedSize) {
+        if (slots == null || slots.size() != expectedSize) {
+            return false;
+        }
+        Set<Integer> unique = new HashSet<>(expectedSize);
+        for (Integer slot : slots) {
+            if (slot == null || slot < 0 || slot > 26 || !unique.add(slot)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean isSlotUnlocked(int slotIndex, int capacity) {

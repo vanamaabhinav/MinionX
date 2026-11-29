@@ -95,6 +95,9 @@ public class MinionStorageRegistry {
         if (section == null) return;
 
         for (String id : section.getKeys(false)) {
+            if ("storage-layouts".equalsIgnoreCase(id) || "layouts".equalsIgnoreCase(id)) {
+                continue;
+            }
             ConfigurationSection s = section.getConfigurationSection(id);
             if (s == null) continue;
 
