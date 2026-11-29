@@ -1,18 +1,11 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
 site:
-  title: "MinionX Documentation"
+  title: MinionX Documentation
   structure:
     - type: space
       key: wiki
-      title: "User & Buyer Wiki"
+      title: User & Buyer Wiki
       path: wiki
       default: true
       content:
         directory: ./docs/wiki
-
-    - type: space
-      key: admin
-      title: "Admin & Developer Docs"
-      path: admin
-      content:
-        directory: ./docs/admin
