@@ -39,6 +39,20 @@ settings:
 
 - **Circuit-Breaker Separation:** Reaching `3` consecutive storage write failures (`AUTO_QUARANTINE_FAILURE_THRESHOLD = 3`) engages a **runtime** auto-quarantine state independently from `settings.quarantine-mode` in `config.yml`.
 - **Auto-Recovery Flushing:** When `settings.quarantine-auto-recovery.enabled` is `true`, periodic storage health checks flush queued pending mutations and automatically lift runtime quarantine once SQL/disk health recovers.
+
+```mermaid
+flowchart TD
+    W["Async Storage Write"] --> OK{"Write Succeeded?"}
+    OK -- Yes --> R["Reset Failure Counter"]
+    OK -- No --> F["Increment Failure Count"]
+    F --> T{"Count >= 3 Consecutive Failures?"}
+    T -- No --> W
+    T -- Yes --> Q["Engage Runtime Auto-Quarantine (config.yml Untouched)"]
+    Q --> AR{"auto-recovery.enabled?"}
+    AR -- No --> M["Admin Verifies Storage & Runs /minion quarantine off"]
+    AR -- Yes --> P["Periodic Ping Succeeds?"]
+    P -- Yes --> FL["Flush Pending Mutations & Lift Quarantine"]
+```
 - **Crash-Proof Recovery Ledger (`/minion recover` & `/minion claim`):**
   - Unfinished pickups or payouts interrupted mid-operation persist in the escrow ledger (`pending_operations.yml` / SQL tables).
   - `/minion claim` delivers verified unambiguous escrow items/XP safely while rejecting ambiguous entries for admin review via `/minion recover list` and `/minion recover resolve <opId> ...`.

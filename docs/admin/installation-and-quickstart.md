@@ -21,10 +21,27 @@ MinionX is built for production Paper-based servers with bounded-budget tick sch
 
 ## 2. Step-by-Step Installation
 
-1. Download the `MinionX-1.0.4.jar` release artifact.
-2. Copy `MinionX-1.0.4.jar` into your server's `plugins/` folder.
-3. Start or restart the server (Paper automatically downloads declared runtime `libraries:` on first boot).
-4. Verify `plugins/MinionX/` generates cleanly with all modular YAML files.
+{% stepper %}
+{% step %}
+### Download `MinionX-1.0.4.jar`
+Obtain the latest verified `MinionX-1.0.4.jar` build for Paper, Purpur, or Pufferfish (`1.20.4 – 1.21+`).
+{% endstep %}
+
+{% step %}
+### Place Into `plugins/`
+Copy `MinionX-1.0.4.jar` into your server's `plugins/` folder.
+{% endstep %}
+
+{% step %}
+### Boot Server for `libraries:` Resolution
+Start or restart the server so Paper automatically resolves declared runtime `libraries:` (`HikariCP:5.1.0`, `mysql-connector-j:8.4.0`).
+{% endstep %}
+
+{% step %}
+### Verify Generated Configs
+Confirm `plugins/MinionX/` generates cleanly with `config.yml`, `minions.yml`, `tiers.yml`, `fuels.yml`, `upgrades.yml`, `skins.yml`, `storages.yml`, `prices.yml`, `recipes.yml`, and `messages.yml`.
+{% endstep %}
+{% endstepper %}
 
 ---
 

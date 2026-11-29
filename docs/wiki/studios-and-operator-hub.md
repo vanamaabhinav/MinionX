@@ -9,6 +9,8 @@ layout:
 
 MinionX gives server owners **6 interactive Creator Studios** plus browsable item catalogs inside one unified control panel, so almost every customization works in-game without hand-editing YAML.
 
+![MinionX 6 In-Game Creator Studios Overview](.gitbook/assets/studios-overview.png)
+
 ![MinionX Operator Hub](.gitbook/assets/studio-hub.png)
 
 ---
@@ -43,6 +45,19 @@ Run **`/minionx`** (aliases: `/minion op`, `/minionsx`, `/mxop`) with permission
 
 ## 3. Recommended Studio Workflow
 
-1. **Create or Clone:** Start inside any `/minionx` Studio (or click an existing preset to clone it).
-2. **Test Immediately:** Grab the created minion/item from the **Row 1 Catalogs** and test it on a flat `5×5` area.
-3. **Fine-Tune in YAML Only When Needed:** Once saved, entries persist cleanly in `plugins/MinionX/*.yml` so you can copy them across staging/production servers cleanly.
+{% stepper %}
+{% step %}
+### Open `/minionx` and Pick a Studio
+Start inside any `/minionx` Studio (or click an existing preset in Upgrade/Fuel Studio to clone it).
+{% endstep %}
+
+{% step %}
+### Test Immediately In-Game
+Grab the newly created minion, fuel, upgrade, skin, or storage chest from the **Row 1 Catalogs** and test it on a flat `5×5` area.
+{% endstep %}
+
+{% step %}
+### Fine-Tune or Sync Across Servers
+Once saved, entries persist cleanly inside `plugins/MinionX/*.yml` so you can copy them across staging and production servers without edits.
+{% endstep %}
+{% endstepper %}

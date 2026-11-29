@@ -7,6 +7,8 @@ icon: wrench
 
 MinionX embeds 6 visual GUI studios inside `/minionx` for live creation and atomic YAML persistence, alongside per-minion tier caps, multi-item upgrade requirements, and per-tier visual styles.
 
+![MinionX 6 In-Game Creator Studios Overview](.gitbook/assets/studios-overview.png)
+
 ![MinionX Operator Hub](.gitbook/assets/studio-hub.png)
 
 ---

@@ -84,6 +84,19 @@ When **both** internal inventory and any linked external chest are 100% full, an
    - **Shift-click Slot 28** with an empty hand to retrieve the hopper and claim accumulated coins together.
 4. If Vault is temporarily unavailable, earned coins stay safely inside the hopper rather than failing silently.
 
+```mermaid
+flowchart TD
+    D["Harvested Drop"] --> I{"Internal Slots (1-15) Have Space?"}
+    I -- Yes --> SI["Store in Minion GUI"]
+    I -- No --> L{"Adjacent Linked Chest Has Space?"}
+    L -- Yes --> SL["Overflow Into Linked Chest"]
+    L -- No --> H{"Slot 28 Shipping Hopper Equipped?"}
+    H -- No --> F["Pause Cleanly at FULL State"]
+    H -- Yes --> P{"prices.yml Price > 0.0?"}
+    P -- No --> F
+    P -- Yes --> C["Sell at prices.yml x sell-ratio & Hold in Slot 28"]
+```
+
 | Built-In Hopper | ID | Sell Ratio | Behavior |
 |---|---|---|---|
 | **Budget Hopper** | `budget_hopper` | `0.50` (**50%**) | Sells overflow at 50% of `prices.yml` value. |

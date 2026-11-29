@@ -56,6 +56,15 @@ Right-clicking a placed minion opens its management GUI:
 1. **Generation Phase:** Places ore/block (`MINER`), tills & plants crops (`FARMING`), grows saplings/logs (`FORAGING`), or spawns mobs (`COMBAT`).
 2. **Harvest Phase:** Harvests ready targets and deposits drops (after applying Auto-Smelter, Compactor/Super Compactor, and Item Spreading modifiers) into internal storage, linked chests, or shipping overflow.
 
+```mermaid
+flowchart LR
+    G["Generation Phase (Block, Crop, Tree, or Mob)"] --> C{"Target Ready Inside Bounds?"}
+    C -- No --> P["Pause & Show Range Status"]
+    C -- Yes --> H["Harvest Target & Apply Auto-Smelter / Spreading"]
+    H --> K["Compactor / Super Compactor 3000"]
+    K --> S["Route to Storage, Linked Chest, or Hopper"]
+```
+
 ### Area & Mob Protections
 - **Working Area Cap:** Base radius is `2` (`5x5`). Each Minion Expander adds `+1` radius up to `settings.max-working-radius: 4` (`9x9` max), keeping farmland hydrated and avoiding unloaded chunk spillover.
 - **Undead Daylight Protection:** Minion-spawned undead mobs (`ZOMBIE`, `SKELETON`, etc.) are protected from sunlight burning without helmets.

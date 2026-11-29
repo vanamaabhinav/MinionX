@@ -38,19 +38,54 @@ layout:
 
 ---
 
-## Quick Navigation
+## Explore the Wiki
 
-| Section | What You Will Learn |
-|---|---|
-| **[Dashboard & Work Cycles](dashboard-and-work-cycles.md)** | 54-slot GUI map, 5×5 to 9×9 expansion, daylight protection, and `gui` layout YAML |
-| **[Economy & Storage Chests](economy-and-storage.md)** | Budget/Enchanted Hoppers, `prices.yml`, linked `storages.yml` chests, and Storage Studio |
-| **[Offline Catch-Up & Skills](offline-catchup-and-skills.md)** | Time-segmented offline simulation, `skill-rewards` (AuraSkills/EcoSkills/mcMMO), and `collection-commands` |
-| **[Upgrades & Fuels](upgrades-and-fuels.md)** | Super Compactor 3000, multi-behavior upgrades, fuels, `upgrades.yml`, `fuels.yml`, and Upgrade/Fuel Studios |
-| **[Skins, Tiers & Multi-Drops](skins-tiers-and-drops.md)** | 55 skins, per-tier heads (`tier-styles`), multi-item costs, RPG items, and Tier/Skin/Minion Studios |
-| **[Dialogue & Visuals](dialogue-and-visuals.md)** | Nametag display modes (`ALWAYS`/`TARGETED`/`DISABLED`), speech bubbles, and `messages.yml` |
-| **[Studios & Operator Hub (`/minionx`)](studios-and-operator-hub.md)** | Full walkthrough of all 6 in-game Studios, catalogs, starter kits, and admin controls |
-| **[Configs & Integrations](configs-and-integrations.md)** | All 11 YAML config files, protection plugins, Bedrock/Geyser support, and placeholders |
-| **[Security, Commands & FAQ](security-commands-and-faq.md)** | Anti-theft rules, Quarantine Mode, `/minion backup` & `/minion migrate`, commands, and permissions |
+<table data-view="cards">
+  <thead>
+    <tr>
+      <th>Section</th>
+      <th>Page</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Dashboard &amp; Work Cycles</strong><br>54-slot GUI map, 5x5 to 9x9 radius expansion, and Minion Creator Studio.</td>
+      <td><a href="dashboard-and-work-cycles.md">dashboard-and-work-cycles.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Economy &amp; Storage Chests</strong><br>Budget/Enchanted Hoppers, prices.yml, linked chests (3-27 slots), and Storage Studio.</td>
+      <td><a href="economy-and-storage.md">economy-and-storage.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Upgrades &amp; Fuels</strong><br>Super Compactor 3000, multi-behavior upgrades, fuels.yml, and Upgrade/Fuel Studios.</td>
+      <td><a href="upgrades-and-fuels.md">upgrades-and-fuels.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Skins, Tiers &amp; Multi-Drops</strong><br>55 skins, per-tier styles, custom max tiers, RPG items, and Tier/Skin Studios.</td>
+      <td><a href="skins-tiers-and-drops.md">skins-tiers-and-drops.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Offline Catch-Up &amp; Skills</strong><br>Time-segmented offline simulation, AuraSkills/EcoSkills/mcMMO XP, and collections.</td>
+      <td><a href="offline-catchup-and-skills.md">offline-catchup-and-skills.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Dialogue &amp; Visual Displays</strong><br>Nametag modes (ALWAYS/TARGETED/DISABLED) and speech bubbles in messages.yml.</td>
+      <td><a href="dialogue-and-visuals.md">dialogue-and-visuals.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Studios &amp; Operator Hub (/minionx)</strong><br>Guided tour of all 6 Creator Studios, catalogs, starter kits, and admin controls.</td>
+      <td><a href="studios-and-operator-hub.md">studios-and-operator-hub.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Configs &amp; Integrations</strong><br>All 11 YAML configs, MythicMobs, claims, custom items, Bedrock, and PAPI tokens.</td>
+      <td><a href="configs-and-integrations.md">configs-and-integrations.md</a></td>
+    </tr>
+    <tr>
+      <td><strong>Security, Commands &amp; FAQ</strong><br>Anti-theft locks, /minion claim, Quarantine Mode, backups, migrations, and commands.</td>
+      <td><a href="security-commands-and-faq.md">security-commands-and-faq.md</a></td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 

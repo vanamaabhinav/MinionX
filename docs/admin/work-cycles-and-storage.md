@@ -88,3 +88,22 @@ storage:
 - **Live Migration & Backups:**
   - `/minion migrate <yaml|sqlite|mysql> confirm` migrates minions, tombstones, pending storage purges, and player limits between backends.
   - `/minion backup` performs online SQLite `VACUUM INTO` or YAML directory snapshots (MySQL emits a safety warning recommending external `mysqldump`).
+
+### Safe Storage Migration Walkthrough
+
+{% stepper %}
+{% step %}
+### Create an On-Demand Backup
+Run `/minion backup` (for YAML/SQLite) or `mysqldump` (if migrating from an external MySQL database).
+{% endstep %}
+
+{% step %}
+### Run `/minion migrate <target> confirm`
+Execute `/minion migrate sqlite confirm` (or `mysql` / `yaml`) while active server operations are paused or in low-traffic maintenance.
+{% endstep %}
+
+{% step %}
+### Update `storage.type` in `config.yml` & Reload
+Confirm migration counts succeed, ensure `config.yml` points to the target backend, and run `/minion reload` (or restart for cold pool verification).
+{% endstep %}
+{% endstepper %}
