@@ -20,8 +20,9 @@ The 54-slot Operator Hub (`/minionx`, aliases `/minion op`, `/minionsx`, `/mxop`
 ## 2. Layered Anti-Theft & Tamper Controls
 
 - **Entity & World Tamper Locks:** Cancels piston shifting (`BlockPistonExtendEvent` / `BlockPistonRetractEvent`), dispenser equipping (`BlockDispenseArmorEvent`), manual stand manipulation (`PlayerArmorStandManipulateEvent`), and sets native Paper `setCanMove(false)` stand locks.
-- **Container & Siphon Blocking:** Minion storage chests are withdrawal-only and block vanilla hoppers, droppers, and hopper minecarts.
-- **Co-op Isolation (`config.yml`):** `security.access-mode: TEAM_ACCESS` allows team pickups/collections while locking dismantling (`allow-team-pickup: false`) and linked chest breaking (`allow-team-break-storage: false`) to the owner.
+- **Container & Siphon Blocking:** Minion storage chests block adjacent regular/trapped chest placement (preventing double-chest merges), block placing storages beside existing chests, stay withdrawal-only, and cancel vanilla hoppers, droppers, and hopper minecarts (`InventoryMoveItemEvent`).
+- **Co-op Isolation (`config.yml`):** `security.access-mode` supports `TEAM_ACCESS` (default), `OWNER_ONLY`, and `FULL_COOP`, while `allow-team-pickup: false` and `allow-team-break-storage: false` lock dismantling and chest breaking to the owner or `minionx.admin`.
+- **Bypass Permissions:** `QuarantineManager.canBypass(player)` honors `minionx.admin`, `minionx.admin.bypass`, and `minionx.quarantine.bypass`.
 - **Atomic Disk Writes & Thread-Safe Claims:** File writes stage to temporary files and replace atomically; `/minion claim` uses per-player concurrency locking and async escrow queries so slow storage cannot freeze the main thread.
 
 ---
@@ -38,7 +39,7 @@ settings:
 ```
 
 - **Circuit-Breaker Separation:** Reaching `3` consecutive storage write failures (`AUTO_QUARANTINE_FAILURE_THRESHOLD = 3`) engages a **runtime** auto-quarantine state independently from `settings.quarantine-mode` in `config.yml`.
-- **Auto-Recovery Flushing:** When `settings.quarantine-auto-recovery.enabled` is `true`, periodic storage health checks flush queued pending mutations and automatically lift runtime quarantine once SQL/disk health recovers.
+- **Auto-Recovery Flushing:** When `settings.quarantine-auto-recovery.enabled` is `true`, periodic storage health checks (`interval-seconds`, clamped to minimum `10` seconds) call `isHealthy()`, flush queued pending mutations (`flushPendingMutationsSync()`), reset failure counters, lift runtime quarantine cleanly, and broadcast `MinionQuarantineEvent`.
 
 ```mermaid
 flowchart TD
