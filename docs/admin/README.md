@@ -4,11 +4,18 @@ icon: server
 cover: .gitbook/assets/cover.png
 coverY: 0
 layout:
-  cover: true
-  title: true
-  description: true
-  tableOfContents: true
-  outline: true
+  width: default
+  cover:
+    visible: true
+    size: hero
+  title:
+    visible: true
+  description:
+    visible: true
+  tableOfContents:
+    visible: true
+  outline:
+    visible: true
 ---
 
 # MinionX Administrator & Developer Documentation
