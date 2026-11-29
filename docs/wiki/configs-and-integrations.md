@@ -39,7 +39,7 @@ custom-minions:
     display-name: "&6Skeletal Knight Minion"
     archetype: COMBAT
     target-mob: "SkeletalKnight"   # Exact MythicMobs internal ID
-    held-tool: DIAMOND_SWORD
+    hand-item: DIAMOND_SWORD
     drops:
       - material: BONE
         amount: 2

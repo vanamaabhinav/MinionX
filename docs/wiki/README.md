@@ -49,8 +49,8 @@ layout:
   </thead>
   <tbody>
     <tr>
-      <td><strong>Dashboard &amp; Work Cycles</strong><br>54-slot GUI map, 5x5 to 9x9 radius expansion, and Minion Creator Studio.</td>
-      <td><a href="dashboard-and-work-cycles.md">Dashboard &amp; Work Cycles</a></td>
+      <td><strong>Creating Minions &amp; Dashboard</strong><br>Step-by-step Minion Creator Studio (/minion create), minions.yml archetypes, 54-slot GUI, and radius caps.</td>
+      <td><a href="dashboard-and-work-cycles.md">Creating Minions &amp; Dashboard</a></td>
     </tr>
     <tr>
       <td><strong>Economy &amp; Storage Chests</strong><br>Budget/Enchanted Hoppers, prices.yml, linked chests (3-27 slots), and Storage Studio.</td>

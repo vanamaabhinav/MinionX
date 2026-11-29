@@ -138,9 +138,9 @@ Every harvest rolls each entry in `drops:` independently (`1.0` = `100%`, `0.10`
 custom-minions:
   ruby_minion:
     display-name: "&cRuby Minion"
-    archetype: MINING
+    archetype: MINER
     target-block: REDSTONE_BLOCK
-    held-tool: IRON_PICKAXE
+    hand-item: IRON_PICKAXE
     max-tier: 7
     drops:
       - material: REDSTONE

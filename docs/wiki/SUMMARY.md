@@ -3,7 +3,7 @@
 * [Overview](README.md)
 
 ## Core Mechanics
-* [Dashboard & Work Cycles](dashboard-and-work-cycles.md)
+* [Creating Minions & Dashboard](dashboard-and-work-cycles.md)
 * [Economy & Storage Chests](economy-and-storage.md)
 * [Offline Catch-Up & Skills](offline-catchup-and-skills.md)
 

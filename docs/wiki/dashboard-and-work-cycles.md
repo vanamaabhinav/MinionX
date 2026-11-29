@@ -1,76 +1,212 @@
 ---
-description: "How to create custom minions in-game and via minions.yml, then explore all 4 archetypes (Mining, Farming, Foraging, Combat), 54-slot dashboard controls, and config.yml slots."
+description: "Complete step-by-step guide to creating brand-new custom minions in-game (/minion create) and via minions.yml across all 4 archetypes, then using the 54-slot dashboard."
 icon: gauge
 ---
 
-# Interactive Dashboard & Creating Custom Minions
+# Creating Custom Minions & Interactive Dashboard
 
-Every placed minion acts as an autonomous armor-stand worker with tier-scaled equipment, floating status feedback, and a **54-slot interactive dashboard** accessible by right-clicking the minion.
+Every minion acts as an autonomous armor-stand worker with tier-scaled visuals, floating status holograms, and a **54-slot interactive dashboard**. You can build brand-new minions from scratch—for custom ores, crops, trees, livestock, vanilla mobs, or **MythicMobs** bosses—either visually inside Minecraft or directly inside `minions.yml`.
 
 ![Minion Dashboard GUI](.gitbook/assets/dashboard-gui.png)
 
 ---
 
-## 1. How to Create a New Custom Minion
-
-MinionX lets you build brand-new minions—for vanilla ores, crops, trees, livestock, vanilla mobs, or custom **MythicMobs** bosses—either visually inside **Minion Creator Studio** or declaratively in `minions.yml`.
+## 1. How to Create a Custom Minion (Step-by-Step)
 
 {% tabs %}
 {% tab title="In-Game Studio (/minion create)" %}
-Build, equip, price, and test a new minion without leaving Minecraft:
+Design, equip, balance, and register a brand-new minion without editing YAML by hand:
 
-1. Run **`/minion create`** *(or **`/minionx`** → **Minion Creator Studio**, Anvil in **Slot 19**).*
-2. **Name & ID (`Slot 2` — Name Tag):** Click to set the internal lowercase YAML ID *(e.g. `void_crystal`)* and colored display name *(e.g. `&5Void Crystal`)*.
-3. **Choose Archetype (`Slot 6`):** Click to cycle between `MINER`, `FARMING`, `FORAGING`, and `COMBAT`.
-4. **Pick Working Target (`Slot 10`):**
-   - **`MINER` / `FARMING` Crops / `FORAGING`:** Hold your target block, crop, or sapling/log on your cursor and click **Slot 10** *(for Foraging, pair `target-sapling` and `target-log` in YAML if mixing custom types)*.
-   - **`COMBAT` or Animal `FARMING`:** Left-click **Slot 10** to cycle common mobs, Right-click to type any Vanilla Entity or **MythicMobs** internal ID in chat, Shift-click to open the visual Mob Selector, or click with any Spawn Egg on your cursor.
-5. **Configure Multi-Drop Loot & Held Tool (`Slots 12, 13, 24`):**
-   - Pick up any vanilla item or custom RPG item *(from **ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, or **Nexo**)* on your cursor and click **Slot 12** *(primary drop)* or **Slot 13** *(bonus drop)* to clone its exact metadata, display name, lore, `CustomModelData`, and NBT tags.
-   - Click **Slot 24** with a tool or weapon *(such as a Netherite Pickaxe or custom RPG blade)* to set the minion's held hand item.
-6. **Set Visuals & Tier Progression (`Slots 15, 16, 25, 33`):**
-   - Set armor material & Hex/RGB leather tint at **Slot 16**.
-   - Click **Slot 15** with any Player Head to apply a skull texture, or **Shift-click Slot 15** to copy a 12-tier progressive head family in one step.
-   - Toggle **Multi-Tier Style Mode (`Slot 25`)** and step across **Slot 33 (`Tier Carousel`)** to assign distinct heads/armor per tier.
-7. **Balance Delay, Storage & Tier Cap (`Slots 19, 21, 22, 34`):**
-   - **Slot 19:** Adjust Tier 1 base delay *(Left/Right `±1.0s`, Shift `±0.1s`)*.
-   - **Slot 21:** Set Harvest XP/skill weight.
-   - **Slot 22:** Pick starting storage slots (`1–15`).
-   - **Slot 34:** Set individual `max-tier` *(e.g. cap a mid-game minion at Tier `7`)*.
-8. **Save & Test (`Slot 49`):** Click **Save & Deploy (`Slot 49`)** to write your new minion straight into `plugins/MinionX/minions.yml`, then run `/minion give <player> minion <id> [tier]` *(or pull it from **Admin Starter Kits** / **Minions Catalog** in `/minionx`)* to place and test immediately.
+1. **Open the Studio:** Run **`/minion create`** *(or **`/minionx`** → **Minion Creator Studio**, Anvil in **Slot 19**).*
+2. **Set ID & Display Name (`Slot 2` — Name Tag):**
+   - Enter a unique lowercase ID *(e.g. `void_crystal`)* used in commands like `/minion give` and config sections.
+   - Enter a colored display name *(supports `&` codes and `#RRGGBB` Hex, e.g. `&5Void Crystal`)*. Note: `"Minion"` is appended automatically where appropriate—never type `"Minion Minion"`.
+3. **Select Archetype (`Slot 6`):** Click to cycle between all 4 behaviors:
+   - **`MINER`:** Places blocks/ores inside its floor grid and mines them.
+   - **`FARMING`:** Tills farmland & grows crops, **or** spawns/harvests livestock.
+   - **`FORAGING`:** Plants saplings, grows trees, and fells wood logs.
+   - **`COMBAT`:** Spawns vanilla mobs or **MythicMobs** inside its pen and slays them.
+4. **Assign Working Target (`Slot 10`):**
+   - **Block / Crop / Wood Minion:** Hold your target block, crop, or log/sapling on your cursor *(or press hotbar `1–9` / `F` offhand)* and click **Slot 10**.
+   - **Combat or Livestock Minion:** Left-click **Slot 10** to cycle preset mobs, Right-click to type any Vanilla Entity or **MythicMobs** internal ID in chat, Shift-click to pick from the Mob Browser, or click **Slot 10** while holding any Spawn Egg.
+5. **Configure Harvest Drops & Hand Weapon (`Slots 12, 13, 24`):**
+   - **Primary Drop (`Slot 12`):** Hold any vanilla block/item—or custom RPG item from **ItemsAdder**, **MMOItems**, **Oraxen**, **EcoItems**, or **Nexo**—on your cursor (or hotbar `1–9` / `F`) and click **Slot 12** to clone exact material, display name, lore, `CustomModelData`, enchantments, and NBT tags.
+   - **Secondary Bonus Drop (`Slot 13`):** Drop an optional rare item onto **Slot 13**; Left-click toggles chance (`5%, 10%, 25%, 50%, 100%`), Right-click clears.
+   - **Hand Weapon / Tool (`Slot 24`):** Drop any pickaxe, sword, axe, hoe, or custom RPG tool onto **Slot 24** *(empty hand cycles defaults)*.
+6. **Style Head & Armor (`Slots 15, 16, 25, 33`):**
+   - **Skull Texture (`Slot 15`):** Click with a Player Head to copy its skin, click empty-handed to cycle/enter Base64 or player names, or **Shift-click Slot 15** to copy a complete `1–12` progressive head family in one click.
+   - **Chestplate Armor & Dye Color (`Slot 16`):** Choose armor tier (`LEATHER_CHESTPLATE` through `NETHERITE_CHESTPLATE`) and Hex/RGB leather tint.
+   - **Per-Tier Evolution (`Slots 25 & 33`):** Enable Multi-Tier Style Mode (`Slot 25`), then step along **Slot 33 (`Tier Carousel`)** to assign distinct heads, armor, and tools per tier.
+7. **Tune Delay, XP, Storage & Level Cap (`Slots 19, 21, 22, 31, 34`):**
+   - **Slot 19:** Base Tier 1 cooldown delay *(Left/Right `±1.0s`, Shift `±0.1s`)*.
+   - **Slot 21:** `xp-per-harvest` value (`±1`, Shift `+5`).
+   - **Slot 22:** Base internal storage slots (`1–15`).
+   - **Slot 31:** Jump directly into **Per-Minion Tier Studio** to customize delays, storage, and multi-item upgrade costs per tier.
+   - **Slot 34:** Set individual `max-tier` cap (`1–54`).
+8. **Save, Give & Test (`Slot 49`):** Click **Save & Deploy (`Slot 49`)** to write your new minion straight into `plugins/MinionX/minions.yml` and receive a **Tier I** item immediately *(or spawn any tier later with `/minion give <player> minion <id> <tier>`)*.
 {% endtab %}
 
-{% tab title="YAML Recipe (minions.yml + config.yml)" %}
-Add any new entry under `custom-minions:` in `plugins/MinionX/minions.yml`, then run **`/minion reload`** and test with `/minion give <player> minion void_crystal 1`:
+{% tab title="YAML Recipes (All 4 Archetypes)" %}
+Define custom minions under `custom-minions:` in `plugins/MinionX/minions.yml`, then run **`/minion reload`** and test with `/minion give <player> minion <id> 1`:
 
 ```yaml
 # plugins/MinionX/minions.yml
 custom-minions:
+  # 1. MINER Example (Custom Gem + Tier Evolution + Custom Max Tier)
   void_crystal:
     display-name: "&5Void Crystal"
-    archetype: MINING              # MINING, FARMING, FORAGING, or COMBAT
-    target-block: AMETHYST_BLOCK   # Mining: target-block | Farming: target-crop or target-mob
-                                   # Foraging: target-sapling + target-log | Combat: target-mob
-    held-tool: NETHERITE_PICKAXE
-    armor-material: LEATHER        # LEATHER, CHAINMAIL, IRON, GOLD, DIAMOND, NETHERITE
-    armor-color: "#7C3AED"         # Hex (#RRGGBB) or RGB (124,58,237) for LEATHER
+    archetype: MINER               # Exact options: MINER, FARMING, FORAGING, COMBAT
+    target-block: AMETHYST_BLOCK
+    hand-item: NETHERITE_PICKAXE
+    armor-material: LEATHER_CHESTPLATE
+    armor-color: "#7C3AED"         # Supports "#RRGGBB" or { red: 124, green: 58, blue: 237 }
+    skull-texture: "eyJ0aW1lc3RhbXAiOi..." # Base64 texture or player name
+    action-delay: 16.0             # Default Tier 1 delay (seconds)
+    storage-slots: 2               # Default Tier 1 internal dashboard slots (1-15)
+    xp-per-harvest: 3
     max-tier: 7                    # Optional cap overriding global tiers.yml max
     drops:
       - material: AMETHYST_SHARD
         amount: 2
-        chance: 1.0                # 100% primary drop
+        chance: 1.0                # 1.0 = 100% guaranteed
       - material: ECHO_SHARD
         amount: 1
-        chance: 0.15               # 15% rare custom drop
+        chance: 0.15               # 0.15 = 15% rare custom drop
         display-name: "&dCharged Void Shard"
         custom-model-data: 4001
         glow: true
         pdc-key: "minionx:drop"
         pdc-value: "void_shard"
+    tiers:
+      1:
+        action-delay: 16.0
+        storage-slots: 2
+        upgrade-cost: 64
+      7:
+        action-delay: 8.5
+        storage-slots: 8
+        upgrade-cost: 0
+    tier-styles:
+      1:
+        armor-material: LEATHER_CHESTPLATE
+        hand-item: IRON_PICKAXE
+      7:
+        armor-material: NETHERITE_CHESTPLATE
+        hand-item: NETHERITE_PICKAXE
+
+  # 2. FORAGING Example (Cherry Tree Lumberjack)
+  cherry_lumberjack:
+    display-name: "&dCherry Blossom"
+    archetype: FORAGING
+    target-block: CHERRY_LOG       # Pairs cleanly with sapling/log growth
+    hand-item: DIAMOND_AXE
+    armor-material: LEATHER_CHESTPLATE
+    armor-color: "#F472B6"
+    drops:
+      - material: CHERRY_LOG
+        amount: 1
+        chance: 1.0
+      - material: CHERRY_SAPLING
+        amount: 1
+        chance: 0.10
+
+  # 3. FARMING Example (Crop OR Livestock)
+  crimson_fungus_farmer:
+    display-name: "&4Nether Fungus"
+    archetype: FARMING
+    target-block: NETHER_WART      # For animals use `target-mob: COW` under FARMING instead
+    hand-item: GOLDEN_HOE
+    armor-material: LEATHER_CHESTPLATE
+    armor-color: "#B91C1C"
+    drops:
+      - material: NETHER_WART
+        amount: 3
+        chance: 1.0
+
+  # 4. COMBAT Example (MythicMobs Boss + MMOItems Drop)
+  skeletal_knight_minion:
+    display-name: "&6Skeletal Knight"
+    archetype: COMBAT
+    target-mob: "SkeletalKnight"   # Exact Vanilla Entity OR MythicMobs internal ID
+    hand-item: DIAMOND_SWORD
+    armor-material: IRON_CHESTPLATE
+    drops:
+      - material: BONE
+        amount: 2
+        chance: 1.0
+      - item: "mmoitems:SWORD:BONE_DAGGER"
+        amount: 1
+        chance: 0.15
+```
+{% endtab %}
+
+{% tab title="Optional Ecosystem Wiring & Testing" %}
+Once your new minion works cleanly, connect its custom drops across the rest of your server economy:
+
+1. **Super Compactor Recipes (`plugins/MinionX/recipes.yml`):** Add a custom entry matching `material` / `display-name` / `custom-model-data` / `pdc-key` so Super Compactor 3000 turns `160` shards into an Enchanted variant automatically *(see **Upgrades & Fuels**)*.
+2. **Auto-Seller Hopper Prices (`plugins/MinionX/prices.yml`):** Add your minion's drops under `custom-prices:` so Budget (`50%`) and Enchanted (`90%`) Hoppers pay accurate coin values when storage fills *(see **Economy & Storage Chests**)*.
+3. **RPG Skill XP & Quest Commands (`plugins/MinionX/config.yml`):** Register `skill-rewards.types.<minion_id>` for **AuraSkills / EcoSkills / mcMMO** and `collection-commands.types.<minion_id>` for server quests or leaderboards *(see **Offline Catch-Up & Skills**)*.
+4. **Live Verification Commands:**
+   - Run `/minion reload` after manual YAML edits.
+   - Spawn & place any tier with `/minion give <player> minion <id> [tier]`.
+   - Or browse and spawn from **`/minionx` → Minions Catalog (`Slot 10`)**.
+{% endtab %}
+{% endtabs %}
+
+---
+
+## 2. Included Archetypes & Two-Phase Work Cycles
+
+Out of the box, MinionX ships **`37` built-in minions** plus **`3` multi-item showcases** (`amethyst`, `spider_example`, `ruby_minion`) across all 4 archetypes. Every minion alternates deterministically between **Generation** and **Harvest** inside its working boundary:
+
+```mermaid
+flowchart LR
+    G["Generation Phase (Block, Crop, Tree, or Mob)"] --> C{"Target Ready Inside Bounds?"}
+    C -- No --> P["Pause & Show Range Status"]
+    C -- Yes --> H["Harvest Target & Apply Auto-Smelter / Spreading"]
+    H --> K["Compactor / Super Compactor 3000"]
+    K --> S["Route to Storage, Linked Chest, or Hopper"]
 ```
 
+### How Each Included Archetype Operates
+- **`MINER` (`17` Mining Defaults + Showcases):** Places ore or stone blocks on open floor tiles inside its zone, then mines mature tiles into drops (`cobblestone`, `coal`, `iron`, `gold`, `diamond`, `emerald`, `lapis`, `redstone`, `quartz`, `obsidian`, `glowstone`, `gravel`, `ice`, `sand`, `end_stone`, `netherite`, `clay`, plus multi-drop `amethyst` and `ruby_minion`).
+- **`FARMING` (`10` Crop & Animal Defaults):** Tills farmland and harvests crops (`wheat`, `carrot`, `potato`, `pumpkin`, `melon`, `sugar_cane`, `cactus`, `nether_wart`, `mushroom`), **or** spawns/harvests livestock (`cow`, `pig`, `sheep`, `chicken`, `rabbit`).
+- **`FORAGING` (`6` Tree Defaults):** Plants saplings across its floor grid, grows trees cleanly, and fells wood logs from root to canopy (`oak`, `birch`, `spruce`, `jungle`, `acacia`, `dark_oak`).
+- **`COMBAT` (`7` Mob Defaults + Showcase):** Spawns vanilla mobs or MythicMobs inside its pen up to `settings.combat.max-mobs-per-minion` (`5` default), slays them with its held weapon, and harvests multi-drop loot tables (`zombie`, `skeleton`, `spider`, `creeper`, `enderman`, `blaze`, `slime`, plus `spider_example`).
+
+### Working Area Rules & Edge-Case Protections
+- **Radius Limits (`5×5` → `7×7` → `9×9`):** Default base area is `5×5` (`radius: 2`). One Minion Expander expands it to `7×7` (`radius: 3`), and two Expanders hit the hard cap of `9×9` (`settings.max-working-radius: 4`), preserving vanilla water hydration and preventing spillover across claim borders.
+- **Daylight Fire Immunity:** Combat-spawned undead mobs (`ZOMBIE`, `SKELETON`, etc.) never burn in sunlight.
+- **Range & Obstruction Statuses:** If spawned mobs leave the working area, the minion avoids over-spawning and pauses cleanly with `No Mobs in Range!`; blocked floor tiles show `Partially Obstructed`.
+- **Automatic Resume from `FULL`:** Attaching a linked storage chest, installing a working compression upgrade or Automated Shipping hopper, upgrading the minion's tier to unlock more slots, or removing items from a linked chest clears `(Full)` immediately and resumes work.
+
+---
+
+## 3. Interactive 54-Slot Dashboard & `config.yml` Slot Map
+
+```text
++----+----+----+----+----+----+----+----+----+
+| -- | -- | -- |TORC|HEAD|GOLD| -- | -- | -- |  Row 1: Layout Guide (3), Status (4), Next Tier (5)
++----+----+----+----+----+----+----+----+----+
+| -- |SKIN| -- | -- | -- | -- | -- | -- | -- |  Row 2: Cosmetic Skin Slot (10)
++----+----+----+----+----+----+----+----+----+
+| -- |FUEL| -- | [1]  [2]  [3]  [4]  [5] | -- |  Row 3: Fuel Socket (19) + Storage Grid
++----+----+----+----+----+----+----+----+----+
+| -- |HOPR| -- | [6]  [7]  [8]  [9] [10] | -- |  Row 4: Automated Shipping (28) + Storage Grid
++----+----+----+----+----+----+----+----+----+
+| -- |UPG1| -- |[11] [12] [13] [14] [15] | -- |  Row 5: Upgrade Slot 1 (37) + Storage Grid
++----+----+----+----+----+----+----+----+----+
+| -- |UPG2| -- |COLT| -- |QUCK| -- | -- |BEDR|  Row 6: Upgrade Slot 2 (46) + Actions (48, 50, 53)
++----+----+----+----+----+----+----+----+----+
+```
+
+- **Top Row (`3, 4, 5`):** **Slot 3** previews the `5×5` / `7×7` / `9×9` platform footprint; **Slot 4** shows tier (`I–XII+`), effective delay (`seconds`), storage fill (`stored / capacity`), lifetime total, and live state (`Working`, `Full`, `Partially Obstructed`, `No Mobs in Range!`); **Slot 5** previews exact materials or multi-item ingredients required for the next tier.
+- **Left Socket Column (`10, 19, 28, 37, 46`):** Equip a Cosmetic Skin (`10`), Temporary or Permanent Fuel (`19`), an Automated Shipping Hopper (`28`), and up to two Functional Upgrades (`37 & 46`).
+- **Center Storage Grid (`Slots 21–25, 30–34, 39–43` — `15` Max Slots):** Unlocks progressively according to tier `storage-slots`; unreachable slots above a minion's custom `max-tier` show clean neutral borders.
+- **Bottom Action Row (`48, 50, 53`):** **Slot 48 (`Collect All`)** drains internal slots and any linked external chest, credits Skill XP & Collections, and pays out accumulated hopper coins; **Slot 50 (`Quick-Upgrade`)** consumes tier requirements (or switches cleanly to Bedrock at `max-tier`); **Slot 53 (`Pickup Minion`)** returns the minion and all gear/loot with automatic overflow protection via `/minion claim`.
+
 ```yaml
-# plugins/MinionX/config.yml (Global dashboard & work cycle settings)
+# plugins/MinionX/config.yml (Global dashboard & work cycle defaults)
 settings:
   tick-interval: 1             # Scheduler check frequency in ticks (1 = 20 checks/sec)
   auto-save-interval: 6000     # Periodic save cadence in ticks (6000 = 5 minutes)
@@ -98,64 +234,3 @@ gui:
       upgrade-tier: 50
       pickup: 53
 ```
-
-**Archetype Target Keys Cheat Sheet:**
-- **`MINING`:** `target-block: <MATERIAL>` *(e.g., `ANCIENT_DEBRIS`, `AMETHYST_CLUSTER`, `OBSIDIAN`)*
-- **`FARMING` Crops:** `target-crop: <MATERIAL>` *(e.g., `WHEAT`, `CARROTS`, `POTATOES`, `PUMPKIN`, `MELON`, `SUGAR_CANE`, `CACTUS`, `NETHER_WART`, `RED_MUSHROOM`, `BROWN_MUSHROOM`)*
-- **`FARMING` Livestock:** `target-mob: <COW|PIG|SHEEP|CHICKEN|RABBIT>`
-- **`FORAGING`:** `target-sapling: <MATERIAL>` + `target-log: <MATERIAL>` *(e.g., `CHERRY_SAPLING` + `CHERRY_LOG`)*
-- **`COMBAT`:** `target-mob: <VANILLA_ENTITY_OR_MYTHICMOBS_ID>` *(e.g., `BLAZE`, `WARDEN`, or `"SkeletalKnight"`)*
-{% endtab %}
-{% endtabs %}
-
----
-
-## 2. Included Archetypes & Two-Phase Work Cycles
-
-Out of the box, MinionX ships **`37` classic minions** plus **`3` multi-item showcases** (`amethyst`, `spider_example`, `ruby_minion`) across all 4 archetypes. Every minion alternates deterministically between **Generation** and **Harvest** inside its working boundary:
-
-```mermaid
-flowchart LR
-    G["Generation Phase (Block, Crop, Tree, or Mob)"] --> C{"Target Ready Inside Bounds?"}
-    C -- No --> P["Pause & Show Range Status"]
-    C -- Yes --> H["Harvest Target & Apply Auto-Smelter / Spreading"]
-    H --> K["Compactor / Super Compactor 3000"]
-    K --> S["Route to Storage, Linked Chest, or Hopper"]
-```
-
-### How Each Built-In Archetype Operates
-- **`MINER` (`17` Mining Defaults + Examples):** Places ore or stone blocks on open floor tiles inside its zone, then mines mature tiles into drops (`cobblestone`, `coal`, `iron`, `gold`, `diamond`, `emerald`, `lapis`, `redstone`, `quartz`, `obsidian`, `glowstone`, `gravel`, `ice`, `sand`, `end_stone`, `netherite`, `clay`, plus multi-drop `amethyst` and `ruby_minion`).
-- **`FARMING` (`10` Crop & Animal Defaults):** Tills farmland and harvests crops (`wheat`, `carrot`, `potato`, `pumpkin`, `melon`, `sugar_cane`, `cactus`, `nether_wart`, `mushroom`), **or** spawns/harvests livestock (`cow`, `pig`, `sheep`, `chicken`, `rabbit`).
-- **`FORAGING` (`6` Tree Defaults):** Plants saplings across its floor grid, grows trees cleanly, and fells wood logs from root to canopy (`oak`, `birch`, `spruce`, `jungle`, `acacia`, `dark_oak`).
-- **`COMBAT` (`7` Mob Defaults + Showcase):** Spawns vanilla mobs or MythicMobs inside its pen up to `settings.combat.max-mobs-per-minion` (`5` default), slays them with its held weapon, and harvests multi-drop loot tables (`zombie`, `skeleton`, `spider`, `creeper`, `enderman`, `blaze`, `slime`, plus `spider_example`).
-
-### Working Area Rules & Edge-Case Protections
-- **Radius Limits (`5×5` → `7×7` → `9×9`):** Default base area is `5×5` (`radius: 2`). One Minion Expander expands it to `7×7` (`radius: 3`), and two Expanders hit the hard cap of `9×9` (`settings.max-working-radius: 4`). Capping at `4` preserves vanilla crop water hydration and prevents spilling across claim borders.
-- **Daylight Fire Immunity:** Combat-spawned undead mobs (`ZOMBIE`, `SKELETON`, etc.) never burn in daylight.
-- **Range & Obstruction Statuses:** If spawned mobs are knocked outside the working area, the minion avoids over-spawning and pauses cleanly with `No Mobs in Range!`; blocked tiles display `Partially Obstructed`.
-- **Automatic Resume from `FULL`:** Adding linked storage, installing a valid compression upgrade or Automated Shipping hopper, upgrading the minion's tier to unlock more slots, or taking items out of a linked chest immediately clears `FULL` and resumes the work cycle automatically.
-
----
-
-## 3. Interactive 54-Slot Dashboard Reference
-
-```text
-+----+----+----+----+----+----+----+----+----+
-| -- | -- | -- |TORC|HEAD|GOLD| -- | -- | -- |  Row 1: Layout Guide (3), Status (4), Next Tier (5)
-+----+----+----+----+----+----+----+----+----+
-| -- |SKIN| -- | -- | -- | -- | -- | -- | -- |  Row 2: Cosmetic Skin Slot (10)
-+----+----+----+----+----+----+----+----+----+
-| -- |FUEL| -- | [1]  [2]  [3]  [4]  [5] | -- |  Row 3: Fuel Socket (19) + Storage Grid
-+----+----+----+----+----+----+----+----+----+
-| -- |HOPR| -- | [6]  [7]  [8]  [9] [10] | -- |  Row 4: Automated Shipping (28) + Storage Grid
-+----+----+----+----+----+----+----+----+----+
-| -- |UPG1| -- |[11] [12] [13] [14] [15] | -- |  Row 5: Upgrade Slot 1 (37) + Storage Grid
-+----+----+----+----+----+----+----+----+----+
-| -- |UPG2| -- |COLT| -- |QUCK| -- | -- |BEDR|  Row 6: Upgrade Slot 2 (46) + Actions (48, 50, 53)
-+----+----+----+----+----+----+----+----+----+
-```
-
-- **Top Row (`3, 4, 5`):** **Slot 3** previews the `5×5` / `7×7` / `9×9` platform footprint; **Slot 4** shows tier (`I–XII+`), effective delay (`seconds`), storage fill (`stored / capacity`), lifetime total, and live state (`Working`, `Full`, `Partially Obstructed`, `No Mobs in Range!`); **Slot 5** previews exact materials or multi-item ingredients required for the next tier.
-- **Left Socket Column (`10, 19, 28, 37, 46`):** Equip a Cosmetic Skin (`10`), Temporary or Permanent Fuel (`19`), an Automated Shipping Hopper (`28`), and up to two Functional Upgrades (`37 & 46`).
-- **Center Storage Grid (`Slots 21–25, 30–34, 39–43` — `15` Max Slots):** Unlocks progressively according to tier `storage-slots`; unreachable slots above a minion's custom `max-tier` show clean neutral borders.
-- **Bottom Action Row (`48, 50, 53`):** **Slot 48 (`Collect All`)** drains internal slots and any linked external chest, grants Skill XP & Collections, and pays out accumulated hopper coins; **Slot 50 (`Quick-Upgrade`)** consumes tier requirements (or locks cleanly to Bedrock at `max-tier`); **Slot 53 (`Pickup Minion`)** returns the minion and all gear/loot with automatic overflow protection via `/minion claim`.
