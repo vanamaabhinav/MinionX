@@ -69,6 +69,8 @@ public class Minion {
     private transient org.bukkit.entity.Entity cachedArmorStand;
     private transient org.bukkit.entity.TextDisplay cachedHologram;
     private final Set<UUID> trackedSpawnedMobs = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final transient Map<String, List<Location>> trackedTrees = new java.util.concurrent.ConcurrentHashMap<>();
+    private final transient Map<String, Long> treeFailCooldowns = new java.util.concurrent.ConcurrentHashMap<>();
 
     public Minion(UUID minionId, UUID ownerId, MinionType type, int tier, Location location) {
         this.minionId = minionId != null ? minionId : UUID.randomUUID();
@@ -1282,5 +1284,82 @@ public class Minion {
     public void setFractionalProgressMicros(long fractionalProgressMicros) {
         this.fractionalProgressMicros = fractionalProgressMicros;
         advanceStateRevision();
+    }
+
+    // --- Runtime Tracked Tree Block Sets & Generation Cooldowns ---
+
+    private static String toCoordKey(Location loc) {
+        if (loc == null) return "";
+        String worldName = loc.getWorld() != null ? loc.getWorld().getName() : "world";
+        return worldName + ":" + loc.getBlockX() + ":" + loc.getBlockY() + ":" + loc.getBlockZ();
+    }
+
+    private static boolean sameBlockCoord(Location a, Location b) {
+        if (a == null || b == null) return false;
+        if (a.getWorld() != null && b.getWorld() != null && !a.getWorld().equals(b.getWorld())) return false;
+        if ((a.getWorld() == null) != (b.getWorld() == null)) return false;
+        return a.getBlockX() == b.getBlockX() && a.getBlockY() == b.getBlockY() && a.getBlockZ() == b.getBlockZ();
+    }
+
+    public void recordTrackedTree(Location baseLoc, List<Location> blocks) {
+        if (baseLoc == null || blocks == null || blocks.isEmpty()) return;
+        List<Location> snapshot = new ArrayList<>(blocks.size());
+        for (Location loc : blocks) {
+            if (loc != null) {
+                snapshot.add(loc.clone());
+            }
+        }
+        trackedTrees.put(toCoordKey(baseLoc), snapshot);
+    }
+
+    /**
+     * Finds and removes the tracked tree block set containing {@code anyBlockLoc}.
+     */
+    public List<Location> consumeTrackedTreeAt(Location anyBlockLoc) {
+        if (anyBlockLoc == null || trackedTrees.isEmpty()) return null;
+        String exactKey = toCoordKey(anyBlockLoc);
+        List<Location> direct = trackedTrees.remove(exactKey);
+        if (direct != null) {
+            return direct;
+        }
+        for (Map.Entry<String, List<Location>> entry : trackedTrees.entrySet()) {
+            for (Location loc : entry.getValue()) {
+                if (sameBlockCoord(loc, anyBlockLoc)) {
+                    return trackedTrees.remove(entry.getKey());
+                }
+            }
+        }
+        return null;
+    }
+
+    public Map<String, List<Location>> getTrackedTrees() {
+        return Collections.unmodifiableMap(trackedTrees);
+    }
+
+    public List<Location> clearAllTrackedTrees() {
+        List<Location> all = new ArrayList<>();
+        for (List<Location> blocks : trackedTrees.values()) {
+            all.addAll(blocks);
+        }
+        trackedTrees.clear();
+        treeFailCooldowns.clear();
+        return all;
+    }
+
+    public void markTreeSpotCooldown(Location loc, long durationMillis) {
+        if (loc == null || durationMillis <= 0) return;
+        treeFailCooldowns.put(toCoordKey(loc), System.currentTimeMillis() + durationMillis);
+    }
+
+    public boolean isTreeSpotOnCooldown(Location loc, long nowMillis) {
+        if (loc == null) return false;
+        String key = toCoordKey(loc);
+        Long expiry = treeFailCooldowns.get(key);
+        if (expiry == null) return false;
+        if (nowMillis >= expiry) {
+            treeFailCooldowns.remove(key, expiry);
+            return false;
+        }
+        return true;
     }
 }

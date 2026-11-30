@@ -135,7 +135,8 @@ public class MinionCreatorListener implements Listener {
             Material.CACTUS,
             Material.NETHER_WART,
             Material.RED_MUSHROOM,
-            Material.BROWN_MUSHROOM
+            Material.BROWN_MUSHROOM,
+            Material.COCOA
     };
 
     private static final String[] FARMING_ANIMALS = {
@@ -420,7 +421,16 @@ public class MinionCreatorListener implements Listener {
                         Material crop = FARMING_CROPS[nextIdx];
                         session.setTargetBlock(crop);
                         session.setTargetMob(null);
-                        session.setExactDropItem(new ItemStack(crop));
+                        if (crop == Material.COCOA) {
+                            session.setExactDropItem(new ItemStack(Material.COCOA_BEANS, 3));
+                        } else if (crop == Material.MELON) {
+                            session.setExactDropItem(new ItemStack(Material.MELON_SLICE, 5));
+                        } else if (crop == Material.CARROT || crop == Material.POTATO || crop == Material.SUGAR_CANE
+                                || crop == Material.CACTUS) {
+                            session.setExactDropItem(new ItemStack(crop, 3));
+                        } else {
+                            session.setExactDropItem(new ItemStack(crop));
+                        }
                         if (crop == Material.WHEAT) {
                             session.setSecondaryDropItem(new ItemStack(Material.WHEAT_SEEDS));
                             session.setSecondaryDropChance(1.0);

@@ -143,6 +143,9 @@ public class MinionHologram {
             d.getPersistentDataContainer().set(HOLOGRAM_KEY, PersistentDataType.STRING, minion.getMinionId().toString());
         });
 
+        if (spawned == null) {
+            return;
+        }
         minion.setHologramId(spawned.getUniqueId());
         minion.setCachedHologram(spawned);
         minion.setLastHologramText(combinedText);

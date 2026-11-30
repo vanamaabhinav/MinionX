@@ -10,10 +10,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
 
 /**
- * Prevents pumpkin or melon stems from naturally growing/spreading fruit blocks
- * onto a minion's standing location or linked storage blocks.
+ * Protects minion standing locations and storage chests from crop growth/spread,
+ * and prevents vanilla leaf decay from littering items under active foraging minion canopies.
  */
 public class CropGrowListener implements Listener {
 
@@ -27,6 +28,14 @@ public class CropGrowListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockSpread(BlockSpreadEvent event) {
         if (isProtectedMinionBlock(event.getBlock(), event.getNewState().getType())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLeavesDecay(LeavesDecayEvent event) {
+        MinionManager manager = MinionX.getInstance() != null ? MinionX.getInstance().getMinionManager() : null;
+        if (manager != null && manager.isTrackedTreeBlock(event.getBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
@@ -53,8 +62,11 @@ public class CropGrowListener implements Listener {
                 return true;
             }
 
-            // 3. Minion linked storage chest block
+            // 3. Minion linked storage chest block and non-barrel lid clearance (Y + 1)
             if (manager.isStorageBlock(loc)) {
+                return true;
+            }
+            if (manager.isStorageBlock(below) && block.getRelative(0, -1, 0).getType() != Material.BARREL) {
                 return true;
             }
         }

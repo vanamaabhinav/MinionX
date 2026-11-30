@@ -240,6 +240,13 @@ compression-recipes:
       material: BROWN_MUSHROOM_BLOCK
       display-name: "&aEnchanted Brown Mushroom"
       glow: true
+  cocoa_beans:
+    input: COCOA_BEANS
+    input-amount: 160
+    output:
+      material: COCOA_BEANS
+      display-name: "&aEnchanted Cocoa Bean"
+      glow: true
   beef:
     input: BEEF
     input-amount: 160

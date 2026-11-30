@@ -186,9 +186,9 @@ public class MinionDefinition {
         this.targetBlock = targetBlock != null ? targetBlock : Material.COBBLESTONE;
         this.targetMob = targetMob;
         this.drops = drops != null ? new ArrayList<>(drops) : new ArrayList<>();
-        this.exactDropItem = !this.drops.isEmpty() ? this.drops.get(0).getItem() : new ItemStack(Material.COBBLESTONE);
+        this.exactDropItem = !this.drops.isEmpty() ? this.drops.get(0).createDrop(1) : new ItemStack(Material.COBBLESTONE);
         if (this.drops.size() > 1) {
-            this.secondaryDropItem = this.drops.get(1).getItem();
+            this.secondaryDropItem = this.drops.get(1).createDrop(1);
             this.secondaryDropChance = this.drops.get(1).getChance();
         } else {
             this.secondaryDropItem = null;

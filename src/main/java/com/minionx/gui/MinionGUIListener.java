@@ -58,7 +58,8 @@ public class MinionGUIListener implements Listener {
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (!(event.getInventory().getHolder() instanceof MinionHolder)) {
+        if (!(event.getInventory().getHolder() instanceof MinionHolder)
+                && !(event.getInventory().getHolder() instanceof MinionLayoutHolder)) {
             return;
         }
 
@@ -73,6 +74,35 @@ public class MinionGUIListener implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getInventory().getHolder() instanceof MinionLayoutHolder layoutHolder) {
+            if (!(event.getWhoClicked() instanceof Player player)) return;
+            event.setCancelled(true);
+            int rawSlot = event.getRawSlot();
+            if (rawSlot < 0 || rawSlot >= 54) return;
+            Minion minion = layoutHolder.getMinion();
+            if (minion == null) return;
+            if (!ProtectionHookManager.canAccessMinion(player, minion)) {
+                player.closeInventory();
+                String msg = MinionX.getInstance().getMessage("no-island-access-permission", "&cYou do not have permission to access this minion!");
+                ColorUtil.sendMessage(player, msg);
+                return;
+            }
+            if (rawSlot == MinionLayoutGUI.SLOT_BACK) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+                MinionGUI.open(player, minion);
+            } else if (minion.getWorkingRadius() >= 3 && rawSlot == MinionLayoutGUI.SLOT_PAN_NORTH) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
+                MinionLayoutGUI.open(player, minion, MinionLayoutHolder.ViewportSlice.NORTH);
+            } else if (minion.getWorkingRadius() >= 3 && rawSlot == MinionLayoutGUI.SLOT_PAN_CENTER) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
+                MinionLayoutGUI.open(player, minion, MinionLayoutHolder.ViewportSlice.CENTER);
+            } else if (minion.getWorkingRadius() >= 3 && rawSlot == MinionLayoutGUI.SLOT_PAN_SOUTH) {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
+                MinionLayoutGUI.open(player, minion, MinionLayoutHolder.ViewportSlice.SOUTH);
+            }
+            return;
+        }
+
         if (!(event.getInventory().getHolder() instanceof MinionHolder holder)) {
             return;
         }
@@ -157,24 +187,10 @@ public class MinionGUIListener implements Listener {
         // Click is within top minion GUI (0 <= slot <= 53)
         event.setCancelled(true);
 
-        // Ideal Layout (Slot 3)
+        // Ideal Layout (Slot 3) -> Open visual 54-slot Blueprint Showcase GUI
         if (slot == MinionGUIConfig.getIdealLayoutSlot()) {
-            int r = minion.getWorkingRadius();
-            int dim = (r * 2) + 1;
-            int blocks = (dim * dim) - 1;
-            int expanders = minion.getAreaExpansion();
-            int maxRadius = FeatureToggle.getMaxWorkingRadius();
-            int maxExpanders = Math.max(0, maxRadius - 2);
-            int maxDim = (maxRadius * 2) + 1;
-
-            player.sendMessage(ColorUtil.color("&e----------------------------------------"));
-            player.sendMessage(ColorUtil.color("&6&lMinion Ideal Layout Guide &7(" + dim + "x" + dim + ")"));
-            player.sendMessage(ColorUtil.color("&7Working Area: &a" + dim + "x" + dim + " square &7(" + blocks + " blocks)"));
-            player.sendMessage(ColorUtil.color("&7Radius: &f" + r + " blocks &7centered around the minion ground level."));
-            player.sendMessage(ColorUtil.color("&7Minion Expanders equipped: &e" + expanders + "/" + maxExpanders + (expanders == 0 ? " &7(Base 5x5)" : (expanders >= maxExpanders ? " &b(+" + expanders + " -> " + maxDim + "x" + maxDim + " Max)" : " &7(+" + expanders + " -> " + dim + "x" + dim + ")"))));
-            player.sendMessage(ColorUtil.color("&7Keep the area flat and free of obstructions!"));
-            player.sendMessage(ColorUtil.color("&e----------------------------------------"));
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
+            MinionLayoutGUI.open(player, minion);
             return;
         }
 

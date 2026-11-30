@@ -425,7 +425,8 @@ public class MinionCreatorGUI {
                     ColorUtil.color("&7Harvest XP: &a+" + session.getXpPerHarvest() + " XP"),
                     ColorUtil.color("&7Action Delay: &e" + String.format("%.1f", session.getActionDelay()) + "s"),
                     ColorUtil.color("&7Storage: &e" + session.getStorageSlots() + " slots (" + (session.getStorageSlots() * 64) + " items)"),
-                    ColorUtil.color("&7Style Mode: &b" + (session.isPerTierMode() ? "Per-Tier (Tier " + session.getSelectedTier() + ")" : "All Tiers Identical"))
+                    ColorUtil.color("&7Style Mode: &b" + (session.isPerTierMode() ? "Per-Tier (Tier " + session.getSelectedTier() + ")" : "All Tiers Identical")),
+                    ColorUtil.color("&7Ideal Layout: &aAuto-Generated from Archetype & Target")
             ));
             item.setItemMeta(meta);
         }

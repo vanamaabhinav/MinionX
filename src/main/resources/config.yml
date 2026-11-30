@@ -238,10 +238,10 @@ skill-rewards:
     nether_wart:
       skill: "farming"
       xp-per-item: 4.0
-    red_mushroom:
+    mushroom:
       skill: "farming"
       xp-per-item: 4.0
-    brown_mushroom:
+    cocoa_beans:
       skill: "farming"
       xp-per-item: 4.0
     cow:

@@ -565,7 +565,7 @@ public class MinionStorageListener implements Listener {
             return manager.getMinionById(minionId);
         }
 
-        // Secondary fallback to TileState PDC
+        // Secondary fallback to TileState PDC and DoubleChest halves
         if (block.getState() instanceof TileState tile) {
             PersistentDataContainer pdc = tile.getPersistentDataContainer();
             String mId = pdc.get(LINKED_MINION_KEY, PersistentDataType.STRING);
@@ -579,6 +579,40 @@ public class MinionStorageListener implements Listener {
                     }
                 } catch (Exception ignored) {}
             }
+        }
+        if (block.getState() instanceof org.bukkit.block.Chest chest
+                && chest.getInventory().getHolder() instanceof org.bukkit.block.DoubleChest doubleChest) {
+            Location otherHalf = resolveOtherDoubleChestHalf(doubleChest, block.getLocation());
+            if (otherHalf != null) {
+                UUID otherMinionId = manager.getStorageMinionAt(otherHalf);
+                if (otherMinionId != null) {
+                    Minion found = manager.getMinionById(otherMinionId);
+                    if (found != null) {
+                        manager.registerStorageBlock(block.getLocation(), otherMinionId);
+                        return found;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the opposite half location when a chest block belongs to a {@link org.bukkit.block.DoubleChest}.
+     */
+    public static Location resolveOtherDoubleChestHalf(org.bukkit.block.DoubleChest doubleChest, Location currentLoc) {
+        if (doubleChest == null || currentLoc == null) return null;
+        Location leftLoc = doubleChest.getLeftSide() instanceof org.bukkit.block.Chest lc ? lc.getLocation() : null;
+        Location rightLoc = doubleChest.getRightSide() instanceof org.bukkit.block.Chest rc ? rc.getLocation() : null;
+        if (leftLoc != null && (leftLoc.getBlockX() != currentLoc.getBlockX()
+                || leftLoc.getBlockY() != currentLoc.getBlockY()
+                || leftLoc.getBlockZ() != currentLoc.getBlockZ())) {
+            return leftLoc;
+        }
+        if (rightLoc != null && (rightLoc.getBlockX() != currentLoc.getBlockX()
+                || rightLoc.getBlockY() != currentLoc.getBlockY()
+                || rightLoc.getBlockZ() != currentLoc.getBlockZ())) {
+            return rightLoc;
         }
         return null;
     }

@@ -485,6 +485,7 @@ public class MinionRegistry {
                 Material.JUNGLE_LOG, null, new ItemStack(Material.JUNGLE_LOG), null, 0.0, 1, 14.0, 1));
 
         // --- 3. FARMING MINIONS ---
+        // Wheat: 1x Wheat + 1x Seeds (low-confidence third-party blog source)
         DEFINITIONS.put("wheat", new MinionDefinition("wheat", ColorUtil.color("&eWheat"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmJjNTcxYzU1MjczMzYzNTJlMmZlZTJiNDBhOWVkZmEyZTgwOWY2NDIzMDc3OWFhMDEyNTNjNmFhNTM1ODgxYiJ9fX0=",
@@ -492,60 +493,77 @@ public class MinionRegistry {
                 Material.WHEAT, null, new ItemStack(Material.WHEAT), new ItemStack(Material.WHEAT_SEEDS), 1.0, 1, 12.0,
                 1));
 
+        // Carrot: 3x per harvest (unverified design choice)
         DEFINITIONS.put("carrot", new MinionDefinition("carrot", ColorUtil.color("&6Carrot"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGJhZWE5OTBiNDVkMzMwOTk4Y2IwYzFmODUxNWMyN2IyNGY5M2JmZjFkZjBkYjA1NmU2NDdmODIwMGQwM2I5ZCJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(230, 130, 30), new ItemStack(Material.IRON_HOE),
-                Material.CARROTS, null, new ItemStack(Material.CARROT), null, 0.0, 1, 12.0, 1));
+                Material.CARROTS, null, new ItemStack(Material.CARROT, 3), null, 0.0, 1, 12.0, 1));
 
+        // Potato: 3x per harvest + 2% Poisonous Potato (unverified design choice)
         DEFINITIONS.put("potato", new MinionDefinition("potato", ColorUtil.color("&ePotato"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvN2RkYTM1YTA0NGNiMDM3NGI1MTYwMTVkOTkxYTBmNjViZjdkMGZiNjU2NmUzNTA0OTY2NDJjZjIwNTlmZjFkOSJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(200, 160, 90), new ItemStack(Material.IRON_HOE),
-                Material.POTATOES, null, new ItemStack(Material.POTATO), new ItemStack(Material.POISONOUS_POTATO), 0.02,
+                Material.POTATOES, null, new ItemStack(Material.POTATO, 3), new ItemStack(Material.POISONOUS_POTATO), 0.02,
                 1, 12.0, 1));
 
+        // Pumpkin: 1x per harvest (confirmed)
         DEFINITIONS.put("pumpkin", new MinionDefinition("pumpkin", ColorUtil.color("&6Pumpkin"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjNmYjY2M2U4NDNhN2RhNzg3ZTI5MGYyM2M4YWYyZjk3ZjdiNmY1NzJmYTU5YTBkNGQwMjE4NmRiNmVhYWJiNyJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(220, 120, 20), new ItemStack(Material.IRON_AXE),
                 Material.PUMPKIN, null, new ItemStack(Material.PUMPKIN), null, 0.0, 1, 16.0, 1));
 
+        // Melon: 5 slices per harvest (confirmed)
         DEFINITIONS.put("melon", new MinionDefinition("melon", ColorUtil.color("&aMelon"),
                 MinionArchetype.FARMING,
                 "eyJ0aW1lc3RhbXAiOjE1NTc5MjA1Mjg4MzQsInByb2ZpbGVJZCI6ImRkZWQ1NmUxZWY4YjQwZmU4YWQxNjI5MjBmN2FlY2RhIiwicHJvZmlsZU5hbWUiOiJEaXNjb3JkQXBwIiwic2lnbmF0dXJlUmVxdWlyZWQiOnRydWUsInRleHR1cmVzIjp7IlNLSU4iOnsidXJsIjoiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS85NWQ1NDUzOWFjOGQzZmJhOTY5NmM5MWY0ZGNjN2YxNWMzMjBhYjg2MDI5ZDVjOTJmMTIzNTlhYmQ0ZGY4MTFlIn19fQ==",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(120, 180, 50), new ItemStack(Material.IRON_AXE),
-                Material.MELON, null, new ItemStack(Material.MELON_SLICE, 4), null, 0.0, 1, 14.0, 1));
+                Material.MELON, null, new ItemStack(Material.MELON_SLICE, 5), null, 0.0, 1, 14.0, 1));
 
+        // Sugar Cane: 3x per harvest (confirmed)
         DEFINITIONS.put("sugar_cane", new MinionDefinition("sugar_cane", ColorUtil.color("&aSugar Cane"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmZjZWQwZTgwZjBkN2E1ZDFmNDVhMWE3MjE3ZTZhOTllYTk3MjAxNTZjNjNmNmVmYzg0OTE2ZDQ4MzdmYWJkZSJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(140, 210, 100), new ItemStack(Material.DIAMOND_HOE),
-                Material.SUGAR_CANE, null, new ItemStack(Material.SUGAR_CANE), null, 0.0, 1, 14.0, 1));
+                Material.SUGAR_CANE, null, new ItemStack(Material.SUGAR_CANE, 3), null, 0.0, 1, 14.0, 1));
 
+        // Cactus: 3x per harvest (confirmed)
         DEFINITIONS.put("cactus", new MinionDefinition("cactus", ColorUtil.color("&2Cactus"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWY5M2VjNmU2N2E2Y2QyNzJjOWE5Njg0YjY3ZGY2MjU4NGNiMDg0YTI2NWVlZTNjZGUxNDFkMjBlNzBkN2Q3MiJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(50, 140, 50), new ItemStack(Material.IRON_SWORD),
-                Material.CACTUS, null, new ItemStack(Material.CACTUS), null, 0.0, 1, 16.0, 1));
+                Material.CACTUS, null, new ItemStack(Material.CACTUS, 3), null, 0.0, 1, 16.0, 1));
 
+        // Nether Wart: 2.5 average per harvest (confirmed: 2 @ 100% + 1 @ 50%)
         DEFINITIONS.put("nether_wart", new MinionDefinition("nether_wart", ColorUtil.color("&4Nether Wart"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzFhNDYyMGJiMzQ1OWMxYzJmYTc0YjIxMGIxYzA3YjRhMDIyNTQzNTFmNzUxNzNlNjQzYTBlMDA5YTYzZjU1OCJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(150, 20, 30), new ItemStack(Material.IRON_HOE),
-                Material.NETHER_WART, null, new ItemStack(Material.NETHER_WART), null, 0.0, 1, 16.0, 1));
+                Material.NETHER_WART, null,
+                java.util.List.of(
+                        new MinionDefinition.DropEntry(new ItemStack(Material.NETHER_WART), 2, 1.0),
+                        new MinionDefinition.DropEntry(new ItemStack(Material.NETHER_WART), 1, 0.5)),
+                1, 16.0, 1));
 
-        DEFINITIONS.put("red_mushroom", new MinionDefinition("red_mushroom", ColorUtil.color("&cRed Mushroom"),
+        // Unified Mushroom: 1x per harvest (confirmed: 50% Red Mushroom / 50% Brown Mushroom)
+        DEFINITIONS.put("mushroom", new MinionDefinition("mushroom", ColorUtil.color("&cMushroom"),
                 MinionArchetype.FARMING,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGEzYjU4MzQxZDE5NmE5ODQxZWYxNTI2YjM2NzIwOWNiYzlmOTY3NjdjMjRmNWY1ODdjZjQxM2Q0MmI3NGE5MyJ9fX0=",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(180, 40, 40), new ItemStack(Material.IRON_HOE),
-                Material.RED_MUSHROOM, null, new ItemStack(Material.RED_MUSHROOM), null, 0.0, 1, 16.0, 1));
+                Material.RED_MUSHROOM, null,
+                java.util.List.of(
+                        new MinionDefinition.DropEntry(new ItemStack(Material.RED_MUSHROOM), 1, 0.5),
+                        new MinionDefinition.DropEntry(new ItemStack(Material.BROWN_MUSHROOM), 1, 0.5)),
+                1, 16.0, 1));
 
-        DEFINITIONS.put("brown_mushroom", new MinionDefinition("brown_mushroom", ColorUtil.color("&6Brown Mushroom"),
+        // Cocoa Beans: 3x per harvest (unverified design choice; default head intentionally left null to avoid copying external commercial/Mojang skins)
+        DEFINITIONS.put("cocoa_beans", new MinionDefinition("cocoa_beans", ColorUtil.color("&6Cocoa Beans"),
                 MinionArchetype.FARMING,
-                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGEzYjU4MzQxZDE5NmE5ODQxZWYxNTI2YjM2NzIwOWNiYzlmOTY3NjdjMjRmNWY1ODdjZjQxM2Q0MmI3NGE5MyJ9fX0=",
-                Material.LEATHER_CHESTPLATE, Color.fromRGB(140, 90, 50), new ItemStack(Material.IRON_HOE),
-                Material.BROWN_MUSHROOM, null, new ItemStack(Material.BROWN_MUSHROOM), null, 0.0, 1, 16.0, 1));
+                null,
+                Material.LEATHER_CHESTPLATE, Color.fromRGB(115, 70, 35), new ItemStack(Material.IRON_AXE),
+                Material.COCOA, null, new ItemStack(Material.COCOA_BEANS, 3), null, 0.0, 1, 15.0, 1));
 
         // --- 4. COMBAT & HUSBANDRY MINIONS ---
         DEFINITIONS.put("zombie", new MinionDefinition("zombie", ColorUtil.color("&cZombie"),

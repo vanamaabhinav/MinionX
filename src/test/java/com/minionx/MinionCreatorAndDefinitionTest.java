@@ -327,7 +327,7 @@ public class MinionCreatorAndDefinitionTest {
     public void testHeadBrowserFamiliesAndBulkTierSkinCopy() {
         MinionRegistry.load(null);
         java.util.List<MinionDefinition> families = com.minionx.gui.MinionCreatorGUI.getBrowseableHeadFamilies();
-        assertTrue(families.size() >= 37, "Expected all 37 built-in minion families");
+        assertTrue(families.size() >= 36, "Expected all 36 skinned built-in minion families");
 
         MinionDefinition cobble = MinionRegistry.get("cobblestone");
         assertNotNull(cobble);

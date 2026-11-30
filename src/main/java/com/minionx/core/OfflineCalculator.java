@@ -128,9 +128,17 @@ public class OfflineCalculator {
         ItemStack baseDrop = determineDropItem(minion, def);
         int xpPerHarvest = def != null && def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1;
 
+        // Confirmed on Hypixel Community Wiki: Oak, Birch, Dark Oak yield 4 logs/harvest;
+        // Spruce, Acacia, Jungle assumed equal. Flat 4 offline (even for Birch, which yields 3 offline on Hypixel)
+        // is a deliberate parity deviation.
+        boolean isForaging = def != null && def.getArchetype() == MinionArchetype.FORAGING;
+        int harvestUnits = isForaging ? 4 : 1;
+        boolean isUnifiedMushroom = def != null && "mushroom".equalsIgnoreCase(def.getId());
+        long curMushroomParity = isUnifiedMushroom ? minion.getChannelRemainder("mushroom_parity") : 0L;
+
         // Multi-drop definitions handling
         List<MinionDefinition.DropEntry> extraDrops = new ArrayList<>();
-        if (def != null && def.getDrops() != null && def.getDrops().size() > 1) {
+        if (!isUnifiedMushroom && def != null && def.getDrops() != null && def.getDrops().size() > 1) {
             for (int i = 1; i < def.getDrops().size(); i++) {
                 extraDrops.add(def.getDrops().get(i));
             }
@@ -146,7 +154,7 @@ public class OfflineCalculator {
         }
 
         // Fallback for legacy definitions without getDrops() but with secondaryDropItem
-        boolean legacySecondary = extraDrops.isEmpty() && def != null && def.hasSecondaryDrop() && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
+        boolean legacySecondary = !isUnifiedMushroom && extraDrops.isEmpty() && def != null && def.hasSecondaryDrop() && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
         long legacySecChanceMicros = legacySecondary ? (long) (def.getSecondaryDropChance() * 1_000_000.0) : 0L;
         long curSecRem = legacySecondary ? minion.getChannelRemainder("secondary") : 0L;
 
@@ -178,13 +186,28 @@ public class OfflineCalculator {
             double coinsCycleSnap = minion.getShippingCoins();
 
             List<ItemStack> cycleDrops = new ArrayList<>();
-            ItemStack baseStack = baseDrop.clone();
+            long nextMushroomParity = curMushroomParity;
+            ItemStack baseStack;
+            if (isUnifiedMushroom) {
+                Material mushMat = (curMushroomParity == 0L) ? Material.RED_MUSHROOM : Material.BROWN_MUSHROOM;
+                baseStack = new ItemStack(mushMat, 1);
+                if (hasSmelter) {
+                    baseStack = CompressionManager.applyAutoSmelt(baseStack);
+                }
+                nextMushroomParity = (curMushroomParity == 0L) ? 500_000L : 0L;
+            } else {
+                baseStack = baseDrop.clone();
+                if (harvestUnits > 1) {
+                    baseStack.setAmount(Math.min(64, baseDrop.getAmount() * harvestUnits));
+                }
+            }
             cycleDrops.add(baseStack);
+            int cyclePrimaryAdded = baseStack.getAmount();
 
             Map<MinionDefinition.DropEntry, Long> nextDropRemainders = new LinkedHashMap<>();
             for (MinionDefinition.DropEntry d : extraDrops) {
                 long curRem = dropRemainders.getOrDefault(d, 0L);
-                long nextRem = curRem + (long) (d.getChance() * 1_000_000.0);
+                long nextRem = curRem + (long) (d.getChance() * 1_000_000.0) * harvestUnits;
                 long dropCount = nextRem / 1_000_000L;
                 nextRem = nextRem % 1_000_000L;
                 if (dropCount > 0) {
@@ -193,22 +216,28 @@ public class OfflineCalculator {
                         dropStack = CompressionManager.applyAutoSmelt(dropStack);
                     }
                     cycleDrops.add(dropStack);
+                    if (dropStack.getType() == baseStack.getType()) {
+                        cyclePrimaryAdded += dropStack.getAmount();
+                    }
                 }
                 nextDropRemainders.put(d, nextRem);
             }
 
             long nextLegacySecRem = curSecRem;
             if (legacySecondary) {
-                nextLegacySecRem = curSecRem + legacySecChanceMicros;
+                nextLegacySecRem = curSecRem + legacySecChanceMicros * harvestUnits;
                 long secDropCount = nextLegacySecRem / 1_000_000L;
                 nextLegacySecRem = nextLegacySecRem % 1_000_000L;
                 if (secDropCount > 0 && def.getSecondaryDropItem() != null) {
                     ItemStack secStack = def.getSecondaryDropItem().clone();
-                    secStack.setAmount((int) secDropCount);
+                    secStack.setAmount((int) Math.min(64, secDropCount));
                     if (hasSmelter) {
                         secStack = CompressionManager.applyAutoSmelt(secStack);
                     }
                     cycleDrops.add(secStack);
+                    if (secStack.getType() == baseStack.getType()) {
+                        cyclePrimaryAdded += secStack.getAmount();
+                    }
                 }
             }
 
@@ -248,17 +277,21 @@ public class OfflineCalculator {
             }
 
             // Cycle succeeded! Commit working remainders
+            curMushroomParity = nextMushroomParity;
             dropRemainders.putAll(nextDropRemainders);
             curSecRem = nextLegacySecRem;
             bonusRemainders.putAll(nextBonusRemainders);
             successfulHarvests++;
-            actualAdded += baseStack.getAmount();
+            actualAdded += cyclePrimaryAdded;
 
             if (com.minionx.util.FeatureToggle.isUpgradesEnabled()) {
                 CompressionManager.processCompaction(minion);
             }
         }
 
+        if (isUnifiedMushroom) {
+            minion.setChannelRemainder("mushroom_parity", curMushroomParity);
+        }
         for (Map.Entry<MinionDefinition.DropEntry, Long> entry : dropRemainders.entrySet()) {
             String chKey = dropChannelKeys.get(entry.getKey());
             if (chKey != null) {
@@ -270,8 +303,9 @@ public class OfflineCalculator {
             minion.setChannelRemainder(getBonusChannelKey(entry.getKey()), entry.getValue());
         }
 
-        minion.incrementHarvested((int) Math.min(Integer.MAX_VALUE, successfulHarvests));
-        minion.addStoredXp((int) Math.min(Integer.MAX_VALUE, successfulHarvests * (long) xpPerHarvest));
+        long harvestedUnits = successfulHarvests * (long) harvestUnits;
+        minion.incrementHarvested((int) Math.min(Integer.MAX_VALUE, harvestedUnits));
+        minion.addStoredXp((int) Math.min(Integer.MAX_VALUE, harvestedUnits * (long) xpPerHarvest));
         CompressionManager.processCompaction(minion);
 
         return actualAdded;

@@ -138,6 +138,7 @@ public class MinionGUI {
         lore.add(ColorUtil.color("&7Optimal Working Area: &a" + dim + "x" + dim + " &7(" + blocks + " blocks)"));
         lore.add(ColorUtil.color("&7Current Radius: &f" + r + " blocks"));
         lore.add(ColorUtil.color("&7Equipped Expanders: &e" + expanders + "/" + maxExpanders));
+        lore.addAll(MinionLayoutGUI.getShortStructureLore(minion));
         if (expanders < maxExpanders) {
             lore.add(ColorUtil.color("&8• &7Equip &aMinion Expander &7for &a+" + (dim + 2) + "x" + (dim + 2)));
         } else {
@@ -145,7 +146,7 @@ public class MinionGUI {
             lore.add(ColorUtil.color("&8• &7Only up to " + maxDim + "x" + maxDim + " (Radius " + maxRadius + ") is valid."));
         }
         lore.add(ColorUtil.color("&7"));
-        lore.add(ColorUtil.color("&eClick to view layout guide!"));
+        lore.add(ColorUtil.color("&eClick to open visual Blueprint!"));
 
         return createNamedItem(Material.REDSTONE_TORCH, ColorUtil.color("&aIdeal Layout: &e" + dim + "x" + dim), lore);
     }

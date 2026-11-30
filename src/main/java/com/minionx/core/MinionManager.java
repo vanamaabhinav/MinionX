@@ -28,6 +28,7 @@ public class MinionManager {
     private final Map<ChunkKey, List<Minion>> minionsByChunk = new ConcurrentHashMap<>();
     private final Map<String, UUID> minionLocationIndex = new ConcurrentHashMap<>();
     private final Map<String, UUID> storageBlockIndex = new ConcurrentHashMap<>();
+    private final Map<String, UUID> trackedTreeBlocksIndex = new ConcurrentHashMap<>();
     private final Set<Minion> activeLoadedMinions = ConcurrentHashMap.newKeySet();
 
     public void register(Minion minion) {
@@ -86,6 +87,7 @@ public class MinionManager {
 
         // Release tracked spawned combat / animal husbandry mobs without killing them
         minion.getTrackedSpawnedMobs().clear();
+        unregisterTrackedTreeBlocksOwnedBy(minion.getMinionId(), minion.clearAllTrackedTrees());
     }
 
     public Minion getMinionById(UUID id) {
@@ -217,6 +219,40 @@ public class MinionManager {
     public boolean isStorageBlock(Location loc) {
         if (loc == null) return false;
         return storageBlockIndex.containsKey(toBlockKey(loc));
+    }
+
+    // --- Spatial Tracked Tree Indexing (O(1) LeavesDecayEvent & Chop Lookup) ---
+
+    public void registerTrackedTreeBlocks(UUID minionId, Collection<Location> locs) {
+        if (minionId == null || locs == null || locs.isEmpty()) return;
+        for (Location loc : locs) {
+            if (loc != null) {
+                trackedTreeBlocksIndex.put(toBlockKey(loc), minionId);
+            }
+        }
+    }
+
+    public void unregisterTrackedTreeBlocks(Collection<Location> locs) {
+        if (locs == null || locs.isEmpty()) return;
+        for (Location loc : locs) {
+            if (loc != null) {
+                trackedTreeBlocksIndex.remove(toBlockKey(loc));
+            }
+        }
+    }
+
+    public void unregisterTrackedTreeBlocksOwnedBy(UUID minionId, Collection<Location> locs) {
+        if (minionId == null || locs == null || locs.isEmpty()) return;
+        for (Location loc : locs) {
+            if (loc != null) {
+                trackedTreeBlocksIndex.remove(toBlockKey(loc), minionId);
+            }
+        }
+    }
+
+    public boolean isTrackedTreeBlock(Location loc) {
+        if (loc == null) return false;
+        return trackedTreeBlocksIndex.containsKey(toBlockKey(loc));
     }
 
     public void markStorageForPendingPurge(Location loc) {
@@ -354,6 +390,7 @@ public class MinionManager {
         minionsByChunk.clear();
         minionLocationIndex.clear();
         storageBlockIndex.clear();
+        trackedTreeBlocksIndex.clear();
 
         // 3. Persist empty state to storage so they don't reload on restart
         if (com.minionx.MinionX.getInstance() != null &&
