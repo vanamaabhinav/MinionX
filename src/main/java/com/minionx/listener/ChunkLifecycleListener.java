@@ -9,7 +9,10 @@ import com.minionx.visual.MinionVisual;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -17,8 +20,11 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Ensures clean visual entity restoration on chunk load, late world load, player join, and cleanup on chunk unload.
@@ -28,14 +34,18 @@ public class ChunkLifecycleListener implements Listener {
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
+        MinionManager manager = MinionX.getInstance().getMinionManager();
 
         // Process any pending storage purges for this newly loaded chunk
-        MinionX.getInstance().getMinionManager().processPendingStoragePurges(chunk);
+        manager.processPendingStoragePurges(chunk);
+
+        // Remove any orphaned holograms/dialogues left behind in this chunk with no active registered minion
+        purgeOrphanedHologramsInChunk(chunk, manager);
 
         // Mark minions in chunk as actively loaded for high-performance tick loop
-        MinionX.getInstance().getMinionManager().markChunkLoaded(chunk);
+        manager.markChunkLoaded(chunk);
 
-        List<Minion> minions = MinionX.getInstance().getMinionManager().getMinionsInChunk(chunk);
+        List<Minion> minions = manager.getMinionsInChunk(chunk);
 
         for (Minion minion : minions) {
             // Process offline accumulation
@@ -44,6 +54,33 @@ public class ChunkLifecycleListener implements Listener {
             // Re-spawn visual entities
             MinionVisual.spawnOrUpdate(minion);
             MinionHologram.updateHologram(minion);
+        }
+    }
+
+    private static void purgeOrphanedHologramsInChunk(Chunk chunk, MinionManager manager) {
+        if (chunk == null || manager == null) return;
+        for (Entity entity : chunk.getEntities()) {
+            if (!(entity instanceof TextDisplay) && !(entity instanceof ArmorStand)) {
+                continue;
+            }
+            PersistentDataContainer pdc = entity.getPersistentDataContainer();
+            String idStr = pdc.get(MinionHologram.HOLOGRAM_KEY, PersistentDataType.STRING);
+            if (idStr == null) {
+                idStr = pdc.get(MinionHologram.DIALOGUE_KEY, PersistentDataType.STRING);
+            }
+            if (idStr == null) {
+                continue;
+            }
+            boolean stillRegistered = false;
+            try {
+                UUID minionId = UUID.fromString(idStr);
+                stillRegistered = manager.getMinionById(minionId) != null;
+            } catch (IllegalArgumentException ignored) {
+                stillRegistered = false;
+            }
+            if (!stillRegistered) {
+                entity.remove();
+            }
         }
     }
 

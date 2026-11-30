@@ -14,7 +14,6 @@ import org.bukkit.TreeType;
 import com.minionx.util.ServerCompatibilityUtil;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.type.Cocoa;
 import org.bukkit.block.data.type.Leaves;
@@ -239,8 +238,14 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public boolean tickMinion(Minion minion) {
-        if (minion == null) {
+        if (minion == null || minion.isTransacting()) {
             return false;
+        }
+
+        // Expire finished dialogue promptly before sleep/cooldown short-circuits (especially when nametags are DISABLED)
+        if (minion.getLocation() != null && minion.getLocation().getWorld() != null
+                && minion.getLocation().isChunkLoaded() && minion.checkAndClearExpiredDialogue()) {
+            MinionHologram.updateHologram(minion);
         }
 
         // Fast path: if minion is full and sleeping, short-circuit immediately without scanning blocks/entities
@@ -269,9 +274,9 @@ public class MinionTickTask extends BukkitRunnable {
             return false;
         }
 
-        // Check dialogue expiration: if dialogue just ended, clean up hologram
-        if (minion.checkAndClearExpiredDialogue()) {
-            MinionHologram.updateHologram(minion);
+        // Prevent unregistered/removed world minions from spawning visuals or executing work
+        if (minionManager != null && minionManager.getMinionById(minion.getMinionId()) != minion) {
+            return false;
         }
 
         // Emergency Quarantine Mode: freeze minion operations if quarantine-freeze-ticks is enabled
@@ -342,9 +347,9 @@ public class MinionTickTask extends BukkitRunnable {
 
         switch (def.getArchetype()) {
             case COMBAT -> tickCombatMinion(minion, def, dropItem);
-            case FORAGING -> tickForagingMinion(minion, def, dropItem);
+            case FORAGING -> tickForagingMinion(minion, def);
             case FARMING -> tickFarmingMinion(minion, def, dropItem);
-            default -> tickMinerMinion(minion, def, dropItem);
+            default -> tickMinerMinion(minion, def);
         }
 
         // Automatic Compactor / Super Compactor processing
@@ -357,7 +362,7 @@ public class MinionTickTask extends BukkitRunnable {
     // =========================================================================
     // 1. MINER MINION
     // =========================================================================
-    private void tickMinerMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
+    private void tickMinerMinion(Minion minion, MinionDefinition def) {
         List<Block> workingBlocks = minion.getWorkingGroundBlocks();
         List<Block> resourceBlocks = new ArrayList<>();
         List<Block> emptySpots = new ArrayList<>();
@@ -479,7 +484,7 @@ public class MinionTickTask extends BukkitRunnable {
     public static final int FORAGING_HARVEST_LOGS = 4; // Verified for Oak/Birch/Dark Oak; Spruce/Acacia/Jungle assumed equal
     private static final long TREE_FAIL_COOLDOWN_MILLIS = 30_000L;
 
-    public void tickForagingMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
+    public void tickForagingMinion(Minion minion, MinionDefinition def) {
         List<Block> cropSpots = minion.getWorkingCropBlocks(); // at Y
         Material targetLog = def.getTargetBlock() != null ? def.getTargetBlock() : Material.OAK_LOG;
         Material saplingMat = def.getSaplingMaterial();

@@ -208,7 +208,8 @@ public class ForagingAndFarmingMinionsTest {
     public void testKillAndPurgeAllManager() {
         com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
         Location loc = new Location(null, 10, 60, 20);
-        com.minionx.core.Minion m1 = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), com.minionx.api.MinionType.COBBLESTONE, 1, loc);
+        com.minionx.core.Minion m1 = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(),
+                com.minionx.api.MinionType.COBBLESTONE, 1, loc);
         manager.register(m1);
         assertEquals(1, manager.getAllMinions().size());
 
@@ -221,14 +222,16 @@ public class ForagingAndFarmingMinionsTest {
     private Block createMockBlock(int x, int z) {
         return (Block) java.lang.reflect.Proxy.newProxyInstance(
                 Block.class.getClassLoader(),
-                new Class<?>[]{Block.class},
+                new Class<?>[] { Block.class },
                 (proxy, method, args) -> {
-                    if (method.getName().equals("getX")) return x;
-                    if (method.getName().equals("getZ")) return z;
-                    if (method.getName().equals("getWorld")) return null;
+                    if (method.getName().equals("getX"))
+                        return x;
+                    if (method.getName().equals("getZ"))
+                        return z;
+                    if (method.getName().equals("getWorld"))
+                        return null;
                     return null;
-                }
-        );
+                });
     }
 
     @Test
@@ -239,11 +242,16 @@ public class ForagingAndFarmingMinionsTest {
         Block nonAdjacent = createMockBlock(0, 2);
         Block farDiagonal = createMockBlock(2, 2);
 
-        assertTrue(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(adjacentOrthogonal), java.util.List.of()));
-        assertTrue(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(), java.util.List.of(adjacentDiagonal)));
-        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(nonAdjacent), java.util.List.of()));
-        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(), java.util.List.of(farDiagonal)));
-        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(), java.util.List.of()));
+        assertTrue(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center,
+                java.util.List.of(adjacentOrthogonal), java.util.List.of()));
+        assertTrue(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(),
+                java.util.List.of(adjacentDiagonal)));
+        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(nonAdjacent),
+                java.util.List.of()));
+        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(),
+                java.util.List.of(farDiagonal)));
+        assertFalse(com.minionx.core.MinionTickTask.isAdjacentToTreeOrSapling(center, java.util.List.of(),
+                java.util.List.of()));
     }
 
     @Test
@@ -277,11 +285,13 @@ public class ForagingAndFarmingMinionsTest {
         grid.generateTreeResult = false;
 
         Location minionLoc = new Location(grid.world, 0, 64, 0);
-        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1,
+                minionLoc);
         minion.setCustomDefinitionId("dark_oak");
         manager.register(minion);
 
-        // Simulate a Dark Oak tree with 20 logs (> 16 BFS cap) + 30 leaves = 50 tracked blocks
+        // Simulate a Dark Oak tree with 20 logs (> 16 BFS cap) + 30 leaves = 50 tracked
+        // blocks
         java.util.List<Location> treeBlocks = new java.util.ArrayList<>();
         for (int dy = 0; dy < 10; dy++) {
             for (int dx = 0; dx <= 1; dx++) {
@@ -293,15 +303,20 @@ public class ForagingAndFarmingMinionsTest {
         for (int dy = 7; dy <= 9; dy++) {
             for (int ox = -1; ox <= 2; ox++) {
                 for (int oz = -1; oz <= 1; oz++) {
-                    if (dy < 10 && (ox == 0 || ox == 1) && oz == 0) continue;
+                    if (dy < 10 && (ox == 0 || ox == 1) && oz == 0)
+                        continue;
                     Location leafLoc = new Location(grid.world, 2 + ox, 64 + dy, 2 + oz);
-                    grid.setBlock(leafLoc.getBlockX(), leafLoc.getBlockY(), leafLoc.getBlockZ(), Material.DARK_OAK_LEAVES);
+                    grid.setBlock(leafLoc.getBlockX(), leafLoc.getBlockY(), leafLoc.getBlockZ(),
+                            Material.DARK_OAK_LEAVES);
                     treeBlocks.add(leafLoc);
-                    if (treeBlocks.size() >= 50) break;
+                    if (treeBlocks.size() >= 50)
+                        break;
                 }
-                if (treeBlocks.size() >= 50) break;
+                if (treeBlocks.size() >= 50)
+                    break;
             }
-            if (treeBlocks.size() >= 50) break;
+            if (treeBlocks.size() >= 50)
+                break;
         }
         assertTrue(treeBlocks.size() > 30);
 
@@ -310,10 +325,12 @@ public class ForagingAndFarmingMinionsTest {
         manager.registerTrackedTreeBlocks(minion.getMinionId(), treeBlocks);
 
         Location sampleLeaf = treeBlocks.get(treeBlocks.size() - 1);
-        assertTrue(manager.isTrackedTreeBlock(sampleLeaf), "O(1) spatial index must track generated tree leaves before chop");
+        assertTrue(manager.isTrackedTreeBlock(sampleLeaf),
+                "O(1) spatial index must track generated tree leaves before chop");
 
         MinionDefinition darkOakDef = MinionRegistry.get("dark_oak");
-        tickTask.executeChop(minion, grid.world.getBlockAt(baseLoc), darkOakDef, Material.DARK_OAK_LOG, Material.DARK_OAK_LEAVES);
+        tickTask.executeChop(minion, grid.world.getBlockAt(baseLoc), darkOakDef, Material.DARK_OAK_LOG,
+                Material.DARK_OAK_LEAVES);
 
         for (Location loc : treeBlocks) {
             assertEquals(Material.AIR, grid.getBlock(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()),
@@ -330,15 +347,25 @@ public class ForagingAndFarmingMinionsTest {
         grid.setLight(1, 64, 0, (byte) 6);
         grid.setLight(2, 64, 0, (byte) 15);
 
-        assertTrue(com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(0, 64, 0), Material.DIRT),
+        assertTrue(
+                com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(0, 64, 0),
+                        Material.DIRT),
                 "Dirt at air light <= 5 should be valid for mushrooms");
-        assertFalse(com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(1, 64, 0), Material.DIRT),
+        assertFalse(
+                com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(1, 64, 0),
+                        Material.DIRT),
                 "Dirt at air light > 5 must be rejected");
-        assertFalse(com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(1, 64, 0), Material.GRASS_BLOCK),
+        assertFalse(
+                com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(1, 64, 0),
+                        Material.GRASS_BLOCK),
                 "Grass at air light > 5 must be rejected");
-        assertTrue(com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(2, 64, 0), Material.PODZOL),
+        assertTrue(
+                com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(2, 64, 0),
+                        Material.PODZOL),
                 "Podzol ignores light level");
-        assertTrue(com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(2, 64, 0), Material.MYCELIUM),
+        assertTrue(
+                com.minionx.core.MinionTickTask.isValidMushroomLightSpot(grid.world.getBlockAt(2, 64, 0),
+                        Material.MYCELIUM),
                 "Mycelium ignores light level");
     }
 
@@ -351,7 +378,8 @@ public class ForagingAndFarmingMinionsTest {
         grid.generateTreeResult = false; // Force vanilla generateTree failure -> fallback
 
         Location minionLoc = new Location(grid.world, 0, 64, 0);
-        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1,
+                minionLoc);
         minion.setCustomDefinitionId("dark_oak");
         manager.register(minion);
 
@@ -359,7 +387,8 @@ public class ForagingAndFarmingMinionsTest {
         grid.setBlock(2, 63, 2, Material.DIRT);
         grid.setBlock(2, 64, 2, Material.DARK_OAK_SAPLING);
 
-        boolean grown = tickTask.growTree(minion, grid.world.getBlockAt(baseLoc), Material.DARK_OAK_LOG, Material.DARK_OAK_LEAVES);
+        boolean grown = tickTask.growTree(minion, grid.world.getBlockAt(baseLoc), Material.DARK_OAK_LOG,
+                Material.DARK_OAK_LEAVES);
         assertTrue(grown, "Dark Oak fallback should succeed without substituting Oak");
 
         for (java.util.Map.Entry<String, Material> e : grid.blocks.entrySet()) {
@@ -373,11 +402,12 @@ public class ForagingAndFarmingMinionsTest {
     @Test
     public void testAttachedStemClassificationAndPhysicsFruitBreak() {
         MinionRegistry.load();
-        org.bukkit.block.data.Directional attachedData = (org.bukkit.block.data.Directional) java.lang.reflect.Proxy.newProxyInstance(
-                org.bukkit.block.data.Directional.class.getClassLoader(),
-                new Class<?>[]{org.bukkit.block.data.Directional.class},
-                (proxy, method, args) -> method.getName().equals("getFacing") ? org.bukkit.block.BlockFace.NORTH : defaultValue(method.getReturnType())
-        );
+        org.bukkit.block.data.Directional attachedData = (org.bukkit.block.data.Directional) java.lang.reflect.Proxy
+                .newProxyInstance(
+                        org.bukkit.block.data.Directional.class.getClassLoader(),
+                        new Class<?>[] { org.bukkit.block.data.Directional.class },
+                        (proxy, method, args) -> method.getName().equals("getFacing") ? org.bukkit.block.BlockFace.NORTH
+                                : defaultValue(method.getReturnType()));
 
         assertTrue(com.minionx.core.MinionTickTask.isMatureOrAttachedStem(
                 Material.ATTACHED_PUMPKIN_STEM, attachedData, Material.PUMPKIN_STEM, Material.ATTACHED_PUMPKIN_STEM),
@@ -386,19 +416,23 @@ public class ForagingAndFarmingMinionsTest {
                 Material.ATTACHED_MELON_STEM, attachedData, Material.MELON_STEM, Material.ATTACHED_MELON_STEM),
                 "ATTACHED_MELON_STEM must be classified as mature without Ageable cast");
 
-        // Full stem tick with attached stem + ripe fruit next to it -> fruit setType(AIR, true)
+        // Full stem tick with attached stem + ripe fruit next to it -> fruit
+        // setType(AIR, true)
         com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
         com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
         FakeWorldGrid grid = new FakeWorldGrid();
         Location minionLoc = new Location(grid.world, 0, 64, 0);
-        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1,
+                minionLoc);
         minion.setCustomDefinitionId("pumpkin");
         manager.register(minion);
 
-        // Fill all 5x5 ground with farmland and pre-place stem cap so only fruit harvest can fire
+        // Fill all 5x5 ground with farmland and pre-place stem cap so only fruit
+        // harvest can fire
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                if (dx == 0 && dz == 0) continue;
+                if (dx == 0 && dz == 0)
+                    continue;
                 grid.setBlock(dx, 63, dz, Material.FARMLAND);
             }
         }
@@ -421,7 +455,8 @@ public class ForagingAndFarmingMinionsTest {
         FakeWorldGrid grid = new FakeWorldGrid();
 
         Location minionLoc = new Location(grid.world, 0, 64, 0);
-        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1,
+                minionLoc);
         minion.setCustomDefinitionId("oak");
         manager.register(minion);
 
@@ -434,29 +469,33 @@ public class ForagingAndFarmingMinionsTest {
 
         // Spot 1 fails vanilla generateTree -> enters cooldown, never stalls loop
         grid.generateTreeResult = false;
-        assertFalse(tickTask.growTree(minion, grid.world.getBlockAt(blockedSpot), Material.OAK_LOG, Material.OAK_LEAVES));
+        assertFalse(
+                tickTask.growTree(minion, grid.world.getBlockAt(blockedSpot), Material.OAK_LOG, Material.OAK_LEAVES));
         assertTrue(minion.isTreeSpotOnCooldown(blockedSpot, System.currentTimeMillis()),
                 "Failed sapling spot must enter cooldown");
 
         // Now allow generateTree to succeed for non-cooldown open spot (2, 64, 2)
         grid.generateTreeHandler = (loc, pred) -> {
-            if (loc.getBlockX() == -2) return false;
+            if (loc.getBlockX() == -2)
+                return false;
             grid.setBlock(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), Material.OAK_LOG);
             return true;
         };
         grid.generateTreeResult = true;
 
         minion.setLastActionWasPlace(false);
-        tickTask.tickForagingMinion(minion, MinionRegistry.get("oak"), new ItemStack(Material.OAK_LOG));
+        tickTask.tickForagingMinion(minion, MinionRegistry.get("oak"));
         assertEquals(Material.OAK_LOG, grid.getBlock(openSpot.getBlockX(), openSpot.getBlockY(), openSpot.getBlockZ()),
                 "Minion should skip blocked spot on cooldown and grow next valid sapling");
     }
 
     @Test
     public void testIdealLayoutShowcaseAndCustomMinionDynamicResolution() {
-        // 5x5, 7x7, and 9x9 N/C/S viewport slicing always keeps Minion Head row (Z=0) inside Rows 0..4
-        for (int radius : new int[]{2, 3, 4}) {
-            for (com.minionx.gui.MinionLayoutHolder.ViewportSlice slice : com.minionx.gui.MinionLayoutHolder.ViewportSlice.values()) {
+        // 5x5, 7x7, and 9x9 N/C/S viewport slicing always keeps Minion Head row (Z=0)
+        // inside Rows 0..4
+        for (int radius : new int[] { 2, 3, 4 }) {
+            for (com.minionx.gui.MinionLayoutHolder.ViewportSlice slice : com.minionx.gui.MinionLayoutHolder.ViewportSlice
+                    .values()) {
                 int startZ = com.minionx.gui.MinionLayoutGUI.computeStartZ(radius, slice);
                 int minionRow = -startZ;
                 assertTrue(minionRow >= 0 && minionRow <= 4,
@@ -464,7 +503,8 @@ public class ForagingAndFarmingMinionsTest {
             }
         }
 
-        // Custom Creator Studio Cactus Farming Minion -> automatically gets checkerboard air safety gaps
+        // Custom Creator Studio Cactus Farming Minion -> automatically gets
+        // checkerboard air safety gaps
         MinionCreatorSession cactusSession = new MinionCreatorSession("custom_thorny");
         cactusSession.setArchetype(MinionArchetype.FARMING);
         cactusSession.setTargetMob(null);
@@ -477,7 +517,8 @@ public class ForagingAndFarmingMinionsTest {
         assertEquals(com.minionx.gui.MinionLayoutGUI.BlueprintRole.EMPTY_SAFETY_GAP,
                 com.minionx.gui.MinionLayoutGUI.classifyTile(customCactus, 2, -2, -1));
 
-        // Custom Creator Studio Jungle Foraging Minion -> automatically gets trunk exclusion step 3
+        // Custom Creator Studio Jungle Foraging Minion -> automatically gets trunk
+        // exclusion step 3
         MinionCreatorSession jungleSession = new MinionCreatorSession("custom_rainforest");
         jungleSession.setArchetype(MinionArchetype.FORAGING);
         jungleSession.setTargetMob(null);
@@ -497,25 +538,65 @@ public class ForagingAndFarmingMinionsTest {
         assertEquals(com.minionx.gui.MinionLayoutGUI.BlueprintRole.POD_SPACE,
                 com.minionx.gui.MinionLayoutGUI.classifyTile(cocoa, 2, -1, 0));
 
-        // Short lore dynamically resolves custom Jungle Minion spacing = 3 and 4 logs/chop
+        // Short lore dynamically resolves custom Jungle Minion spacing = 3 and 4
+        // logs/chop
         MinionRegistry.register(customJungle);
-        com.minionx.core.Minion customMinion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, null);
+        com.minionx.core.Minion customMinion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null,
+                1, null);
         customMinion.setCustomDefinitionId("custom_rainforest");
         java.util.List<String> lore = com.minionx.gui.MinionLayoutGUI.getShortStructureLore(customMinion);
         assertTrue(lore.stream().anyMatch(l -> l.contains("spacing") && l.contains("3")),
                 "Custom Jungle minion lore should advertise spacing 3 dynamically");
     }
 
+    @Test
+    public void testPickupTransactionPreventsTickAndDialogueExpiresBeforeCooldown() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+        FakeWorldGrid grid = new FakeWorldGrid();
+
+        Location loc = new Location(grid.world, 0, 64, 0);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, loc);
+        minion.setCustomDefinitionId("sugar_cane");
+        manager.register(minion);
+
+        // Even while action cooldown hasn't elapsed, expired dialogue must clear promptly
+        minion.speak("Hello!", -1000L);
+        assertFalse(minion.hasActiveDialogue());
+        minion.setLastActionTime(System.currentTimeMillis());
+        assertFalse(tickTask.tickMinion(minion), "Action cooldown still active");
+        assertNull(minion.getLastHologramText(), "Expired dialogue should clear before cooldown short-circuit");
+
+        // Active pickup transaction or unregistered minion must never tick
+        assertTrue(minion.tryAcquireTransaction());
+        minion.setLastActionTime(0L);
+        assertFalse(tickTask.tickMinion(minion), "Minion in pickup transaction must not tick");
+        minion.releaseTransaction();
+
+        manager.unregister(minion);
+        assertFalse(tickTask.tickMinion(minion), "Unregistered minion must not tick or respawn holograms");
+    }
+
     private static Object defaultValue(Class<?> type) {
-        if (type == boolean.class) return false;
-        if (type == byte.class) return (byte) 0;
-        if (type == short.class) return (short) 0;
-        if (type == int.class) return 0;
-        if (type == long.class) return 0L;
-        if (type == float.class) return 0f;
-        if (type == double.class) return 0d;
-        if (type == java.util.List.class || type == java.util.Collection.class) return java.util.Collections.emptyList();
-        if (type == java.util.Set.class) return java.util.Collections.emptySet();
+        if (type == boolean.class)
+            return false;
+        if (type == byte.class)
+            return (byte) 0;
+        if (type == short.class)
+            return (short) 0;
+        if (type == int.class)
+            return 0;
+        if (type == long.class)
+            return 0L;
+        if (type == float.class)
+            return 0f;
+        if (type == double.class)
+            return 0d;
+        if (type == java.util.List.class || type == java.util.Collection.class)
+            return java.util.Collections.emptyList();
+        if (type == java.util.Set.class)
+            return java.util.Collections.emptySet();
         return null;
     }
 
@@ -531,9 +612,10 @@ public class ForagingAndFarmingMinionsTest {
         FakeWorldGrid() {
             this.world = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
                     org.bukkit.World.class.getClassLoader(),
-                    new Class<?>[]{org.bukkit.World.class},
+                    new Class<?>[] { org.bukkit.World.class },
                     (proxy, method, args) -> switch (method.getName()) {
                         case "getName" -> "fake_world";
+                        case "isChunkLoaded" -> true;
                         case "equals" -> args != null && args.length == 1 && args[0] == proxy;
                         case "hashCode" -> System.identityHashCode(proxy);
                         case "getBlockAt" -> {
@@ -545,15 +627,13 @@ public class ForagingAndFarmingMinionsTest {
                         case "generateTree" -> {
                             if (generateTreeHandler != null && args != null && args.length >= 4) {
                                 @SuppressWarnings("unchecked")
-                                java.util.function.Predicate<org.bukkit.block.BlockState> pred =
-                                        (java.util.function.Predicate<org.bukkit.block.BlockState>) args[3];
+                                java.util.function.Predicate<org.bukkit.block.BlockState> pred = (java.util.function.Predicate<org.bukkit.block.BlockState>) args[3];
                                 yield generateTreeHandler.test((Location) args[0], pred);
                             }
                             yield generateTreeResult;
                         }
                         default -> defaultValue(method.getReturnType());
-                    }
-            );
+                    });
         }
 
         private String key(int x, int y, int z) {
@@ -580,7 +660,7 @@ public class ForagingAndFarmingMinionsTest {
         Block blockProxy(int x, int y, int z) {
             return (Block) java.lang.reflect.Proxy.newProxyInstance(
                     Block.class.getClassLoader(),
-                    new Class<?>[]{Block.class},
+                    new Class<?>[] { Block.class },
                     (proxy, method, args) -> switch (method.getName()) {
                         case "getX" -> x;
                         case "getY" -> y;
@@ -610,9 +690,9 @@ public class ForagingAndFarmingMinionsTest {
                             Material m = getBlock(x, y, z);
                             return (org.bukkit.block.data.BlockData) java.lang.reflect.Proxy.newProxyInstance(
                                     org.bukkit.block.data.BlockData.class.getClassLoader(),
-                                    new Class<?>[]{org.bukkit.block.data.BlockData.class},
-                                    (dp, dm, da) -> dm.getName().equals("getMaterial") ? m : defaultValue(dm.getReturnType())
-                            );
+                                    new Class<?>[] { org.bukkit.block.data.BlockData.class },
+                                    (dp, dm, da) -> dm.getName().equals("getMaterial") ? m
+                                            : defaultValue(dm.getReturnType()));
                         });
                         case "equals" -> {
                             if (args != null && args.length == 1 && args[0] instanceof Block other) {
@@ -622,8 +702,7 @@ public class ForagingAndFarmingMinionsTest {
                         }
                         case "hashCode" -> key(x, y, z).hashCode();
                         default -> defaultValue(method.getReturnType());
-                    }
-            );
+                    });
         }
     }
 }

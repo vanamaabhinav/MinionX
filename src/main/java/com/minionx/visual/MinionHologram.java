@@ -35,8 +35,16 @@ public class MinionHologram {
         if (minion == null || minion.getLocation() == null || minion.getLocation().getWorld() == null) {
             return;
         }
+        if (minion.isTransacting()) {
+            return;
+        }
 
         MinionX plugin = MinionX.getInstance();
+        if (plugin != null && plugin.getMinionManager() != null
+                && plugin.getMinionManager().getMinionById(minion.getMinionId()) != minion) {
+            remove(minion);
+            return;
+        }
         FileConfiguration config = plugin != null ? plugin.getConfig() : null;
         String mode = com.minionx.util.FeatureToggle.getNametagMode();
         boolean isMainHoloEnabled = !("DISABLED".equals(mode) || "NONE".equals(mode) || "OFF".equals(mode));
@@ -175,7 +183,7 @@ public class MinionHologram {
         if (minion == null || minion.getLocation() == null || minion.getLocation().getWorld() == null) return;
         Location loc = minion.getLocation();
         if (!loc.isChunkLoaded()) return;
-        for (Entity entity : loc.getWorld().getNearbyEntities(loc, 2.5, 2.5, 2.5)) {
+        for (Entity entity : loc.getWorld().getNearbyEntities(loc, 2.5, 4.0, 2.5)) {
             if (entity instanceof TextDisplay || entity instanceof ArmorStand) {
                 PersistentDataContainer pdc = entity.getPersistentDataContainer();
                 String id = pdc.get(HOLOGRAM_KEY, PersistentDataType.STRING);

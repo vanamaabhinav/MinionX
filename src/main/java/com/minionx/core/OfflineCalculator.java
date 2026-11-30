@@ -13,25 +13,30 @@ import java.util.Map;
 /**
  * Offline production engine.
  * Computes item yields, Super Compaction batches, and XP in checked
- * 64-bit integer arithmetic with cycle-by-cycle precision and paused-time advancement.
+ * 64-bit integer arithmetic with cycle-by-cycle precision and paused-time
+ * advancement.
  * Invariants:
  * - Downtime is segmented across fuel expiration boundaries.
  * - Each cycle executes as an all-or-nothing accounting unit.
- * - Inventory/storage saturation stops simulation without dropping or deleting unpriced items.
+ * - Inventory/storage saturation stops simulation without dropping or deleting
+ * unpriced items.
  */
 public class OfflineCalculator {
 
-    private OfflineCalculator() {}
+    private OfflineCalculator() {
+    }
 
     public static int processOfflineCatchup(Minion minion) {
-        if (minion == null) return 0;
+        if (minion == null)
+            return 0;
         if (!com.minionx.util.FeatureToggle.isOfflineCatchupEnabled()) {
             minion.setLastActionTime(System.currentTimeMillis());
             return 0;
         }
 
         // 1. Paused-state anchor advance: paused duration is never credited as work
-        if (minion.getState() == MinionState.FULL || minion.getState() == MinionState.NO_SPACE || minion.getState() == MinionState.NO_MOBS_IN_RANGE) {
+        if (minion.getState() == MinionState.FULL || minion.getState() == MinionState.NO_SPACE
+                || minion.getState() == MinionState.NO_MOBS_IN_RANGE) {
             minion.setLastActionTime(System.currentTimeMillis());
             return 0;
         }
@@ -39,9 +44,11 @@ public class OfflineCalculator {
         long now = System.currentTimeMillis();
         long lastAction = minion.getLastActionTime();
         long elapsedMillis = now - lastAction;
-        if (elapsedMillis <= 0) return 0;
+        if (elapsedMillis <= 0)
+            return 0;
 
-        // 2. Cap offline calculation to configured max hours (default 168 hours = 7 days, -1 = unlimited, 0 = disabled)
+        // 2. Cap offline calculation to configured max hours (default 168 hours = 7
+        // days, -1 = unlimited, 0 = disabled)
         long maxOfflineMillis = 168L * 3600L * 1000L;
         boolean unlimited = false;
         if (minion.getOwnerId() != null && org.bukkit.Bukkit.getServer() != null) {
@@ -50,7 +57,8 @@ public class OfflineCalculator {
                 if (owner != null && owner.hasPermission("minionx.offline.unlimited")) {
                     unlimited = true;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
         if (!unlimited && MinionX.getInstance() != null && MinionX.getInstance().getConfig() != null) {
             int cfgHours = MinionX.getInstance().getConfig().getInt("settings.max-offline-hours", 168);
@@ -69,7 +77,8 @@ public class OfflineCalculator {
             elapsedMillis = maxOfflineMillis;
         }
 
-        // 3. Segment downtime across fuel expiration boundaries to apply appropriate speed multipliers
+        // 3. Segment downtime across fuel expiration boundaries to apply appropriate
+        // speed multipliers
         long fuelEnd = minion.getFuelEndTime();
         if (fuelEnd > 0 && fuelEnd > lastAction && fuelEnd < now && minion.getFuelId() != null) {
             // Segment 1: from lastAction to fuelEnd with fuel speed boost
@@ -92,19 +101,23 @@ public class OfflineCalculator {
     }
 
     private static int simulateSegment(Minion minion, long segStart, long segEnd, boolean fuelActive) {
-        if (segEnd <= segStart) return 0;
+        if (segEnd <= segStart)
+            return 0;
         long elapsedMillis = segEnd - segStart;
 
         double delaySeconds = getSegmentDelay(minion, fuelActive);
-        if (delaySeconds <= 0) delaySeconds = 14.0;
+        if (delaySeconds <= 0)
+            delaySeconds = 14.0;
         long actionMillis = (long) (delaySeconds * 1000L);
-        if (actionMillis <= 0) actionMillis = 1000L;
+        if (actionMillis <= 0)
+            actionMillis = 1000L;
 
         long totalActions = elapsedMillis / actionMillis;
         long leftoverMillis = elapsedMillis % actionMillis;
         minion.setLastActionTime(segEnd - leftoverMillis);
 
-        if (totalActions <= 0) return 0;
+        if (totalActions <= 0)
+            return 0;
 
         // Alternating phase resolution (Action 0 = Place, Action 1 = Mine/Yield)
         long harvestActions;
@@ -116,7 +129,8 @@ public class OfflineCalculator {
             minion.setLastActionWasPlace(totalActions % 2L == 0L);
         }
 
-        if (harvestActions <= 0) return 0;
+        if (harvestActions <= 0)
+            return 0;
 
         MinionDefinition def = minion.getCustomDefinitionId() != null
                 ? MinionRegistry.get(minion.getCustomDefinitionId())
@@ -128,8 +142,10 @@ public class OfflineCalculator {
         ItemStack baseDrop = determineDropItem(minion, def);
         int xpPerHarvest = def != null && def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1;
 
-        // Confirmed on Hypixel Community Wiki: Oak, Birch, Dark Oak yield 4 logs/harvest;
-        // Spruce, Acacia, Jungle assumed equal. Flat 4 offline (even for Birch, which yields 3 offline on Hypixel)
+        // Confirmed on Hypixel Community Wiki: Oak, Birch, Dark Oak yield 4
+        // logs/harvest;
+        // Spruce, Acacia, Jungle assumed equal. Flat 4 offline (even for Birch, which
+        // yields 3 offline on Hypixel)
         // is a deliberate parity deviation.
         boolean isForaging = def != null && def.getArchetype() == MinionArchetype.FORAGING;
         int harvestUnits = isForaging ? 4 : 1;
@@ -148,13 +164,15 @@ public class OfflineCalculator {
         Map<MinionDefinition.DropEntry, Long> dropRemainders = new LinkedHashMap<>();
         for (int i = 0; i < extraDrops.size(); i++) {
             MinionDefinition.DropEntry d = extraDrops.get(i);
-            String chKey = (i == 0 && def.hasSecondaryDrop()) ? "secondary" : ("extra_drop_" + i + "_" + d.getItem().getType().name().toLowerCase());
+            String chKey = (i == 0 && def.hasSecondaryDrop()) ? "secondary"
+                    : ("extra_drop_" + i + "_" + d.getItem().getType().name().toLowerCase());
             dropChannelKeys.put(d, chKey);
             dropRemainders.put(d, minion.getChannelRemainder(chKey));
         }
 
         // Fallback for legacy definitions without getDrops() but with secondaryDropItem
-        boolean legacySecondary = !isUnifiedMushroom && extraDrops.isEmpty() && def != null && def.hasSecondaryDrop() && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
+        boolean legacySecondary = !isUnifiedMushroom && extraDrops.isEmpty() && def != null && def.hasSecondaryDrop()
+                && def.getSecondaryDropChance() > 0 && def.getSecondaryDropItem() != null;
         long legacySecChanceMicros = legacySecondary ? (long) (def.getSecondaryDropChance() * 1_000_000.0) : 0L;
         long curSecRem = legacySecondary ? minion.getChannelRemainder("secondary") : 0L;
 
@@ -180,7 +198,8 @@ public class OfflineCalculator {
         int actualAdded = 0;
 
         for (long cycle = 0; cycle < harvestActions; cycle++) {
-            // Snapshot working lists for this individual cycle (all-or-nothing accounting unit)
+            // Snapshot working lists for this individual cycle (all-or-nothing accounting
+            // unit)
             List<ItemStack> invCycleSnap = cloneItemList(minion.getInventory());
             List<ItemStack> storeCycleSnap = cloneItemList(minion.getStorageContents());
             double coinsCycleSnap = minion.getShippingCoins();
@@ -298,7 +317,8 @@ public class OfflineCalculator {
                 minion.setChannelRemainder(chKey, entry.getValue());
             }
         }
-        if (legacySecondary) minion.setChannelRemainder("secondary", curSecRem);
+        if (legacySecondary)
+            minion.setChannelRemainder("secondary", curSecRem);
         for (Map.Entry<BonusDropEntry, Long> entry : bonusRemainders.entrySet()) {
             minion.setChannelRemainder(getBonusChannelKey(entry.getKey()), entry.getValue());
         }
