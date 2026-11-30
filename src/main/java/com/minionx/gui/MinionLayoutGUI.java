@@ -106,7 +106,7 @@ public class MinionLayoutGUI {
         }
 
         inv.setItem(SLOT_STRUCTURE_GUIDE, createStructureGuideItem(minion, def, actualRadius));
-        inv.setItem(SLOT_CHEST_RULE, createChestClearanceItem(actualRadius));
+        inv.setItem(SLOT_CHEST_RULE, createChestClearanceItem(def));
         inv.setItem(SLOT_LEGEND, createLegendItem(def));
         inv.setItem(SLOT_VIEWPORT_INFO, createViewportInfoItem(actualRadius, startZ));
 
@@ -380,15 +380,19 @@ public class MinionLayoutGUI {
         return createNamedItem(Material.BOOK, ColorUtil.color("&6Structure & Drop Guide"), lore);
     }
 
-    private static ItemStack createChestClearanceItem(int radius) {
-        return createNamedItem(Material.CHEST, ColorUtil.color("&6Storage Chest Placement"),
-                List.of(
-                        ColorUtil.color("&7Recommended: Place linked Chests or Barrels"),
-                        ColorUtil.color("&7just outside the edge (radius +" + (radius + 1) + ") or on your island."),
-                        ColorUtil.color("&eChest Safety Rules:"),
-                        ColorUtil.color("&8• &7Linked Chests/Double Chests/Barrels are NEVER overwritten."),
-                        ColorUtil.color("&8• &7Keep &f1 air block &7above Chests & Ender Chests so lids open."),
-                        ColorUtil.color("&8• &7Barrels can safely stay adjacent to blocks.")));
+    private static ItemStack createChestClearanceItem(MinionDefinition def) {
+        List<String> lore = new ArrayList<>();
+        lore.add(ColorUtil.color("&7Requirement: Place linked Chests or Barrels"));
+        lore.add(ColorUtil.color("&7orthogonally &fadjacent to the Minion &7(N/S/E/W, Y-1..Y+1)."));
+        if (def != null && def.getTargetBlock() == Material.CACTUS) {
+            lore.add(ColorUtil.color("&8• &eCactus Tip: &7Adjacent slots (&f±1, 0&7 / &f0, ±1&7) are air"));
+            lore.add(ColorUtil.color("&7  gaps in the checkerboard so chests never pop cacti."));
+        }
+        lore.add(ColorUtil.color("&eChest Safety Rules:"));
+        lore.add(ColorUtil.color("&8• &7Linked Chests/Double Chests/Barrels are NEVER overwritten."));
+        lore.add(ColorUtil.color("&8• &7Keep &f1 air block &7above Chests & Ender Chests so lids open."));
+        lore.add(ColorUtil.color("&8• &7Barrels can safely stay adjacent to blocks."));
+        return createNamedItem(Material.CHEST, ColorUtil.color("&6Storage Chest Placement"), lore);
     }
 
     private static ItemStack createLegendItem(MinionDefinition def) {
