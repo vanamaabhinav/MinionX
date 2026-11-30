@@ -1,13 +1,15 @@
 ---
-description: "Deep guide to anti-theft & chest locks, /minion claim escrow, /minion recover modes, Emergency Quarantine, auto-recovery, /minion backup & migrate, commands, permissions, and FAQ."
+description: "Buyer guide to anti-theft & chest locks, step-by-step /minion claim & server crash recovery scenarios, /minion recover audit commands, Emergency Quarantine, and backups."
 icon: shield-halved
 layout:
   width: wide
 ---
 
-# Anti-Theft Security, Quarantine, Commands & FAQ
+# Anti-Theft Security, Quarantine & Crash Recovery
 
-MinionX enforces layered safeguards around placed minions, linked chests, economy payouts, inventory pickups, and storage backends so player drops cannot be duped, siphoned, or lost across crashes or database hiccups.
+MinionX enforces layered safeguards around placed minions, linked chests, inventory pickups, and storage backends so player drops cannot be duped, stolen, or lost across full inventories, crashes, or database hiccups.
+
+> Looking for the full quick-reference table of every command, permission, LuckPerms setup, and placeholder? See **[Commands, Permissions & Placeholders](commands-permissions-and-placeholders.md)**.
 
 ---
 
@@ -53,26 +55,42 @@ security:
 
 ---
 
-## 2. Zero-Loss Pickup Escrow (`/minion claim`) & Crash Recovery (`/minion recover`)
+## 2. Full-Inventory Protection (`/minion claim`) & Crash Recovery (`/minion recover`)
 
-### Multi-Phase Safe Pickup (`/minion claim`)
-1. When a player clicks **Pickup Minion (Slot 53)**, active action locks prevent concurrent click-spam or double withdrawals.
-2. MinionX collects the minion token, equipped skin, active fuel, upgrades, shipping hopper (plus coins), and stored drops **before** removing the entity from the world.
-3. Any items or XP that cannot fit inside the player's 36 inventory slots move into a durable pending escrow queue. Once slots are cleared, running **`/minion claim`** delivers the queued items safely (guarded by a per-player claim lock and async storage lookup).
+### What Happens When Picking Up a Minion
+When a player clicks **Pickup Minion (Slot 53)** inside the dashboard:
+1. **Coin Safety Check First:** If an equipped Budget/Enchanted Hopper still holds uncollected coins, MinionX asks the player to collect those coins before dismantling so money is never left behind.
+2. **Everything Bundled Safely:** MinionX gathers the minion item itself, equipped skin, upgrades, shipping hopper item, permanent fuel *(temporary fuel follows `settings.destroy-temporary-fuel-on-removal`)*, linked storage chest + its stored items, internal drops, and stored XP, then permanently locks the removed minion slot against duplication.
 
-### Crash-Proof Recovery Ledger (`/minion recover`)
-If the server loses power or crashes mid-pickup or mid-economy transfer, the operation stays tracked inside the recovery ledger (`pending_operations.yml` or SQL tables) so items are neither silently deleted nor duplicated.
+### Scenario A: Player's Inventory Is Full (`/minion claim`)
+Suppose a player picks up a Tier XI Diamond Minion with a full Storage chest while they only have `2` free slots in their 36-slot inventory:
+1. MinionX places as many items as fit cleanly into the player's inventory.
+2. The remaining items and stored minion XP stay safely locked inside MinionX's pickup escrow rather than spilling onto the ground to despawn or get stolen.
+3. Chat prompts the player to free inventory space and run **`/minion claim`**.
+4. Once slots are free and the player runs `/minion claim`, MinionX delivers the saved items. *(If inventory fills up again partway through, partial items are delivered while remaining items stay held safely—stored XP is only granted once all leftover items have fit.)*
 
-| Subcommand | Safety Rule & When Admins Should Use It |
-|---|---|
-| `/minion recover list` | Asynchronously lists all pending, quarantined, or ambiguous operations with their `<opId>`, owner, and status without freezing the main thread. |
-| `/minion recover resolve <opId> deliver [reason]` | **Recommended first check:** Delivers verified escrow items and safe XP **only** when the ledger confirms no ambiguity. Automatically rejects ambiguous entries to block dupes. |
-| `/minion recover resolve <opId> deliver-force-all [reason]` | Force-delivers items from an ambiguous operation **while withholding unresolved XP** in the ledger until logs are checked. |
-| `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | Audited override that delivers both items and stored XP after an administrator verifies server logs manually. |
-| `/minion recover resolve <opId> complete [reason]` | Marks an already-resolved or invalid ledger operation as `COMPLETE` and records an audit entry without giving duplicate items. |
+{% hint style="info" %}
+Only one `/minion claim` request runs at a time per player, so spam-clicking or binding `/minion claim` to a macro cannot duplicate items.
+{% endhint %}
+
+### Scenario B: Server Crash Mid-Pickup or Mid-Claim (`/minion recover`)
+Suppose a server loses power or shuts down hard **right in the middle** of handing items/XP back to a player during pickup or `/minion claim`:
+1. Because the crash happened before delivery finished, MinionX marks that ticket as **requiring staff audit** (`DELIVERY_ATTEMPTED` or `AMBIGUOUS_PARTIAL_DELIVERY`).
+2. When the server boots back up, if the player runs **`/minion claim`**, MinionX **refuses automatic delivery** and tells them to contact staff—preventing a player from re-claiming items they might have already kept before the crash.
+3. **How an Administrator Safely Resolves It:**
+   - **Step 1 — List Open Tickets:** Run **`/minion recover list`** (also works as `/minion recover`) to view the `<opId>`, status, minion ID, and player UUID without lagging gameplay.
+   - **Step 2 — Check Server Logs (`logs/latest.log`):** Check whether the player already received their items/XP right before or after the crash, and make sure the player is **online** for any item delivery.
+   - **Step 3 — Choose the Matching Resolve Mode (`[reason]` is logged to console):**
+
+| Subcommand | Required Player State | Exact Behavior & When to Use It |
+|---|---|---|
+| `/minion recover resolve <opId> deliver [reason]` | Online | **Safest default.** Delivers verified saved items and XP. **Automatically blocks** crash-ambiguous tickets so nothing can be duped. If inventory fills up partway, leftover items stay saved and XP is held until 0 items remain. |
+| `/minion recover resolve <opId> deliver-force-all [reason]` | Online | **Logs show player did NOT get their items, XP uncertain.** Forces delivery of saved items (preserving overflow back into escrow if full), while **withholding unresolved XP** in the ticket until verified. *(Not shown in tab-complete by design—type manually after auditing logs.)* |
+| `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | Online | **Logs confirm player received NEITHER items nor XP.** Grants stored XP and delivers all items—**dropping any inventory overflow naturally at the player's feet**—and clears the ticket. *(Not shown in tab-complete by design.)* |
+| `/minion recover resolve <opId> complete [reason]` | Online or Offline | **Logs show player already received their items/XP** (or ticket is invalid). Closes the ticket and records an audit line in console without giving duplicate items. |
 
 {% hint style="warning" %}
-Always inspect `/minion recover list` and check server logs before running `deliver-force-all-with-xp`. Normal players running `/minion claim` are automatically blocked from claiming ambiguous operations until staff review them.
+For safety, `deliver-force-all` and `deliver-force-all-with-xp` are intentionally omitted from tab-completion so staff cannot trigger a force-override accidentally—always inspect `/minion recover list` and server logs first.
 {% endhint %}
 
 ---
@@ -106,7 +124,7 @@ settings:
 
 ### On-Demand Backups & Live Backend Migration
 - **`/minion backup`:** Creates an online snapshot cleanly without stopping the server for **SQLite** and **YAML** storage. *(For external MySQL/MariaDB databases, `/minion backup` prints a safety notice recommending `mysqldump` rather than locking tables directly from Minecraft.)*
-- **`/minion migrate <yaml|sqlite|mysql> confirm`:** Safely transfers all placed minion snapshots, recovery tombstones, pending storage purges, and per-player placement limits (`minion_player_limits`) between YAML, SQLite, and MySQL.
+- **`/minion migrate <yaml|sqlite|mysql> confirm`:** Safely transfers all placed minions, unclaimed pickup items, anti-dupe removal locks, queued chest cleanups, and per-player bonus limits between YAML, SQLite, and MySQL.
 
 {% hint style="info" %}
 Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.bypass` (or OP) can bypass quarantine restrictions to inspect chests, release minions safely, or verify recovery states.
@@ -114,69 +132,7 @@ Players with `minionx.admin`, `minionx.admin.bypass`, or `minionx.quarantine.byp
 
 ---
 
-## 4. Complete Commands, Permissions & LuckPerms Setup
+## 4. Commands, Permissions & Further Help
 
-### Commands
-| Command | Permission | Description |
-|---|---|---|
-| `/minionx` | `minionx.admin` | Opens the 54-slot Operator Hub (aliases: `/minion op`, `/minionsx`, `/mxop`). |
-| `/minion create [minion\|upgrade\|fuel\|skin\|storage]` | `minionx.admin` | Opens the requested in-game Creator Studio (defaults to Minion Creator Studio). |
-| `/minion tier [id]` | `minionx.admin` | Opens Global (`tiers.yml`) or Per-Minion (`minions.yml`) Tier Studio. |
-| `/minion give <player> <minion_type\|custom_id> [tier]` | `minionx.admin` | Gives a built-in or custom minion head item (Tiers `I`–`XII+` or custom `max-tier`). |
-| `/minion give <player> <fuel_id>` | `minionx.admin` | Gives a fuel item directly by its `fuels.yml` ID. |
-| `/minion give <player> <upgrade_id>` | `minionx.admin` | Gives a utility upgrade or Slot `28` hopper directly by its `upgrades.yml` ID. |
-| `/minion give <player> skin <skin_id>` | `minionx.admin` | Gives a cosmetic skin token from `skins.yml` *(direct `<skin_id>` also works)*. |
-| `/minion give <player> storage <storage_id> [amount]` | `minionx.admin` | Gives external storage chests from `storages.yml` *(direct `<storage_id> [amount]` also works)*. |
-| `/minion limit <check\|add\|remove\|set> <player> [amount]` | `minionx.admin` | Inspects (`check`) or edits persistent player minion limits (`<player> <amount>`). |
-| `/minion quarantine [on\|off\|status\|toggle]` | `minionx.admin` | Toggles or checks Emergency Quarantine status. |
-| `/minion list` | `minionx.use` | Displays a player's active minions and world coordinates. |
-| `/minion claim` | `minionx.use` | Collects verified escrow items and XP asynchronously; blocks ambiguous entries. |
-| `/minion recover list` | `minionx.admin` | Lists pending, quarantined, or ambiguous escrow operations asynchronously. |
-| `/minion recover resolve <opId> complete [reason]` | `minionx.admin` | Clears an operation from the escrow ledger with an audit record. |
-| `/minion recover resolve <opId> deliver [reason]` | `minionx.admin` | Delivers verified escrow items & safe XP (rejects ambiguous operations). |
-| `/minion recover resolve <opId> deliver-force-all [reason]` | `minionx.admin` | Force-delivers items from an ambiguous entry while withholding unverified XP. |
-| `/minion recover resolve <opId> deliver-force-all-with-xp [reason]` | `minionx.admin` | Audited admin override delivering both items and XP. |
-| `/minion killall` | `minionx.admin` | Removes all active minion entities, holograms, and tasks across worlds cleanly. |
-| `/minion reload` | `minionx.admin` | Hot-reloads YAML configs, registries, quarantine settings, and loaded visuals. |
-| `/minion backup` | `minionx.admin` | Creates an on-demand online SQLite or YAML storage snapshot. |
-| `/minion migrate <yaml\|sqlite\|mysql> confirm` | `minionx.admin` | Migrates minions, tombstones, pending purges, and limits to another backend. |
-
-### Permissions
-| Permission | Default | Effect |
-|---|---|---|
-| `minionx.use` | `true` | Place, open, claim from, and view own minions. |
-| `minionx.place` | `true` | Fallback permission allowing placement if `minionx.use` is absent. |
-| `minionx.storage` | `true` | Place and withdraw from external linked minion storage chests. |
-| `minionx.admin` | `op` | Full access to Operator Hub, Studios, recovery, migrations, backups, and reload. |
-| `minionx.bypass.limit` | `op` | Ignores `settings.max-minions-per-player` and rank limits. |
-| `minionx.limit.<number>` | — | Assigns a rank-specific placement cap (e.g., `minionx.limit.15`). |
-| `minionx.bypass.protection` | `op` | Bypasses SkyBlock/land claim placement and access verification. |
-| `minionx.offline.unlimited` | `op` | Bypasses `settings.max-offline-hours` cap during offline catch-up. |
-| `minionx.admin.bypass` | `op` | Allows interacting with and releasing quarantined minion instances. |
-| `minionx.quarantine.bypass` | `op` | Allows bypassing global quarantine restrictions alongside `minionx.admin.bypass`. |
-
-### Copy-Paste LuckPerms Role Matrix
-
-```bash
-# Default Player Group (5 global default limit + claims/storage enabled)
-lp group default permission set minionx.use true
-lp group default permission set minionx.storage true
-
-# VIP / Donator Rank (raises placement cap to 15 + unlimited offline catch-up)
-lp group vip permission set minionx.limit.15 true
-lp group vip permission set minionx.offline.unlimited true
-
-# Moderator / Support Staff (inspection + quarantine & protection bypass without Studio editing)
-lp group moderator permission set minionx.bypass.protection true
-lp group moderator permission set minionx.quarantine.bypass true
-
-# Server Administrator (full studios, limits, recovery, backups, migrations)
-lp group admin permission set minionx.admin true
-lp group admin permission set minionx.bypass.limit true
-```
-
----
-
-## 5. Quick FAQ & Diagnostics
-
-- **Looking for detailed diagnostics & troubleshooting?** See **[Troubleshooting & FAQ](troubleshooting-and-faq.md)** for compression isolation checks, tier auto-compression limits, `FULL` smart auto-wake rules, MySQL/SQLite migrations, and crash escrow recovery.
+- **All Commands, Permissions, LuckPerms & Placeholders:** See **[Commands, Permissions & Placeholders](commands-permissions-and-placeholders.md)** for the complete scannable reference hub.
+- **Detailed Diagnostics & Troubleshooting:** See **[Troubleshooting & FAQ](troubleshooting-and-faq.md)** for compression isolation checks, tier auto-compression limits, `FULL` smart auto-wake rules, MySQL/SQLite migrations, and crash escrow recovery.

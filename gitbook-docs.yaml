@@ -1,6 +1,6 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
 site:
-  title: MinionX Documentation
+  title: MinionX
   structure:
     - type: space
       key: wiki

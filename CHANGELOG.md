@@ -4,20 +4,31 @@ All notable changes to **MinionX** are documented in this file.
 
 ---
 
-## [1.0.4] - 2026-11-29
+## [1.0.4] - 2026-11-30
+
+### Grounded Overview for Buyers & Server Owners
+> **MinionX v1.0.4** is a database reliability, economy ledger, and engine stability update for **Paper / Purpur 1.20.4 – 1.21+** (Java 17+). It adds live storage migration (`/minion migrate`) and backups (`/minion backup`), pooled MySQL (`HikariCP 5.1.0` + `mysql-connector-j 8.4.0`) and SQLite WAL hardening with Schema v4 parity, pre-payout snapshot synchronization across YAML/SQLite/MySQL to stop `"Failed to secure payout ledger. Payout aborted."` errors, smart auto-wake recovery for `FULL` minions, relocated `storage-layouts` inside `storages.yml`, duplicate `"Minion Minion"` title fixes, `mcMMO` XP integration, and consolidated 4-pillar GitBook documentation.
+
+---
 
 ### Added
-* **Live Storage Migration & Backups:** Added `/minion migrate <yaml|sqlite|mysql> confirm` to migrate placed minions, tombstones, pending storage purges, and player limits between YAML, SQLite, and MySQL, plus `/minion backup` for SQLite `VACUUM INTO` and YAML snapshots (with a safety guard for external MySQL backups).
-* **Schema v4 Parity:** Added `minion_player_limits` (auto-importing legacy `data/player_limits.yml` on first SQL initialization) and `minion_pending_storage_purges` tables across SQLite and MySQL.
-* **Integrations & Permissions:** Added `mcMMO` skill XP integration, declared soft-dependencies for `RoyaleEconomy`, `LuckPerms`, `mcMMO`, `Oraxen`, and `Nexo` in `plugin.yml`, and registered `minionx.quarantine.bypass`.
+* **Live Storage Migration & Backups (`/minion migrate` & `/minion backup`):** Added `/minion migrate <yaml|sqlite|mysql> confirm` to migrate placed minions, tombstones, pending storage purges, and player limits between YAML, SQLite, and MySQL, plus `/minion backup` for SQLite `VACUUM INTO` and YAML archive snapshots (with a safety guard for external MySQL backups).
+* **Schema v4 Parity (`DatabaseStorage`):** Added `minion_player_limits` (auto-importing legacy `data/player_limits.yml` on first SQL initialization) and `minion_pending_storage_purges` tables across SQLite and MySQL.
+* **Integrations & Permissions:** Added **mcMMO** skill XP support (`SkillHook`), declared `softdepend` entries in `plugin.yml` for `RoyaleEconomy`, `LuckPerms`, `mcMMO`, `Oraxen`, and `Nexo`, and registered `minionx.quarantine.bypass`.
+* **Vault Provider & Paired Storage Docs:** Added a paired custom storage chest + custom layout example (`emerald_vault` `capacity: 5` + `layouts: 5: [4, 10, 13, 16, 22]`) in `storages.yml` and documented **Vault** `ServicesManager` registration behavior for economy plugins (EssentialsX, CMI, CoinsEngine, RoyaleEconomy) in `docs/wiki/`.
 
 ### Changed
-* **SQLite & MySQL Connection Pooling:** Added `HikariCP` (`5.1.0`) and `mysql-connector-j` (`8.4.0`) via Paper's runtime `libraries:` loader; configured SQLite WAL mode (`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`), `storage.sqlite.file` path resolution, pooled MySQL/SQLite tuning (`maximum-pool-size`, `minimum-idle`, `connection-timeout-ms`, `use-ssl`, UTF-8), MariaDB/MySQL-compatible upserts, and joined bulk chunk/world loading.
-* **Async Command Offloading & Reload:** Moved `/minion claim`, `/minion recover list`, and `/minion killall` storage queries/purges off the main thread, added per-player `/minion claim` concurrency locking, and updated `/minion reload` to refresh quarantine state and loaded minion visuals.
-* **Runtime Auto-Quarantine:** Separated the runtime circuit breaker (`3` consecutive storage failures) from the manual `config.yml` quarantine flag so auto-recovery flushes pending mutations cleanly without rewriting `config.yml`.
+* **SQLite & MySQL Connection Pooling:** Added `HikariCP` (`5.1.0`) and `mysql-connector-j` (`8.4.0`) via Paper's runtime `libraries:` loader; configured SQLite WAL mode (`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`), `storage.sqlite.file` path resolution, pooled MySQL settings (`maximum-pool-size`, `minimum-idle`, `connection-timeout-ms`, `use-ssl`, UTF-8), MariaDB/MySQL-compatible upserts, and joined bulk chunk/world loading.
+* **Moved `storage-layouts` to `storages.yml`:** Relocated `storage-layouts` (`use-custom-layouts` and `layouts:`) out of `config.yml` into `storages.yml` with a `0–26` visual slot index guide, `layouts.<capacity>` / direct `<capacity>` path resolution, strict unique-bounds validation, and `MinionStorageRegistry` section guards.
+* **Async Command Offloading & `/minion reload`:** Moved `/minion claim`, `/minion recover list`, and `/minion killall` storage queries/purges off the main thread, added per-player `/minion claim` concurrency locking, and updated `/minion reload` to refresh quarantine state and loaded minion visuals.
+* **Runtime Auto-Quarantine Isolation:** Separated the runtime circuit breaker (`3` consecutive storage failures) from the manual `config.yml` `quarantine-mode` flag so automatic recovery flushes queued mutations cleanly without rewriting `config.yml`.
+* **Closed-Source Release & Docs Consolidation:** Disabled background GitHub polling in `UpdateChecker` (`update-checker.enabled: false` by default, referencing BuiltByBit Updates) and consolidated `docs/wiki/` into a 4-pillar GitBook guide (`Getting Started`, `Core Systems & Customization`, `Operations & Integrations`, `Reference & Developers`).
 
 ### Fixed
-* **Economy Safety:** Guarded shipping/hopper Vault payouts behind `EconomyHook.hasEconomy()` availability checks.
+* **Payout Ledger Pre-Sync Across YAML, SQLite & MySQL (`MinionStorage`, `Minion`, `MinionGUIListener`):** Added `syncPrePayoutAndReserveAtomic(...)` so un-flushed pre-payout minion snapshots are synced atomically into `minions_data.yml`, SQLite, or MySQL immediately before `reservePayoutAtomic(...)`, eliminating `"Failed to secure payout ledger. Payout aborted."` failures between 5-minute auto-save intervals and keeping live memory `stateRevision` aligned across confirmations and rollbacks.
+* **Economy Availability Guard (`EconomyHook`):** Guarded shipping/hopper Vault payouts behind `EconomyHook.hasEconomy()` availability checks.
+* **Smart `FULL` Minion Wake/Resume (`Minion` & `MinionStorageListener`):** Linking an external storage chest, upgrading minion tier, equipping `COMPACTOR`/`SUPER_COMPACTOR`/`AUTO_SMELTER` upgrades (which immediately compact existing inventory items), equipping an `AUTO_SELLER` shipping hopper, or withdrawing items from a linked chest now re-evaluates capacity and resumes working automatically, while speed-only upgrades keep `FULL` without hologram flicker.
+* **`"Minion Minion"` Title Deduplication:** Wired `ColorUtil.formatMinionTitle(...)` across `MinionStorageListener`, `MinionCommand`, and `OperatorGUI` to prevent `"Ruby Minion Minion"` duplicate titles when linking/unlinking storage chests and in `/minion give`, `/minion list`, and Operator tier menus.
 * **Custom Item & Chest Linking Fixes:** Tightened custom item protection matching and ensured auto-linked chests on placement are recorded before the initial storage mutation.
 
 ---

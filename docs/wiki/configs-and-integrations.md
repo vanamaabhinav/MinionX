@@ -80,18 +80,32 @@ custom-prices:
 
 ---
 
-## 3. Storage Backends, 9-Point Claims & Soft Dependencies
+## 3. Storage Backends, Backups, Migration & Claim Protection
 
-### Choosing & Migrating Storage Backends (`config.yml`)
+### Choosing the Right Database (`YAML`, `SQLite`, or `MySQL`)
 
 {% tabs %}
-{% tab title="Backend Options" %}
-- **`YAML` *(Default)*:** Stores placed minions in `minions_data.yml` using atomic file swaps. Zero setup—best for small-to-medium single servers.
-- **`SQLITE` *(Recommended Single-Server)*:** Embedded `minions.db` running with write-ahead logging and lock busy timeouts for fast async saves and live backups (`/minion backup`).
-- **`MYSQL` *(Pooled Relational)*:** Connection-pooled SQL storage (`maximum-pool-size`, `minimum-idle`, `connection-timeout-ms`). Dedicate one isolated database schema per server instance—cross-server multi-proxy shared minion sync is not supported.
+{% tab title="Which Backend Should I Pick?" %}
+| Backend | Best For | Key Advantages & Notes |
+|---|---|---|
+| **`YAML`** *(Default)* | Small servers / quick testing | Zero setup; stores placed minions cleanly inside readable files (`plugins/MinionX/minions_data.yml`). |
+| **`SQLITE`** *(Recommended Single-Server)* | Survival, SMP, SkyBlock single servers | High-speed local file database (`minions.db`) with fast crash-safe writes, concurrent read performance, and live online backups via `/minion backup`. No external database host required. |
+| **`MYSQL`** | Large servers with existing MySQL / MariaDB | Pooled SQL connections (`maximum-pool-size`, `minimum-idle`, `connection-timeout-ms`). **Important:** Give each Minecraft server its own separate database—sharing one MySQL database across multiple live servers simultaneously is not supported. |
 {% endtab %}
 
-{% tab title="YAML Config & Safe Migration" %}
+{% tab title="What MinionX Saves & When" %}
+**What is stored in your database / storage files:**
+- Every placed minion's location, tier, active fuel timer, upgrades, skin, internal inventory, stored XP, and accumulated hopper coins.
+- Linked external Minion Storage chest locations and stored chest items.
+- Unclaimed `/minion claim` escrow items & crash-recovery tickets.
+- Anti-dupe deletion locks (so picked-up or broken minions never reappear if a chunk or server rolls back) and persistent player bonus slot limits (`/minion limit add`).
+
+**When MinionX saves automatically:**
+- Periodically in the background (`settings.auto-save-interval`, every `5` minutes by default—skipping idle unchanged minions).
+- Immediately in the background whenever a player closes a Minion GUI or a chunk unloads, plus a full barrier save when the server stops cleanly.
+{% endtab %}
+
+{% tab title="Config, Live Backup & Migration" %}
 ```yaml
 # plugins/MinionX/config.yml
 storage:
@@ -110,7 +124,10 @@ storage:
     connection-timeout-ms: 5000
 ```
 
-Run **`/minion backup`** first, set `storage.type`, then execute **`/minion migrate <yaml|sqlite|mysql> confirm`** to transfer placed minions, tombstones, pending purges, and player caps safely.
+**Switching backends safely without losing any minions:**
+1. Run **`/minion backup`** *(saves an online snapshot for `YAML` or `SQLITE`; for `MYSQL`, take a `mysqldump` snapshot externally)*.
+2. Configure the target credentials in `config.yml` (if switching to `MYSQL`) and change `storage.type` to your new backend.
+3. Run **`/minion migrate <yaml|sqlite|mysql> confirm`** in-game or from console to copy all placed minions, pending `/minion claim` items, anti-dupe locks, and player bonus limits cleanly.
 {% endtab %}
 {% endtabs %}
 
@@ -123,25 +140,11 @@ Supported hooks: **WorldGuard**, **GriefPrevention**, **Towny**, **Lands**, **Su
 
 ---
 
-## 4. Placeholders Reference (`PlaceholderAPI` & Config Tokens)
+## 4. Placeholders Quick Link
 
-### External PlaceholderAPI Tokens (`%minionx_...%`)
-Use these 6 tokens across **TAB**, **FeatherBoard**, **DeluxeMenus**, scoreboards, or holograms:
+All **PlaceholderAPI (`%minionx_...%`)** tokens, **collection command tokens (`{amount * 2.5}`)**, and **GUI/nametag/message placeholders** have been moved to their own scannable reference page:
 
-| Placeholder | Returns | Scope |
-|---|---|---|
-| `%minionx_placed%` | Active minion count | Per player |
-| `%minionx_limit%` | Effective placement limit (`Unlimited` if bypassed) | Per player |
-| `%minionx_available%` | Remaining slots available (`Unlimited` if bypassed) | Per player |
-| `%minionx_bonus%` | Extra bonus cap granted to the player | Per player |
-| `%minionx_quarantine_status%` | `&cQUARANTINED` or `&aNORMAL` | Global *(works without player)* |
-| `%minionx_is_quarantined%` | `true` or `false` *(alias: `%minionx_quarantined%`)* | Global *(works without player)* |
-
-### Internal Config & Message Placeholders
-- **`collection-commands` (`config.yml`):** `%player%`, `%player_uuid%`, `%amount%`, `%item%`, `%item_material%`, `%minion_type%`, `%minion_type_id%`, `%tier%`, `%tier_roman%`, `%minion_tier%`, `%minion_tier_roman%`, `%total_harvested%`, `%stored%`, `%max_capacity%`, `%x%`, `%y%`, `%z%`, `%world%`, `%minion_has_storage%`, `%minion_storage_name%`, `%minion_storage_used%`, `%minion_storage_capacity%`, `%minion_storage_full%`, `{expression}`, plus PlaceholderAPI tags.
-- **Nametags & Dialogues:** `%tier%`, `%tier_roman%`, `%minion_name%`, `%status%`, `%total%`, `%message%`.
-- **Dashboard & Lores:** `%delay%`, `%harvested%`, `%stored%`, `%capacity%`, `%status%`, `%name%`, `%id%`, `%ratio%`, `%coins%`, `%type%`, `%slots%`.
-- **Messages (`messages.yml`):** `%minion%`, `%type%`, `%tier%`, `%cost%`, `%material%`, `%amount%`, `%xp%`, `%fuel%`, `%time%`, `%limit%`, `%owner%`.
+- **[Commands, Permissions & Placeholders](commands-permissions-and-placeholders.md)**
 
 
 ---

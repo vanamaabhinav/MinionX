@@ -20,6 +20,7 @@
 * [Security, Commands & Permissions](security-commands-and-faq.md)
 
 ## Reference & Developers
+* [Commands, Permissions & Placeholders](commands-permissions-and-placeholders.md)
 * [Troubleshooting & FAQ](troubleshooting-and-faq.md)
 * [Developer API & Events](developer-api.md)
 

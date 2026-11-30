@@ -85,12 +85,16 @@ layout:
       <td><a href="offline-catchup-and-skills.md">Offline Catch-Up &amp; Skills</a></td>
     </tr>
     <tr>
-      <td><strong>Configs &amp; Integrations</strong><br>10 modular configs (+ head library), MythicMobs, BentoBox/SuperiorSkyblock2 compatibility, and placeholders.</td>
+      <td><strong>Configs &amp; Integrations</strong><br>10 modular configs (+ head library), YAML/SQLite/MySQL storage, MythicMobs, and claim plugins.</td>
       <td><a href="configs-and-integrations.md">Configs &amp; Integrations</a></td>
     </tr>
     <tr>
-      <td><strong>Security, Commands &amp; Permissions</strong><br>Anti-theft locks, Quarantine safety mode, recovery commands, and LuckPerms setup.</td>
-      <td><a href="security-commands-and-faq.md">Security, Commands &amp; Permissions</a></td>
+      <td><strong>Security, Quarantine &amp; Crash Recovery</strong><br>Anti-theft locks, Quarantine failsafe, /minion claim escrow scenarios, and /minion recover.</td>
+      <td><a href="security-commands-and-faq.md">Security, Quarantine &amp; Crash Recovery</a></td>
+    </tr>
+    <tr>
+      <td><strong>Commands, Permissions &amp; Placeholders</strong><br>Full quick-reference list of every command, permission node, LuckPerms setup, and placeholder token.</td>
+      <td><a href="commands-permissions-and-placeholders.md">Commands, Permissions &amp; Placeholders</a></td>
     </tr>
     <tr>
       <td><strong>Troubleshooting &amp; FAQ</strong><br>Common fixes for /minion give syntaxes, FULL wake, Super Compactor, and migrations.</td>
