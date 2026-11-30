@@ -51,7 +51,7 @@ public class MinionInteractListener implements Listener {
         // Check minion usage permission
         if (!player.hasPermission("minionx.use")) {
             String noPermMsg = MinionX.getInstance().getMessage("no-permission", "&cYou do not have permission to use minions!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
+            ColorUtil.sendMessage(player, noPermMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -60,7 +60,7 @@ public class MinionInteractListener implements Listener {
         if (!ProtectionHookManager.canAccessMinion(player, minion)) {
             String noAccessMsg = MinionX.getInstance().getMessage(
                     "no-minion-access-permission", "&cYou do not have permission to access this minion!");
-            player.sendMessage(ColorUtil.color(noAccessMsg));
+            ColorUtil.sendMessage(player, noAccessMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }

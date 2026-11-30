@@ -1,6 +1,7 @@
 package com.minionx.command;
 
 import com.minionx.gui.OperatorGUI;
+import com.minionx.util.ColorUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -18,12 +19,12 @@ public class OperatorCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cOnly players can open the MinionX operator interface.");
+            ColorUtil.sendMessage(sender, "&cOnly players can open the MinionX operator interface.");
             return true;
         }
 
         if (!player.hasPermission("minionx.admin")) {
-            player.sendMessage("§cYou do not have permission to access the MinionX Operator Panel.");
+            ColorUtil.sendMessage(player, "&cYou do not have permission to access the MinionX Operator Panel.");
             return true;
         }
 

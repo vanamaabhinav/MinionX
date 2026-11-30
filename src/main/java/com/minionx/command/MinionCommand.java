@@ -56,8 +56,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 handleClaim(sender);
                 return true;
             }
-            sender.sendMessage(ColorUtil.color(MinionX.getInstance().getMessage("no-permission",
-                    "&cYou do not have permission to use this command.")));
+            ColorUtil.sendMessage(sender, MinionX.getInstance().getMessage("no-permission",
+                    "&cYou do not have permission to use this command."));
             return true;
         }
 
@@ -94,42 +94,42 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleCreate(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(ColorUtil.color("&cOnly players can open Creator Studios."));
+            ColorUtil.sendMessage(sender, "&cOnly players can open Creator Studios.");
             return;
         }
 
         if (!hasAdminPermission(player)) {
-            player.sendMessage(ColorUtil.color("&cYou do not have permission to use creator studios."));
+            ColorUtil.sendMessage(player, "&cYou do not have permission to use creator studios.");
             return;
         }
 
         if (args.length >= 2) {
             if ("skin".equalsIgnoreCase(args[1])) {
                 if (!FeatureToggle.isSkinsEnabled()) {
-                    player.sendMessage(ColorUtil.color("&cMinion Skins feature is currently disabled in config.yml."));
+                    ColorUtil.sendMessage(player, "&cMinion Skins feature is currently disabled in config.yml.");
                     return;
                 }
                 MinionSkinCreatorGUI.open(player, null);
                 return;
             } else if ("storage".equalsIgnoreCase(args[1])) {
                 if (!FeatureToggle.isStorageChestsEnabled()) {
-                    player.sendMessage(
-                            ColorUtil.color("&cMinion Storage chests feature is currently disabled in config.yml."));
+                    ColorUtil.sendMessage(player,
+                            "&cMinion Storage chests feature is currently disabled in config.yml.");
                     return;
                 }
                 MinionStorageCreatorGUI.open(player, null);
                 return;
             } else if ("fuel".equalsIgnoreCase(args[1])) {
                 if (!FeatureToggle.isFuelsEnabled()) {
-                    player.sendMessage(ColorUtil.color("&cMinion Fuels feature is currently disabled in config.yml."));
+                    ColorUtil.sendMessage(player, "&cMinion Fuels feature is currently disabled in config.yml.");
                     return;
                 }
                 FuelCreatorGUI.open(player, null);
                 return;
             } else if ("upgrade".equalsIgnoreCase(args[1]) || "hopper".equalsIgnoreCase(args[1])) {
                 if (!FeatureToggle.isUpgradesEnabled()) {
-                    player.sendMessage(
-                            ColorUtil.color("&cMinion Upgrades feature is currently disabled in config.yml."));
+                    ColorUtil.sendMessage(player,
+                            "&cMinion Upgrades feature is currently disabled in config.yml.");
                     return;
                 }
                 com.minionx.gui.UpgradeCreatorGUI.open(player, null);
@@ -142,19 +142,19 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleGive(CommandSender sender, String[] args) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color(MinionX.getInstance().getMessage("no-permission",
-                    "&cYou do not have permission to use this command.")));
+            ColorUtil.sendMessage(sender, MinionX.getInstance().getMessage("no-permission",
+                    "&cYou do not have permission to use this command."));
             return;
         }
 
         if (args.length < 3) {
-            sender.sendMessage(ColorUtil.color("&cUsage: /minion give <player> <type|custom_id|fuel|upgrade> [tier]"));
+            ColorUtil.sendMessage(sender, "&cUsage: /minion give <player> <type|custom_id|fuel|upgrade> [tier]");
             return;
         }
 
         Player target = Bukkit.getPlayer(args[1]);
         if (target == null) {
-            sender.sendMessage(ColorUtil.color("&cPlayer '" + args[1] + "' not found."));
+            ColorUtil.sendMessage(sender, "&cPlayer '" + args[1] + "' not found.");
             return;
         }
 
@@ -164,8 +164,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         // [amount])
         if (itemArg.equalsIgnoreCase("storage") && args.length >= 4) {
             if (!FeatureToggle.isStorageChestsEnabled()) {
-                sender.sendMessage(
-                        ColorUtil.color("&cMinion Storage chests feature is currently disabled in config.yml."));
+                ColorUtil.sendMessage(sender,
+                        "&cMinion Storage chests feature is currently disabled in config.yml.");
                 return;
             }
             String storageId = args[3].toLowerCase();
@@ -179,13 +179,11 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                     }
                 }
                 giveItemSafely(target, MinionItemFactory.createStorageItem(st, amount));
-                sender.sendMessage(ColorUtil
-                        .color("&aGave " + amount + "x " + st.getDisplayName() + " &ato " + target.getName() + "."));
-                target.sendMessage(ColorUtil.getPrefix()
-                        + ColorUtil.color("&aYou received " + amount + "x " + st.getDisplayName() + "!"));
+                ColorUtil.sendMessage(sender, "&aGave " + amount + "x " + st.getDisplayName() + " &ato " + target.getName() + ".");
+                ColorUtil.sendMessage(target, "&aYou received " + amount + "x " + st.getDisplayName() + "!");
                 return;
             } else {
-                sender.sendMessage(ColorUtil.color("&cUnknown minion storage: " + args[3]));
+                ColorUtil.sendMessage(sender, "&cUnknown minion storage: " + args[3]);
                 return;
             }
         }
@@ -200,10 +198,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 }
             }
             giveItemSafely(target, MinionItemFactory.createStorageItem(directStorage, amount));
-            sender.sendMessage(ColorUtil.color(
-                    "&aGave " + amount + "x " + directStorage.getDisplayName() + " &ato " + target.getName() + "."));
-            target.sendMessage(ColorUtil.getPrefix()
-                    + ColorUtil.color("&aYou received " + amount + "x " + directStorage.getDisplayName() + "!"));
+            ColorUtil.sendMessage(sender,
+                    "&aGave " + amount + "x " + directStorage.getDisplayName() + " &ato " + target.getName() + ".");
+            ColorUtil.sendMessage(target, "&aYou received " + amount + "x " + directStorage.getDisplayName() + "!");
             return;
         }
 
@@ -211,20 +208,18 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         // <player> <skin_id>)
         if (itemArg.equalsIgnoreCase("skin") && args.length >= 4) {
             if (!FeatureToggle.isSkinsEnabled()) {
-                sender.sendMessage(ColorUtil.color("&cMinion Skins feature is currently disabled in config.yml."));
+                ColorUtil.sendMessage(sender, "&cMinion Skins feature is currently disabled in config.yml.");
                 return;
             }
             String skinId = args[3].toLowerCase();
             com.minionx.api.MinionSkin skin = com.minionx.api.MinionSkinRegistry.get(skinId);
             if (skin != null) {
                 giveItemSafely(target, MinionItemFactory.createSkinItem(skin));
-                sender.sendMessage(ColorUtil
-                        .color("&aGave " + skin.getDisplayName() + " &aminion skin to " + target.getName() + "."));
-                target.sendMessage(ColorUtil.getPrefix()
-                        + ColorUtil.color("&aYou received a " + skin.getDisplayName() + " &aminion skin!"));
+                ColorUtil.sendMessage(sender, "&aGave " + skin.getDisplayName() + " &aminion skin to " + target.getName() + ".");
+                ColorUtil.sendMessage(target, "&aYou received a " + skin.getDisplayName() + " &aminion skin!");
                 return;
             } else {
-                sender.sendMessage(ColorUtil.color("&cUnknown minion skin: " + args[3]));
+                ColorUtil.sendMessage(sender, "&cUnknown minion skin: " + args[3]);
                 return;
             }
         }
@@ -232,10 +227,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         com.minionx.api.MinionSkin directSkin = com.minionx.api.MinionSkinRegistry.get(itemArg);
         if (directSkin != null) {
             giveItemSafely(target, MinionItemFactory.createSkinItem(directSkin));
-            sender.sendMessage(ColorUtil
-                    .color("&aGave " + directSkin.getDisplayName() + " &aminion skin to " + target.getName() + "."));
-            target.sendMessage(ColorUtil.getPrefix()
-                    + ColorUtil.color("&aYou received a " + directSkin.getDisplayName() + " &aminion skin!"));
+            ColorUtil.sendMessage(sender, "&aGave " + directSkin.getDisplayName() + " &aminion skin to " + target.getName() + ".");
+            ColorUtil.sendMessage(target, "&aYou received a " + directSkin.getDisplayName() + " &aminion skin!");
             return;
         }
 
@@ -253,10 +246,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             ItemStack customItem = MinionItemFactory.createCustomMinionItem(customDef, tier, 0);
             giveItemSafely(target, customItem);
             String formattedTitle = ColorUtil.formatMinionTitle(customDef.getDisplayName());
-            sender.sendMessage(ColorUtil.color("&aGave " + formattedTitle + " "
-                    + MinionTier.toRoman(tier) + " to " + target.getName() + "."));
-            target.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
-                    "&aYou received a " + formattedTitle + " " + MinionTier.toRoman(tier) + "!"));
+            ColorUtil.sendMessage(sender, "&aGave " + formattedTitle + " "
+                    + MinionTier.toRoman(tier) + " to " + target.getName() + ".");
+            ColorUtil.sendMessage(target, "&aYou received a " + formattedTitle + " " + MinionTier.toRoman(tier) + "!");
             return;
         }
 
@@ -264,8 +256,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         CustomFuel customFuel = FuelRegistry.get(itemArg);
         if (customFuel != null) {
             giveItemSafely(target, MinionItemFactory.createFuelItem(customFuel));
-            sender.sendMessage(
-                    ColorUtil.color("&aGave " + customFuel.getDisplayName() + " fuel to " + target.getName() + "."));
+            ColorUtil.sendMessage(sender, "&aGave " + customFuel.getDisplayName() + " fuel to " + target.getName() + ".");
             return;
         }
 
@@ -273,15 +264,14 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         CustomUpgrade customUpgrade = UpgradeRegistry.get(itemArg);
         if (customUpgrade != null) {
             giveItemSafely(target, MinionItemFactory.createUpgradeItem(customUpgrade));
-            sender.sendMessage(ColorUtil
-                    .color("&aGave " + customUpgrade.getDisplayName() + " upgrade to " + target.getName() + "."));
+            ColorUtil.sendMessage(sender, "&aGave " + customUpgrade.getDisplayName() + " upgrade to " + target.getName() + ".");
             return;
         }
 
         // 4. Check built-in MinionType
         MinionType type = MinionType.fromString(itemArg);
         if (type == null) {
-            sender.sendMessage(ColorUtil.color("&cUnknown minion or item type: " + itemArg));
+            ColorUtil.sendMessage(sender, "&cUnknown minion or item type: " + itemArg);
             return;
         }
 
@@ -299,10 +289,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         giveItemSafely(target, minionItem);
 
         String formattedType = ColorUtil.formatMinionTitle(type.getDisplayName());
-        sender.sendMessage(ColorUtil.color("&aGave " + formattedType + " " + MinionTier.toRoman(tier)
-                + " to " + target.getName() + "."));
-        target.sendMessage(ColorUtil.getPrefix() + ColorUtil
-                .color("&aYou received a " + formattedType + " " + MinionTier.toRoman(tier) + "!"));
+        ColorUtil.sendMessage(sender, "&aGave " + formattedType + " " + MinionTier.toRoman(tier)
+                + " to " + target.getName() + ".");
+        ColorUtil.sendMessage(target, "&aYou received a " + formattedType + " " + MinionTier.toRoman(tier) + "!");
     }
 
     private void giveItemSafely(Player target, ItemStack item) {
@@ -319,14 +308,14 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
     private void handleLimit(CommandSender sender, String[] args) {
         PlayerLimitManager limitManager = plugin.getPlayerLimitManager();
         if (limitManager == null) {
-            sender.sendMessage(ColorUtil.color("&cPlayer limit manager is not loaded."));
+            ColorUtil.sendMessage(sender, "&cPlayer limit manager is not loaded.");
             return;
         }
 
         if (args.length == 1 || args[1].equalsIgnoreCase("check")) {
             Player target = (args.length >= 3) ? Bukkit.getPlayer(args[2]) : (sender instanceof Player p ? p : null);
             if (target == null) {
-                sender.sendMessage(ColorUtil.color("&cUsage: /minion limit check [player]"));
+                ColorUtil.sendMessage(sender, "&cUsage: /minion limit check [player]");
                 return;
             }
 
@@ -347,18 +336,18 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to modify player limits."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to modify player limits.");
             return;
         }
 
         if (args.length < 4) {
-            sender.sendMessage(ColorUtil.color("&cUsage: /minion limit <add|remove|set> <player> <amount>"));
+            ColorUtil.sendMessage(sender, "&cUsage: /minion limit <add|remove|set> <player> <amount>");
             return;
         }
 
         Player target = Bukkit.getPlayer(args[2]);
         if (target == null) {
-            sender.sendMessage(ColorUtil.color("&cPlayer '" + args[2] + "' not found."));
+            ColorUtil.sendMessage(sender, "&cPlayer '" + args[2] + "' not found.");
             return;
         }
 
@@ -366,7 +355,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         try {
             amount = Integer.parseInt(args[3]);
         } catch (NumberFormatException e) {
-            sender.sendMessage(ColorUtil.color("&cInvalid number: " + args[3]));
+            ColorUtil.sendMessage(sender, "&cInvalid number: " + args[3]);
             return;
         }
 
@@ -374,35 +363,33 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         switch (action) {
             case "add" -> {
                 limitManager.addBonusSlots(target.getUniqueId(), amount);
-                sender.sendMessage(ColorUtil.color("&aAdded &e+" + amount + " &abonus minion slots to &f"
-                        + target.getName() + "&a. Total bonus: &e" + limitManager.getBonusSlots(target.getUniqueId())));
-                target.sendMessage(ColorUtil.getPrefix()
-                        + ColorUtil.color("&aYou received &e+" + amount + " &abonus minion slots!"));
+                ColorUtil.sendMessage(sender, "&aAdded &e+" + amount + " &abonus minion slots to &f"
+                        + target.getName() + "&a. Total bonus: &e" + limitManager.getBonusSlots(target.getUniqueId()));
+                ColorUtil.sendMessage(target, "&aYou received &e+" + amount + " &abonus minion slots!");
             }
             case "remove" -> {
                 limitManager.removeBonusSlots(target.getUniqueId(), amount);
-                sender.sendMessage(ColorUtil.color("&cRemoved &e" + amount + " &cbonus minion slots from &f"
-                        + target.getName() + "&c. Total bonus: &e" + limitManager.getBonusSlots(target.getUniqueId())));
+                ColorUtil.sendMessage(sender, "&cRemoved &e" + amount + " &cbonus minion slots from &f"
+                        + target.getName() + "&c. Total bonus: &e" + limitManager.getBonusSlots(target.getUniqueId()));
             }
             case "set" -> {
                 limitManager.setBonusSlots(target.getUniqueId(), amount);
-                sender.sendMessage(ColorUtil
-                        .color("&aSet bonus minion slots for &f" + target.getName() + " &ato &e" + amount + "&a."));
+                ColorUtil.sendMessage(sender, "&aSet bonus minion slots for &f" + target.getName() + " &ato &e" + amount + "&a.");
             }
             default ->
-                sender.sendMessage(ColorUtil.color("&cUsage: /minion limit <add|remove|set|check> <player> <amount>"));
+                ColorUtil.sendMessage(sender, "&cUsage: /minion limit <add|remove|set|check> <player> <amount>");
         }
     }
 
     private void handleList(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(ColorUtil.color("&cOnly players can list their minions."));
+            ColorUtil.sendMessage(sender, "&cOnly players can list their minions.");
             return;
         }
 
         List<Minion> playerMinions = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId());
         if (playerMinions.isEmpty()) {
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&7You currently have no placed minions."));
+            ColorUtil.sendMessage(player, "&7You currently have no placed minions.");
             return;
         }
 
@@ -419,18 +406,18 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleKillAll(CommandSender sender) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to kill all minions."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to kill all minions.");
             return;
         }
 
         int count = plugin.getMinionManager().killAndPurgeAll();
-        sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
-                "&aSuccessfully killed and purged &e" + count + " &aactive minions, holograms, and ticking tasks!"));
+        ColorUtil.sendMessage(sender,
+                "&aSuccessfully killed and purged &e" + count + " &aactive minions, holograms, and ticking tasks!");
     }
 
     private void handleReload(CommandSender sender) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to reload the plugin."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to reload the plugin.");
             return;
         }
 
@@ -451,14 +438,14 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 com.minionx.visual.MinionHologram.updateHologram(m);
             }
         }
-        sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aConfiguration reloaded successfully (" +
+        ColorUtil.sendMessage(sender, "&aConfiguration reloaded successfully (" +
                 FuelRegistry.getKeys().size() + " fuels, " + UpgradeRegistry.getKeys().size() + " upgrades, " +
-                MinionRegistry.getAll().size() + " minion definitions)."));
+                MinionRegistry.getAll().size() + " minion definitions).");
     }
 
     private void handleTier(CommandSender sender, String[] args) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to manage minion tiers."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to manage minion tiers.");
             return;
         }
 
@@ -477,8 +464,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(ColorUtil
-                    .color("&cOnly players can open the Tier Studio GUI. Use /minion tier list from console."));
+            ColorUtil.sendMessage(sender, "&cOnly players can open the Tier Studio GUI. Use /minion tier list from console.");
             return;
         }
 
@@ -507,8 +493,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color(MinionX.getInstance().getMessage("no-permission",
-                    "&cYou do not have permission to use this command.")));
+            ColorUtil.sendMessage(sender, MinionX.getInstance().getMessage("no-permission",
+                    "&cYou do not have permission to use this command."));
             return;
         }
 
@@ -533,7 +519,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleOperator(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(ColorUtil.color("&cOnly players can open the MinionX operator interface."));
+            ColorUtil.sendMessage(sender, "&cOnly players can open the MinionX operator interface.");
             return;
         }
         com.minionx.gui.OperatorGUI.openMain(player);
@@ -680,52 +666,49 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleQuarantine(CommandSender sender, String[] args) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to manage quarantine mode."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to manage quarantine mode.");
             return;
         }
 
         if (args.length == 1 || "status".equalsIgnoreCase(args[1])) {
             boolean active = QuarantineManager.isQuarantined();
-            sender.sendMessage(ColorUtil.color("&6&l[Minion&c&lX&6&l Quarantine] &7Status: "
-                    + (active ? "&c&lACTIVE (Anti-Dupe Lockdown)" : "&a&lINACTIVE (Normal Operation)")));
-            sender.sendMessage(
-                    ColorUtil.color("&7Use &e/minion quarantine on &7or &e/minion quarantine off &7to toggle."));
+            ColorUtil.sendMessage(sender, "&7Quarantine Status: "
+                    + (active ? "&c&lACTIVE (Anti-Dupe Lockdown)" : "&a&lINACTIVE (Normal Operation)"));
+            ColorUtil.sendMessage(sender, "&7Use &e/minion quarantine on &7or &e/minion quarantine off &7to toggle.");
             return;
         }
 
         String action = args[1].toLowerCase();
         if ("on".equals(action) || "enable".equals(action)) {
             QuarantineManager.setQuarantined(true);
-            sender.sendMessage(
-                    ColorUtil.color("&c&l[Minion&c&lX&c&l Quarantine] &lQuarantine mode has been ACTIVATED globally!"));
+            ColorUtil.sendMessage(sender, "&c&lQuarantine mode has been ACTIVATED globally!");
         } else if ("off".equals(action) || "disable".equals(action)) {
             QuarantineManager.setQuarantined(false);
-            sender.sendMessage(ColorUtil.color(
-                    "&a&l[Minion&c&lX&a&l Quarantine] &lQuarantine mode has been DEACTIVATED. Normal operation restored."));
+            ColorUtil.sendMessage(sender, "&a&lQuarantine mode has been DEACTIVATED. Normal operation restored.");
         } else if ("toggle".equals(action)) {
             boolean newState = !QuarantineManager.isQuarantined();
             QuarantineManager.setQuarantined(newState);
-            sender.sendMessage(ColorUtil.color("&6&l[Minion&c&lX&6&l Quarantine] &7Toggled quarantine mode to: "
-                    + (newState ? "&c&lACTIVE" : "&a&lINACTIVE")));
+            ColorUtil.sendMessage(sender, "&7Toggled quarantine mode to: "
+                    + (newState ? "&c&lACTIVE" : "&a&lINACTIVE"));
         } else {
-            sender.sendMessage(ColorUtil.color("&cUsage: /minion quarantine [on|off|status|toggle]"));
+            ColorUtil.sendMessage(sender, "&cUsage: /minion quarantine [on|off|status|toggle]");
         }
     }
 
     private void handleClaim(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(ColorUtil.color("&cOnly players can claim pending escrow items."));
+            ColorUtil.sendMessage(sender, "&cOnly players can claim pending escrow items.");
             return;
         }
 
         com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
         if (storage == null) {
-            player.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            ColorUtil.sendMessage(player, "&cPersistence storage is not available.");
             return;
         }
 
         if (!activeClaimPlayers.add(player.getUniqueId())) {
-            player.sendMessage(ColorUtil.color("&cYour escrow claim is already being processed. Please wait..."));
+            ColorUtil.sendMessage(player, "&cYour escrow claim is already being processed. Please wait...");
             return;
         }
 
@@ -769,7 +752,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
     private void processClaimOperations(Player player, com.minionx.storage.MinionStorage storage,
             List<com.minionx.storage.PendingOperation> playerOps) {
         if (playerOps.isEmpty()) {
-            player.sendMessage(ColorUtil.color("&7You have no unclaimed escrow items or pending operations."));
+            ColorUtil.sendMessage(player, "&7You have no unclaimed escrow items or pending operations.");
             return;
         }
 
@@ -785,9 +768,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                     || "AMBIGUOUS_PARTIAL_DELIVERY".equalsIgnoreCase(state)
                     || "COMPLETION_UNCONFIRMED".equalsIgnoreCase(state);
             if (isAmbiguous) {
-                player.sendMessage(ColorUtil.color("&cOperation " + op.operationId()
+                ColorUtil.sendMessage(player, "&cOperation " + op.operationId()
                         + " requires administrator audit due to an ambiguous delivery outcome (" + state
-                        + "). Automatic claim is prohibited to prevent item/XP duplication."));
+                        + "). Automatic claim is prohibited to prevent item/XP duplication.");
                 continue;
             }
             if (!"MINION_REMOVED".equalsIgnoreCase(state) && !"QUARANTINED_LEFTOVERS".equalsIgnoreCase(state)
@@ -884,14 +867,13 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             if (toDeliver.isEmpty()) {
                 if (xpToGrant > 0 && !xpAlreadyDelivered && !xpAmbiguous && !xpParseFailed) {
                     player.giveExp(xpToGrant);
-                    player.sendMessage(
-                            ColorUtil.color("&aClaimed &b" + xpToGrant + " XP &afrom preserved minion state!"));
+                    ColorUtil.sendMessage(player, "&aClaimed &b" + xpToGrant + " XP &afrom preserved minion state!");
                 }
                 if (xpAmbiguous || xpParseFailed) {
                     String displayToken = xpParseFailed ? rawXpToken : String.valueOf(xpToGrant);
-                    player.sendMessage(
-                            ColorUtil.color("&cOperation " + op.operationId() + " contains ambiguous/malformed XP ("
-                                    + displayToken + ") requiring administrator audit. Claim is withheld."));
+                    ColorUtil.sendMessage(player,
+                            "&cOperation " + op.operationId() + " contains ambiguous/malformed XP ("
+                                    + displayToken + ") requiring administrator audit. Claim is withheld.");
                     continue;
                 }
                 try {
@@ -915,8 +897,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 claimAttemptPersisted = false;
             }
             if (!claimAttemptPersisted) {
-                player.sendMessage(ColorUtil.color("&cFailed to confirm durable claim transaction for operation "
-                        + op.operationId() + ". Transaction aborted safely to prevent item/XP loss."));
+                ColorUtil.sendMessage(player, "&cFailed to confirm durable claim transaction for operation "
+                        + op.operationId() + ". Transaction aborted safely to prevent item/XP loss.");
                 continue;
             }
 
@@ -942,8 +924,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             if (leftovers.isEmpty()) {
                 if (xpToGrant > 0 && !xpAlreadyDelivered && !xpAmbiguous && !xpParseFailed) {
                     player.giveExp(xpToGrant);
-                    player.sendMessage(
-                            ColorUtil.color("&aClaimed &b" + xpToGrant + " XP &afrom preserved minion state!"));
+                    ColorUtil.sendMessage(player, "&aClaimed &b" + xpToGrant + " XP &afrom preserved minion state!");
                 }
                 boolean xpRemainsUnresolved = xpParseFailed
                         || (xpToGrant > 0 && !xpAlreadyDelivered && xpAmbiguous);
@@ -969,10 +950,10 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         } catch (Exception ignored) {
                         }
                         if (!fallbackPersisted) {
-                            player.sendMessage(ColorUtil.color("&cCRITICAL: Items were claimed (" + totalItemsRestored
+                            ColorUtil.sendMessage(player, "&cCRITICAL: Items were claimed (" + totalItemsRestored
                                     + "), but persisting unresolved XP and emergency fence write both failed! Operation "
                                     + op.operationId()
-                                    + " remains in unconfirmed ambiguous state with delivery blocked."));
+                                    + " remains in unconfirmed ambiguous state with delivery blocked.");
                             if (plugin != null) {
                                 plugin.getLogger()
                                         .severe("[MinionX Escrow Audit] CRITICAL: /minion claim delivered items for op "
@@ -980,9 +961,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                                                 + " but XP persistence and emergency fence write both failed.");
                             }
                         } else {
-                            player.sendMessage(ColorUtil.color("&cCRITICAL: Items were claimed (" + totalItemsRestored
+                            ColorUtil.sendMessage(player, "&cCRITICAL: Items were claimed (" + totalItemsRestored
                                     + "), but persisting unresolved XP ledger (" + xpToken + ") failed! Operation "
-                                    + op.operationId() + " is fenced to prevent duplicate item replay."));
+                                    + op.operationId() + " is fenced to prevent duplicate item replay.");
                             if (plugin != null) {
                                 plugin.getLogger()
                                         .severe("[MinionX Escrow Audit] CRITICAL: /minion claim delivered items for op "
@@ -991,8 +972,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                             }
                         }
                     } else {
-                        player.sendMessage(ColorUtil.color("&eItems were claimed, but stored " + xpToken
-                                + " XP requires administrator audit and remains withheld."));
+                        ColorUtil.sendMessage(player, "&eItems were claimed, but stored " + xpToken
+                                + " XP requires administrator audit and remains withheld.");
                     }
                     continue;
                 }
@@ -1042,20 +1023,20 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                     } catch (Exception ignored) {
                     }
                     if (!fallbackPersisted) {
-                        player.sendMessage(ColorUtil.color(
+                        ColorUtil.sendMessage(player,
                                 "&cCRITICAL: Your inventory was full and saving remaining items AND emergency fallback write both failed! Operation "
                                         + op.operationId()
-                                        + " remains in unconfirmed ambiguous state with delivery blocked."));
+                                        + " remains in unconfirmed ambiguous state with delivery blocked.");
                         if (plugin != null) {
                             plugin.getLogger().severe(
                                     "[MinionX Escrow Audit] CRITICAL: /minion claim leftover persistence and emergency fallback write BOTH failed for op "
                                             + op.operationId() + ".");
                         }
                     } else {
-                        player.sendMessage(ColorUtil.color(
+                        ColorUtil.sendMessage(player,
                                 "&cCRITICAL: Your inventory was full and saving remaining items failed! Operation "
                                         + op.operationId()
-                                        + " is fenced to prevent duplicate items. Please contact an administrator."));
+                                        + " is fenced to prevent duplicate items. Please contact an administrator.");
                         if (plugin != null) {
                             plugin.getLogger().severe(
                                     "[MinionX Escrow Audit] CRITICAL: /minion claim failed to persist leftovers for op "
@@ -1063,30 +1044,30 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         }
                     }
                 } else {
-                    player.sendMessage(ColorUtil.color(
-                            "&eYour inventory became full! Some items remain in your escrow claim. Make space and run /minion claim again."));
+                    ColorUtil.sendMessage(player,
+                            "&eYour inventory became full! Some items remain in your escrow claim. Make space and run /minion claim again.");
                 }
                 break;
             }
         }
 
         if (totalItemsRestored > 0) {
-            player.sendMessage(ColorUtil.color("&aSuccessfully claimed &e" + totalItemsRestored + " &aescrow items!"));
+            ColorUtil.sendMessage(player, "&aSuccessfully claimed &e" + totalItemsRestored + " &aescrow items!");
             player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
         } else if (claimedOps > 0) {
-            player.sendMessage(ColorUtil.color("&aEscrow operations resolved."));
+            ColorUtil.sendMessage(player, "&aEscrow operations resolved.");
         }
     }
 
     private void handleRecover(CommandSender sender, String[] args) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to access escrow recovery."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to access escrow recovery.");
             return;
         }
 
         com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
         if (storage == null) {
-            sender.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            ColorUtil.sendMessage(sender, "&cPersistence storage is not available.");
             return;
         }
 
@@ -1095,7 +1076,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 List<com.minionx.storage.PendingOperation> pending = storage.getPendingOperations();
                 Runnable deliverMsg = () -> {
                     if (pending.isEmpty()) {
-                        sender.sendMessage(ColorUtil.color("&aNo pending or quarantined operations in escrow ledger."));
+                        ColorUtil.sendMessage(sender, "&aNo pending or quarantined operations in escrow ledger.");
                         return;
                     }
                     sender.sendMessage(ColorUtil.color("&6=== Pending Escrow Operations (" + pending.size() + ") ==="));
@@ -1103,8 +1084,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(ColorUtil.color("&e• &f" + op.operationId() + " &7[" + op.state() + "] Minion: &b"
                                 + op.minionId() + " &7Player: &a" + op.playerUuid()));
                     }
-                    sender.sendMessage(ColorUtil.color(
-                            "&7Use &e/minion recover resolve <opId> <deliver|complete> [reason] &7to audit and resolve."));
+                    ColorUtil.sendMessage(sender,
+                            "&7Use &e/minion recover resolve <opId> <deliver|complete> [reason] &7to audit and resolve.");
                 };
                 if (Bukkit.getServer() != null && plugin.isEnabled()) {
                     Bukkit.getScheduler().runTask(plugin, deliverMsg);
@@ -1122,8 +1103,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
         if (args[1].equalsIgnoreCase("resolve")) {
             if (args.length < 4) {
-                sender.sendMessage(
-                        ColorUtil.color("&cUsage: /minion recover resolve <opId> <deliver|complete> [reason]"));
+                ColorUtil.sendMessage(sender, "&cUsage: /minion recover resolve <opId> <deliver|complete> [reason]");
                 return;
             }
             String opId = args[2];
@@ -1140,7 +1120,7 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
             }
 
             if (targetOp == null) {
-                sender.sendMessage(ColorUtil.color("&cOperation '" + opId + "' not found in escrow ledger."));
+                ColorUtil.sendMessage(sender, "&cOperation '" + opId + "' not found in escrow ledger.");
                 return;
             }
 
@@ -1162,22 +1142,22 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         || "COMPLETION_UNCONFIRMED".equalsIgnoreCase(targetOp.state());
 
                 if ("deliver".equals(action) && (!isKnownSafeState || isAmbiguousDelivery)) {
-                    sender.sendMessage(ColorUtil.color("&cCRITICAL: Operation " + opId
+                    ColorUtil.sendMessage(sender, "&cCRITICAL: Operation " + opId
                             + " has ambiguous or unverified state '" + targetOp.state()
-                            + "'. Delivery may have partially succeeded before interruption! Plain 'deliver' is prohibited to prevent duplicate items."));
-                    sender.sendMessage(ColorUtil.color(
+                            + "'. Delivery may have partially succeeded before interruption! Plain 'deliver' is prohibited to prevent duplicate items.");
+                    ColorUtil.sendMessage(sender,
                             "&cIf you have verified from logs that the player received 0 items, use: /minion recover resolve "
                                     + opId
-                                    + " deliver-force-all [reason] (items only) or deliver-force-all-with-xp [reason]"));
-                    sender.sendMessage(ColorUtil.color(
-                            "&cOtherwise, use /minion recover resolve " + opId + " complete <reason> to clear."));
+                                    + " deliver-force-all [reason] (items only) or deliver-force-all-with-xp [reason]");
+                    ColorUtil.sendMessage(sender,
+                            "&cOtherwise, use /minion recover resolve " + opId + " complete <reason> to clear.");
                     return;
                 }
 
                 Player targetPlayer = Bukkit.getPlayer(targetOp.playerUuid());
                 if (targetPlayer == null || !targetPlayer.isOnline()) {
-                    sender.sendMessage(ColorUtil.color("&cCannot deliver: player " + targetOp.playerUuid()
-                            + " is offline. Operation retained in escrow ledger."));
+                    ColorUtil.sendMessage(sender, "&cCannot deliver: player " + targetOp.playerUuid()
+                            + " is offline. Operation retained in escrow ledger.");
                     return;
                 }
 
@@ -1260,8 +1240,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         int leftoverIndex = payload.indexOf(";;;LEFTOVER:::");
                         payload = payload.substring(leftoverIndex + 14);
                     } else {
-                        sender.sendMessage(ColorUtil.color("&cCRITICAL: Operation " + opId
-                                + " is AMBIGUOUS_PARTIAL_DELIVERY but leftover section is missing. Cannot deliver safely."));
+                        ColorUtil.sendMessage(sender, "&cCRITICAL: Operation " + opId
+                                + " is AMBIGUOUS_PARTIAL_DELIVERY but leftover section is missing. Cannot deliver safely.");
                         return;
                     }
                 }
@@ -1302,9 +1282,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                     recoveryAttemptPersisted = false;
                 }
                 if (!recoveryAttemptPersisted) {
-                    sender.sendMessage(
-                            ColorUtil.color("&cCRITICAL: Failed to confirm durable state transition for operation "
-                                    + opId + ". Recovery aborted safely to prevent duplicate items."));
+                    ColorUtil.sendMessage(sender,
+                            "&cCRITICAL: Failed to confirm durable state transition for operation "
+                                    + opId + ". Recovery aborted safely to prevent duplicate items.");
                     return;
                 }
 
@@ -1333,9 +1313,8 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                         } catch (Exception ignored) {
                         }
                         operationResolved = false;
-                        sender.sendMessage(ColorUtil
-                                .color("&c[Warning] Items delivered, but operation " + opId + " has malformed XP ('"
-                                        + xpToken + "'). Retained in escrow ledger under DELIVERY_ATTEMPTED."));
+                        ColorUtil.sendMessage(sender, "&c[Warning] Items delivered, but operation " + opId + " has malformed XP ('"
+                                + xpToken + "'). Retained in escrow ledger under DELIVERY_ATTEMPTED.");
                     } else {
                         try {
                             storage.removePendingOperation(targetOp.operationId());
@@ -1371,18 +1350,16 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                             targetPlayer.giveExp(xpToGrant);
                             actualXpGranted = xpToGrant;
                         } else if (xpParseFailed) {
-                            sender.sendMessage(ColorUtil
-                                    .color("&c[Warning] Operation " + opId + " has malformed XP data ('" + rawXpToken
-                                            + "'). XP withheld and operation quarantined in escrow ledger."));
+                            ColorUtil.sendMessage(sender, "&c[Warning] Operation " + opId + " has malformed XP data ('" + rawXpToken
+                                    + "'). XP withheld and operation quarantined in escrow ledger.");
                         } else if (xpToGrant > 0) {
                             if (xpAlreadyDelivered) {
-                                sender.sendMessage(
-                                        ColorUtil.color("&e[Notice] Operation " + opId + " was marked as XP_GRANTED ("
-                                                + xpToGrant + " XP). Stored XP was already delivered previously."));
+                                ColorUtil.sendMessage(sender, "&e[Notice] Operation " + opId + " was marked as XP_GRANTED ("
+                                        + xpToGrant + " XP). Stored XP was already delivered previously.");
                             } else {
-                                sender.sendMessage(ColorUtil.color("&e[Notice] Operation " + opId
+                                ColorUtil.sendMessage(sender, "&e[Notice] Operation " + opId
                                         + " has ambiguous delivery state (" + targetOp.state() + "). Stored "
-                                        + xpToGrant + " XP withheld to prevent duplicate granting."));
+                                        + xpToGrant + " XP withheld to prevent duplicate granting.");
                             }
                         }
 
@@ -1415,10 +1392,10 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                                 } catch (Exception ignored) {
                                 }
                                 if (!fallbackPersisted) {
-                                    sender.sendMessage(ColorUtil.color("&cCRITICAL: All " + itemsDelivered
+                                    ColorUtil.sendMessage(sender, "&cCRITICAL: All " + itemsDelivered
                                             + " items were delivered, but persisting unresolved XP and emergency fence write both failed! Operation "
                                             + opId + " remains in unconfirmed ambiguous state (" + targetOp.state()
-                                            + ") with delivery blocked."));
+                                            + ") with delivery blocked.");
                                     if (plugin != null) {
                                         plugin.getLogger()
                                                 .severe("[MinionX Escrow Audit] CRITICAL: Items delivered for op "
@@ -1426,10 +1403,10 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                                                         + " but both XP persistence and emergency fence write failed! Durable record in unconfirmed ambiguous state.");
                                     }
                                 } else {
-                                    sender.sendMessage(ColorUtil.color("&cCRITICAL: All " + itemsDelivered
+                                    ColorUtil.sendMessage(sender, "&cCRITICAL: All " + itemsDelivered
                                             + " items were delivered, but persisting unresolved XP (" + xpToken
                                             + ") failed! Operation " + opId
-                                            + " is fenced to prevent duplicate item replay."));
+                                            + " is fenced to prevent duplicate item replay.");
                                     if (plugin != null) {
                                         plugin.getLogger()
                                                 .severe("[MinionX Escrow Audit] CRITICAL: Items delivered for op "
@@ -1439,15 +1416,15 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                                 }
                             } else {
                                 if (xpParseFailed) {
-                                    sender.sendMessage(ColorUtil.color("&e[Notice] Items were delivered ("
+                                    ColorUtil.sendMessage(sender, "&e[Notice] Items were delivered ("
                                             + itemsDelivered + "), but malformed XP data ('" + xpToken
                                             + "') remains unresolved. Operation " + opId
-                                            + " is retained in escrow ledger."));
+                                            + " is retained in escrow ledger.");
                                 } else {
-                                    sender.sendMessage(ColorUtil.color("&e[Notice] Items were delivered ("
+                                    ColorUtil.sendMessage(sender, "&e[Notice] Items were delivered ("
                                             + itemsDelivered + "), but " + xpToGrant
                                             + " XP remains unresolved and withheld. Operation " + opId
-                                            + " is retained in escrow ledger until administrator audits XP delivery."));
+                                            + " is retained in escrow ledger until administrator audits XP delivery.");
                                 }
                             }
                             operationResolved = false;
@@ -1511,20 +1488,20 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                             } catch (Exception ignored) {
                             }
                             if (!fallbackPersisted) {
-                                sender.sendMessage(ColorUtil.color(
+                                ColorUtil.sendMessage(sender,
                                         "&cCRITICAL: Failed to confirm durable persistence of leftover items AND emergency fallback write failed for operation "
                                                 + opId + "! Operation remains in unconfirmed ambiguous state ("
-                                                + targetOp.state() + ") with delivery blocked."));
+                                                + targetOp.state() + ") with delivery blocked.");
                                 if (plugin != null) {
                                     plugin.getLogger().severe(
                                             "[MinionX Escrow Audit] CRITICAL: Leftover persistence and emergency fallback write BOTH failed for op "
                                                     + opId + ". Retained in unconfirmed state with delivery blocked.");
                                 }
                             } else {
-                                sender.sendMessage(ColorUtil.color(
+                                ColorUtil.sendMessage(sender,
                                         "&cCRITICAL: Failed to confirm durable persistence of leftover items for operation "
                                                 + opId
-                                                + "! Operation has been fenced as AMBIGUOUS_PARTIAL_DELIVERY to prevent duplicate replay."));
+                                                + "! Operation has been fenced as AMBIGUOUS_PARTIAL_DELIVERY to prevent duplicate replay.");
                                 if (plugin != null) {
                                     plugin.getLogger().severe(
                                             "[MinionX Escrow Audit] CRITICAL: Failed to persist leftovers for op "
@@ -1535,22 +1512,21 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                             }
                         } else {
                             if (operationRemainsAmbiguous) {
-                                sender.sendMessage(ColorUtil.color("&e[Warning] Target player's inventory became full ("
+                                ColorUtil.sendMessage(sender, "&e[Warning] Target player's inventory became full ("
                                         + leftoverItems.size()
                                         + " leftover stacks). Remaining items and ambiguous delivery state ("
-                                        + targetLeftoverState + ") preserved in ledger (ordinary claim prohibited)."));
+                                        + targetLeftoverState + ") preserved in ledger (ordinary claim prohibited).");
                             } else {
-                                sender.sendMessage(ColorUtil.color("&e[Warning] Target player's inventory became full ("
+                                ColorUtil.sendMessage(sender, "&e[Warning] Target player's inventory became full ("
                                         + leftoverItems.size() + " leftover stacks). Remaining items and ungranted XP ("
-                                        + xpToGrant + " XP) preserved in QUARANTINED_LEFTOVERS."));
+                                        + xpToGrant + " XP) preserved in QUARANTINED_LEFTOVERS.");
                             }
                         }
                     }
                 }
 
                 if (itemsDelivered > 0 || actualXpGranted > 0) {
-                    targetPlayer.sendMessage(ColorUtil
-                            .color("&aAn administrator resolved and delivered your quarantined minion items!"));
+                    ColorUtil.sendMessage(targetPlayer, "&aAn administrator resolved and delivered your quarantined minion items!");
                 }
 
                 if (plugin != null) {
@@ -1560,12 +1536,12 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                                     + itemsDelivered + " items, " + actualXpGranted + " XP). Reason: " + reason);
                 }
                 if (operationResolved) {
-                    sender.sendMessage(ColorUtil.color("&aOperation &e" + opId + " &aresolved and delivered ("
-                            + itemsDelivered + " items, " + actualXpGranted + " XP). Audit logged."));
+                    ColorUtil.sendMessage(sender, "&aOperation &e" + opId + " &aresolved and delivered ("
+                            + itemsDelivered + " items, " + actualXpGranted + " XP). Audit logged.");
                 } else {
-                    sender.sendMessage(ColorUtil.color("&eOperation &e" + opId + " &apartially delivered ("
+                    ColorUtil.sendMessage(sender, "&eOperation &e" + opId + " &apartially delivered ("
                             + itemsDelivered + " items, " + actualXpGranted
-                            + " XP granted). Unresolved state retained in ledger. Audit logged."));
+                            + " XP granted). Unresolved state retained in ledger. Audit logged.");
                 }
             } else if ("complete".equals(action)) {
                 try {
@@ -1576,37 +1552,36 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                     plugin.getLogger().info("[MinionX Escrow Audit] Operator " + operatorId + " at " + now
                             + " resolved operation " + opId + " as COMPLETE (cleared). Reason: " + reason);
                 }
-                sender.sendMessage(ColorUtil.color(
-                        "&aOperation &e" + opId + " &amarked as COMPLETE and removed from ledger. Audit logged."));
+                ColorUtil.sendMessage(sender,
+                        "&aOperation &e" + opId + " &amarked as COMPLETE and removed from ledger. Audit logged.");
             } else {
-                sender.sendMessage(ColorUtil.color(
-                        "&cUnknown action '" + action + "'. Valid actions: deliver, deliver-force-all, complete"));
+                ColorUtil.sendMessage(sender,
+                        "&cUnknown action '" + action + "'. Valid actions: deliver, deliver-force-all, complete");
             }
             return;
         }
 
-        sender.sendMessage(ColorUtil
-                .color("&cUsage: /minion recover [list|resolve <opId> <deliver|deliver-force-all|complete> [reason]]"));
+        ColorUtil.sendMessage(sender, "&cUsage: /minion recover [list|resolve <opId> <deliver|deliver-force-all|complete> [reason]]");
     }
 
     private void handleBackup(CommandSender sender) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to create storage backups."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to create storage backups.");
             return;
         }
         com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
         if (storage == null) {
-            sender.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            ColorUtil.sendMessage(sender, "&cPersistence storage is not available.");
             return;
         }
 
         String backend = storage.getBackendType();
         if ("MYSQL".equalsIgnoreCase(backend)) {
-            sender.sendMessage(ColorUtil.color("&e[Backup] &fOnline SQLite &eVACUUM INTO &fbackups do not apply to &bMYSQL&f. Use &emysqldump&f for external MySQL snapshots."));
+            ColorUtil.sendMessage(sender, "&e[Backup] &fOnline SQLite &eVACUUM INTO &fbackups do not apply to &bMYSQL&f. Use &emysqldump&f for external MySQL snapshots.");
             return;
         }
 
-        sender.sendMessage(ColorUtil.color("&7[MinionX] Creating online backup for &e" + backend + "&7 storage..."));
+        ColorUtil.sendMessage(sender, "&7Creating online backup for &e" + backend + "&7 storage...");
         String timestamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         java.io.File backupRoot = new java.io.File(storage.getDataFolder(), "data/backups");
 
@@ -1626,9 +1601,9 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
             Runnable notify = () -> {
                 if (ok) {
-                    sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aBackup created at &f" + targetPath));
+                    ColorUtil.sendMessage(sender, "&aBackup created at &f" + targetPath);
                 } else {
-                    sender.sendMessage(ColorUtil.color("&cBackup failed. Check server console logs for details."));
+                    ColorUtil.sendMessage(sender, "&cBackup failed. Check server console logs for details.");
                 }
             };
             if (Bukkit.getServer() != null && plugin.isEnabled()) {
@@ -1647,28 +1622,28 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
 
     private void handleMigrate(CommandSender sender, String[] args) {
         if (!hasAdminPermission(sender)) {
-            sender.sendMessage(ColorUtil.color("&cYou do not have permission to migrate storage backends."));
+            ColorUtil.sendMessage(sender, "&cYou do not have permission to migrate storage backends.");
             return;
         }
         com.minionx.storage.MinionStorage storage = plugin != null ? plugin.getMinionStorage() : null;
         if (storage == null) {
-            sender.sendMessage(ColorUtil.color("&cPersistence storage is not available."));
+            ColorUtil.sendMessage(sender, "&cPersistence storage is not available.");
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage(ColorUtil.color("&cUsage: /minion migrate <yaml|sqlite|mysql> confirm"));
+            ColorUtil.sendMessage(sender, "&cUsage: /minion migrate <yaml|sqlite|mysql> confirm");
             return;
         }
 
         String target = args[1].toUpperCase();
         if (!"YAML".equals(target) && !"SQLITE".equals(target) && !"MYSQL".equals(target)) {
-            sender.sendMessage(ColorUtil.color("&cUnknown storage backend '" + args[1] + "'. Valid targets: yaml, sqlite, mysql"));
+            ColorUtil.sendMessage(sender, "&cUnknown storage backend '" + args[1] + "'. Valid targets: yaml, sqlite, mysql");
             return;
         }
 
         String current = storage.getBackendType();
         if (current.equalsIgnoreCase(target)) {
-            sender.sendMessage(ColorUtil.color("&eYour active storage backend is already &f" + current + "&e."));
+            ColorUtil.sendMessage(sender, "&eYour active storage backend is already &f" + current + "&e.");
             return;
         }
 
@@ -1694,22 +1669,22 @@ public class MinionCommand implements CommandExecutor, TabCompleter {
                 ? plugin.getMinionManager().getPendingStoragePurgeLocations()
                 : Collections.emptyList();
 
-        sender.sendMessage(ColorUtil.color("&7[MinionX] Migrating data from &e" + current + " &7to &b" + target + "&7..."));
+        ColorUtil.sendMessage(sender, "&7Migrating data from &e" + current + " &7to &b" + target + "&7...");
 
         Runnable migrateTask = () -> {
             com.minionx.storage.MinionStorage.MigrationResult res =
                     storage.migrateToBackend(target, liveSnapshots, liveLimits, livePurges);
             Runnable notify = () -> {
                 if (res.success()) {
-                    sender.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(
+                    ColorUtil.sendMessage(sender,
                             "&aMigration complete (&e" + current + " &7-> &b" + target + "&a): &f"
                                     + res.minions() + " minions, " + res.tombstones() + " tombstones, "
                                     + res.pendingOps() + " escrow ops, " + res.playerLimits() + " player limits, "
-                                    + res.pendingPurges() + " pending purges."));
-                    sender.sendMessage(ColorUtil.color(
-                            "&eNext step: &7Update &fstorage.type: " + target + " &7in &fconfig.yml &7and restart the server cleanly."));
+                                    + res.pendingPurges() + " pending purges.");
+                    ColorUtil.sendMessage(sender,
+                            "&eNext step: &7Update &fstorage.type: " + target + " &7in &fconfig.yml &7and restart the server cleanly.");
                 } else {
-                    sender.sendMessage(ColorUtil.color("&cMigration failed: &f" + res.message()));
+                    ColorUtil.sendMessage(sender, "&cMigration failed: &f" + res.message());
                 }
             };
             if (Bukkit.getServer() != null && plugin.isEnabled()) {

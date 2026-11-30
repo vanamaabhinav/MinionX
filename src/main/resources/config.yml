@@ -394,14 +394,6 @@ gui:
         - 43
 
 # ==============================================================================
-# MESSAGES, PREFIXES & DIALOGUES
-# ==============================================================================
-# All player chat messages, permission warnings, hologram status labels,
-# and floating minion dialogue lines are configured in messages.yml!
-# (Legacy servers that still define a 'messages:' block here remain supported
-#  as a fallback, while messages.yml takes priority.)
-
-# ==============================================================================
 # MINION ACCESS & CO-OP SECURITY
 # ==============================================================================
 security:

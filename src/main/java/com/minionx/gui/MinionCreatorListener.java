@@ -926,7 +926,7 @@ public class MinionCreatorListener implements Listener {
                 String extracted = SkullUtil.extractTexture(cursor);
                 if (extracted != null && !extracted.isEmpty()) {
                     session.setSkullTexture(extracted);
-                    player.sendMessage(ColorUtil.color("&aCopied skull texture from held player head!"));
+                    ColorUtil.sendMessage(player, "&aCopied skull texture from held player head!");
                     player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.2f);
                     MinionSkinCreatorGUI.open(player, session);
                     return;
@@ -996,7 +996,7 @@ public class MinionCreatorListener implements Listener {
         if (slot == 16) {
             if (cursor != null && cursor.getType() != Material.AIR) {
                 session.setHandItem(cursor.clone());
-                player.sendMessage(ColorUtil.color("&aSet custom held hand tool to: &e" + cursor.getType().name()));
+                ColorUtil.sendMessage(player, "&aSet custom held hand tool to: &e" + cursor.getType().name());
             } else {
                 Material[] tools = {
                         Material.DIAMOND_SWORD,

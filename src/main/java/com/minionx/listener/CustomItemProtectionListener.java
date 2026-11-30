@@ -42,7 +42,7 @@ public class CustomItemProtectionListener implements Listener {
 
         if (isCustomFuel(inHand)) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color(getMessage("cannot-place-fuel-or-upgrade", "&cYou cannot place minion items or fuels in the world!")));
+            ColorUtil.sendMessage(player, getMessage("cannot-place-fuel-or-upgrade", "&cYou cannot place minion items or fuels in the world!"));
             player.updateInventory();
         }
     }
@@ -52,7 +52,7 @@ public class CustomItemProtectionListener implements Listener {
         ItemStack item = event.getItemInHand();
         if (isCustomUpgrade(item) || isCustomFuel(item)) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(ColorUtil.color(getMessage("cannot-place-fuel-or-upgrade", "&cYou cannot place minion items or fuels in the world!")));
+            ColorUtil.sendMessage(event.getPlayer(), getMessage("cannot-place-fuel-or-upgrade", "&cYou cannot place minion items or fuels in the world!"));
         }
     }
 
@@ -64,7 +64,7 @@ public class CustomItemProtectionListener implements Listener {
         Long last = lastEatWarn.get(player.getUniqueId());
         if (last == null || now - last > 1500L) {
             lastEatWarn.put(player.getUniqueId(), now);
-            player.sendMessage(ColorUtil.color(getMessage("cannot-eat-minion-item", "&cYou cannot consume minion items or fuels!")));
+            ColorUtil.sendMessage(player, getMessage("cannot-eat-minion-item", "&cYou cannot consume minion items or fuels!"));
         }
     }
 
@@ -126,7 +126,7 @@ public class CustomItemProtectionListener implements Listener {
             if (isProtectedItem(item)) {
                 event.setCancelled(true);
                 if (event.getWhoClicked() instanceof Player player) {
-                    player.sendMessage(ColorUtil.color(getMessage("cannot-craft-with-minion-item", "&cYou cannot use minion items or upgrades in crafting recipes!")));
+                    ColorUtil.sendMessage(player, getMessage("cannot-craft-with-minion-item", "&cYou cannot use minion items or upgrades in crafting recipes!"));
                 }
                 return;
             }

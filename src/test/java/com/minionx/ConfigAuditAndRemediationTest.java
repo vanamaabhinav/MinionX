@@ -229,6 +229,28 @@ public class ConfigAuditAndRemediationTest {
     }
 
     @Test
+    @DisplayName("ColorUtil.formatMessage should consistently prepend prefix, support %prefix%, and avoid double-prefixing")
+    void testChatPrefixFormatting() {
+        String expectedPrefix = com.minionx.util.ColorUtil.getPrefix();
+        assertFalse(expectedPrefix.isEmpty(), "Default prefix should not be empty");
+
+        // Normal message gets prefix prepended
+        String normal = com.minionx.util.ColorUtil.formatMessage("&aCollected 64 items!");
+        assertEquals(expectedPrefix + com.minionx.util.ColorUtil.color("&aCollected 64 items!"), normal);
+
+        // Explicit %prefix% placeholder is substituted once without extra prefix
+        String placeholder = com.minionx.util.ColorUtil.formatMessage("%prefix%&eMinion upgraded!");
+        assertEquals(expectedPrefix + com.minionx.util.ColorUtil.color("&eMinion upgraded!"), placeholder);
+
+        // Already-prefixed message is not double-prefixed
+        assertEquals(normal, com.minionx.util.ColorUtil.formatMessage(normal));
+
+        // Null/empty returns empty string
+        assertEquals("", com.minionx.util.ColorUtil.formatMessage(""));
+        assertEquals("", com.minionx.util.ColorUtil.formatMessage(null));
+    }
+
+    @Test
     @DisplayName("upgrades.yml should load both single type and multi behaviors into UpgradeRegistry")
     void testUpgradesYmlTypesAndBehaviors() {
         File file = new File(RESOURCES_DIR, "upgrades.yml");

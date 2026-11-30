@@ -36,6 +36,35 @@ public class ColorUtil {
         return color(PREFIX);
     }
 
+    /**
+     * Translates {@code '&'} color codes and prepends the configured chat prefix
+     * (or substitutes {@code %prefix%} if present) without double-prefixing.
+     */
+    public static String formatMessage(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        String prefix = getPrefix();
+        if (text.contains("%prefix%")) {
+            return color(text).replace("%prefix%", prefix);
+        }
+        String colored = color(text);
+        if (!prefix.isEmpty() && !colored.startsWith(prefix)) {
+            return prefix + colored;
+        }
+        return colored;
+    }
+
+    /**
+     * Sends a formatted, prefixed plugin chat message to {@code target}.
+     */
+    public static void sendMessage(org.bukkit.command.CommandSender target, String text) {
+        if (target == null || text == null || text.isEmpty()) {
+            return;
+        }
+        target.sendMessage(formatMessage(text));
+    }
+
     public static List<String> color(List<String> list) {
         if (list == null)
             return new ArrayList<>();

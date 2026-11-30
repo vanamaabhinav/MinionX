@@ -58,7 +58,7 @@ public class MinionPlaceListener implements Listener {
         if (MinionItemFactory.getSkinId(item) != null) {
             event.setCancelled(true);
             Player player = event.getPlayer();
-            player.sendMessage(ColorUtil.color("&cMinion skins cannot be placed as blocks! Apply skins inside the Minion GUI (Skin socket)."));
+            ColorUtil.sendMessage(player, "&cMinion skins cannot be placed as blocks! Apply skins inside the Minion GUI (Skin socket).");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -73,21 +73,19 @@ public class MinionPlaceListener implements Listener {
         // Check placement permissions
         if (!player.hasPermission("minionx.use") && !player.hasPermission("minionx.place")) {
             String noPermMsg = MinionX.getInstance().getMessage("no-permission", "&cYou do not have permission to place minions!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
+            ColorUtil.sendMessage(player, noPermMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
 
         // Check Emergency Quarantine Mode
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion placement is disabled during emergency quarantine mode!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion placement is disabled during emergency quarantine mode!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
         Block clickedBlock = event.getClickedBlock();
         if (clickedBlock == null) return;
-
-        FileConfiguration config = MinionX.getInstance().getConfig();
 
         // 1. Dynamic Per-Player Minion Limit Check
         PlayerLimitManager limitManager = MinionX.getInstance().getPlayerLimitManager();
@@ -95,7 +93,7 @@ public class MinionPlaceListener implements Listener {
             int limit = limitManager.getEffectiveLimit(player);
             String limitMsg = MinionX.getInstance().getMessage("minion-limit-reached", "&cYou have reached your maximum minion limit of %limit%!")
                     .replace("%limit%", String.valueOf(limit));
-            player.sendMessage(ColorUtil.color(limitMsg));
+            ColorUtil.sendMessage(player, limitMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -104,7 +102,7 @@ public class MinionPlaceListener implements Listener {
         Block placeBlock = clickedBlock.getRelative(BlockFace.UP);
         if (!placeBlock.getType().isAir()) {
             String blockedMsg = MinionX.getInstance().getMessage("area-blocked", "&cCannot place minion here! The space above must be clear.");
-            player.sendMessage(ColorUtil.color(blockedMsg));
+            ColorUtil.sendMessage(player, blockedMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -113,7 +111,7 @@ public class MinionPlaceListener implements Listener {
         Location targetLoc = placeBlock.getLocation();
         if (MinionX.getInstance().getMinionManager().getMinionAt(targetLoc) != null) {
             String occupiedMsg = MinionX.getInstance().getMessage("minion-already-exists", "&cThere is already a minion here! Only one minion may occupy a block.");
-            player.sendMessage(ColorUtil.color(occupiedMsg));
+            ColorUtil.sendMessage(player, occupiedMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -123,7 +121,7 @@ public class MinionPlaceListener implements Listener {
                 if (nearby instanceof org.bukkit.entity.ArmorStand as) {
                     if (as.getPersistentDataContainer().has(MinionVisual.MINION_ENTITY_KEY, org.bukkit.persistence.PersistentDataType.STRING)) {
                         String occupiedMsg = MinionX.getInstance().getMessage("minion-already-exists", "&cThere is already a minion here! Only one minion may occupy a block.");
-                        player.sendMessage(ColorUtil.color(occupiedMsg));
+                        ColorUtil.sendMessage(player, occupiedMsg);
                         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                         return;
                     }
@@ -137,7 +135,7 @@ public class MinionPlaceListener implements Listener {
         int harvested = MinionItemFactory.getMinionHarvested(item);
 
         if (type == null && customId == null) {
-            player.sendMessage(ColorUtil.color("&cInvalid minion item!"));
+            ColorUtil.sendMessage(player, "&cInvalid minion item!");
             return;
         }
 
@@ -157,8 +155,8 @@ public class MinionPlaceListener implements Listener {
         // 2. Check Land & Claim Permissions across minion working radius (WorldGuard, GriefPrevention, BentoBox, Towny, Lands, SuperiorSkyblock2)
         int radius = minion.getWorkingRadius();
         if (!ProtectionHookManager.canPlaceMinion(player, placeBlock.getLocation(), radius)) {
-            String noPermMsg = config.getString("messages.no-island-place-permission", "&cYou do not have permission to place minions here!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
+            String noPermMsg = MinionX.getInstance().getMessage("no-island-place-permission", "&cYou do not have permission to place minions here!");
+            ColorUtil.sendMessage(player, noPermMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -186,7 +184,7 @@ public class MinionPlaceListener implements Listener {
                             minion.linkStorage(adj.getLocation(), stId);
                             pdc.set(MinionStorageListener.LINKED_MINION_KEY, PersistentDataType.STRING, minion.getMinionId().toString());
                             tile.update();
-                            player.sendMessage(ColorUtil.color("&aAutomatically linked adjacent &eMinion Storage &ato this minion!"));
+                            ColorUtil.sendMessage(player, "&aAutomatically linked adjacent &eMinion Storage &ato this minion!");
                             break;
                         }
                     }
@@ -216,7 +214,7 @@ public class MinionPlaceListener implements Listener {
         String name = minion.getDisplayName();
         String placedMsg = MinionX.getInstance().getMessage("placed", "&aYou placed a %minion%!")
                 .replace("%minion%", ColorUtil.formatMinionTitle(name));
-        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color(placedMsg));
+        ColorUtil.sendMessage(player, placedMsg);
         player.playSound(minionLoc, Sound.BLOCK_ANVIL_USE, 0.7f, 1.2f);
         player.playSound(minionLoc, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.8f);
     }
@@ -229,7 +227,7 @@ public class MinionPlaceListener implements Listener {
         if (MinionItemFactory.getSkinId(item) != null) {
             event.setCancelled(true);
             Player player = event.getPlayer();
-            player.sendMessage(ColorUtil.color("&cMinion skins cannot be placed as blocks! Apply skins inside the Minion GUI (Skin socket)."));
+            ColorUtil.sendMessage(player, "&cMinion skins cannot be placed as blocks! Apply skins inside the Minion GUI (Skin socket).");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -245,7 +243,7 @@ public class MinionPlaceListener implements Listener {
         if (placedBlock != null && MinionX.getInstance().getMinionManager() != null) {
             if (MinionX.getInstance().getMinionManager().getMinionAt(placedBlock.getLocation()) != null) {
                 event.setCancelled(true);
-                event.getPlayer().sendMessage(ColorUtil.color("&cYou cannot place blocks inside an active minion!"));
+                ColorUtil.sendMessage(event.getPlayer(), "&cYou cannot place blocks inside an active minion!");
             }
         }
     }

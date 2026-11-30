@@ -97,7 +97,7 @@ public class MinionGUIListener implements Listener {
             event.setCancelled(true);
             player.closeInventory();
             String msg = MinionX.getInstance().getMessage("no-island-access-permission", "&cYou do not have permission to access this minion!");
-            player.sendMessage(ColorUtil.color(msg));
+            ColorUtil.sendMessage(player, msg);
             return;
         }
 
@@ -182,14 +182,14 @@ public class MinionGUIListener implements Listener {
         if (slot == MinionGUIConfig.getNextTierSlot()) {
             int nextTier = minion.getTier() + 1;
             if (nextTier > minion.getMaxTier()) {
-                player.sendMessage(ColorUtil.color("&cThis minion is already at the maximum tier (" + MinionTier.toRoman(minion.getMaxTier()) + ")!"));
+                ColorUtil.sendMessage(player, "&cThis minion is already at the maximum tier (" + MinionTier.toRoman(minion.getMaxTier()) + ")!");
             } else {
                 List<UpgradeCostHelper.Requirement> reqs = UpgradeCostHelper.getRequirements(minion);
                 if (reqs.size() == 1) {
                     UpgradeCostHelper.Requirement req = reqs.get(0);
-                    player.sendMessage(ColorUtil.color("&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires: &a" + req.getRequiredAmount() + "x " + req.getDisplayName() + " &7(Use Quick-Upgrade below!)"));
+                    ColorUtil.sendMessage(player, "&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires: &a" + req.getRequiredAmount() + "x " + req.getDisplayName() + " &7(Use Quick-Upgrade below!)");
                 } else {
-                    player.sendMessage(ColorUtil.color("&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires:"));
+                    ColorUtil.sendMessage(player, "&e[Next Tier] Upgrade to Tier " + MinionTier.toRoman(nextTier) + " requires:");
                     for (UpgradeCostHelper.Requirement r : reqs) {
                         player.sendMessage(ColorUtil.color("&7 - &a" + r.getRequiredAmount() + "x " + r.getDisplayName()));
                     }
@@ -272,7 +272,7 @@ public class MinionGUIListener implements Listener {
         // Click with empty hand on active skin -> retrieve skin
         if (minion.hasSkin()) {
             if (player.getInventory().firstEmpty() == -1) {
-                player.sendMessage(ColorUtil.color("&cYour inventory is full! Make space to retrieve the minion skin."));
+                ColorUtil.sendMessage(player, "&cYour inventory is full! Make space to retrieve the minion skin.");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -282,10 +282,10 @@ public class MinionGUIListener implements Listener {
             giveOrDrop(player, skinItem);
             com.minionx.visual.MinionVisual.spawnOrUpdate(minion);
             MinionGUI.open(player, minion);
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aRemoved &d" + oldSkin.getDisplayName() + " &afrom minion!"));
+            ColorUtil.sendMessage(player, "&aRemoved &d" + oldSkin.getDisplayName() + " &afrom minion!");
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
         } else {
-            player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&7Place a Minion Skin into this slot to transform your minion's appearance!"));
+            ColorUtil.sendMessage(player, "&7Place a Minion Skin into this slot to transform your minion's appearance!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.2f);
         }
     }
@@ -297,7 +297,7 @@ public class MinionGUIListener implements Listener {
         // If minion already has a skin, return old skin first
         if (minion.hasSkin()) {
             if (player.getInventory().firstEmpty() == -1 && skinItem.getAmount() > 1) {
-                player.sendMessage(ColorUtil.color("&cYour inventory is full! Make space to receive the previous minion skin."));
+                ColorUtil.sendMessage(player, "&cYour inventory is full! Make space to receive the previous minion skin.");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -310,23 +310,23 @@ public class MinionGUIListener implements Listener {
         skinItem.setAmount(skinItem.getAmount() - 1);
         com.minionx.visual.MinionVisual.spawnOrUpdate(minion);
         MinionGUI.open(player, minion);
-        player.sendMessage(ColorUtil.getPrefix() + ColorUtil.color("&aApplied &d" + newSkin.getDisplayName() + " &ato minion!"));
+        ColorUtil.sendMessage(player, "&aApplied &d" + newSkin.getDisplayName() + " &ato minion!");
         player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 1.0f, 1.2f);
     }
 
     private void handleCollectAll(Player player, Minion minion) {
         if (!minion.tryAcquireTransaction()) {
-            player.sendMessage(ColorUtil.color("&cMinion is busy. Please try again."));
+            ColorUtil.sendMessage(player, "&cMinion is busy. Please try again.");
             return;
         }
         try {
             if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
-                player.sendMessage(ColorUtil.color("&c[Quarantine] Item collection is disabled during emergency quarantine mode!"));
+                ColorUtil.sendMessage(player, "&c[Quarantine] Item collection is disabled during emergency quarantine mode!");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
             if (minion.getInventory().isEmpty() && minion.getStorageContents().isEmpty() && minion.getShippingCoins() <= 0) {
-                player.sendMessage(ColorUtil.color("&cYour minion has no items to collect!"));
+                ColorUtil.sendMessage(player, "&cYour minion has no items to collect!");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -334,7 +334,7 @@ public class MinionGUIListener implements Listener {
             // Check if player has any room at all
             if (player.getInventory().firstEmpty() == -1 && !hasStackableRoom(player, minion)) {
                 String fullMsg = MinionX.getInstance().getMessage("inventory-full", "&cYour inventory is full! Make space to collect items.");
-                player.sendMessage(ColorUtil.color(fullMsg));
+                ColorUtil.sendMessage(player, fullMsg);
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -430,11 +430,11 @@ public class MinionGUIListener implements Listener {
 
             String template = MinionX.getInstance().getMessage("collected", "&aCollected %amount% items and &e+%xp% XP &afrom your minion!");
             String msg = template.replace("%amount%", String.valueOf(collectedCount)).replace("%xp%", String.valueOf(xp));
-            player.sendMessage(ColorUtil.color(msg));
+            ColorUtil.sendMessage(player, msg);
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
 
             if (anyLeftover) {
-                player.sendMessage(ColorUtil.color("&eSome items could not fit in your inventory and remain safely inside the minion."));
+                ColorUtil.sendMessage(player, "&eSome items could not fit in your inventory and remain safely inside the minion.");
             }
 
             minion.advanceStateRevision();
@@ -452,7 +452,7 @@ public class MinionGUIListener implements Listener {
             if (event.isShiftClick()) {
                 CustomUpgrade hopper = minion.getShippingUpgrade();
                 if (hopper != null && player.getInventory().firstEmpty() == -1) {
-                    player.sendMessage(ColorUtil.color("&cYour inventory is full! Make space to retrieve the hopper."));
+                    ColorUtil.sendMessage(player, "&cYour inventory is full! Make space to retrieve the hopper.");
                     player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                     return;
                 }
@@ -465,7 +465,7 @@ public class MinionGUIListener implements Listener {
 
                 if (hopper != null) {
                     giveOrDrop(player, MinionItemFactory.createUpgradeItem(hopper));
-                    player.sendMessage(ColorUtil.color("&aRemoved Automated Shipping hopper (&f" + hopper.getDisplayName() + "&a)!"));
+                    ColorUtil.sendMessage(player, "&aRemoved Automated Shipping hopper (&f" + hopper.getDisplayName() + "&a)!");
                 }
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
                 MinionGUI.open(player, minion);
@@ -478,8 +478,8 @@ public class MinionGUIListener implements Listener {
                     MinionGUI.open(player, minion);
                     return;
                 } else {
-                    player.sendMessage(ColorUtil.color("&7No coins accumulated yet! Overflow items will automatically sell for coins when storage is full."));
-                    player.sendMessage(ColorUtil.color("&7Shift-Click this slot to retrieve your hopper."));
+                    ColorUtil.sendMessage(player, "&7No coins accumulated yet! Overflow items will automatically sell for coins when storage is full.");
+                    ColorUtil.sendMessage(player, "&7Shift-Click this slot to retrieve your hopper.");
                     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
                     return;
                 }
@@ -495,14 +495,14 @@ public class MinionGUIListener implements Listener {
                 cursor.setAmount(cursor.getAmount() - 1);
                 player.setItemOnCursor(cursor.getAmount() > 0 ? cursor : null);
 
-                player.sendMessage(ColorUtil.color("&aEquipped &f" + upgrade.getDisplayName() + " &ain Automated Shipping!"));
+                ColorUtil.sendMessage(player, "&aEquipped &f" + upgrade.getDisplayName() + " &ain Automated Shipping!");
                 player.playSound(player.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1.0f, 1.2f);
                 MinionGUI.open(player, minion);
                 return;
             }
         }
 
-        player.sendMessage(ColorUtil.color("&e[Automated Shipping] Place a Budget Hopper or Enchanted Hopper here to auto-sell overflow items!"));
+        ColorUtil.sendMessage(player, "&e[Automated Shipping] Place a Budget Hopper or Enchanted Hopper here to auto-sell overflow items!");
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
     }
 
@@ -511,7 +511,7 @@ public class MinionGUIListener implements Listener {
         if (currentTier >= minion.getMaxTier()) {
             String maxMsg = MinionX.getInstance().getMessage("already-max-tier", "&cThis minion is already at maximum tier (%tier%)!")
                     .replace("%tier%", MinionTier.toRoman(minion.getMaxTier()));
-            player.sendMessage(ColorUtil.color(maxMsg));
+            ColorUtil.sendMessage(player, maxMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -525,9 +525,9 @@ public class MinionGUIListener implements Listener {
                 String msg = template.replace("%cost%", String.valueOf(req.getRequiredAmount()))
                         .replace("%material%", req.getDisplayName())
                         .replace("%tier%", MinionTier.toRoman(currentTier + 1));
-                player.sendMessage(ColorUtil.color(msg));
+                ColorUtil.sendMessage(player, msg);
             } else {
-                player.sendMessage(ColorUtil.color("&cMissing required items to upgrade to Tier " + MinionTier.toRoman(currentTier + 1) + ":"));
+                ColorUtil.sendMessage(player, "&cMissing required items to upgrade to Tier " + MinionTier.toRoman(currentTier + 1) + ":");
                 for (UpgradeCostHelper.Requirement req : reqs) {
                     int have = UpgradeCostHelper.countMatchingItems(player, req);
                     if (have < req.getRequiredAmount()) {
@@ -557,7 +557,7 @@ public class MinionGUIListener implements Listener {
         String template = MinionX.getInstance().getMessage("upgraded", "&aUpgraded to %minion% %tier%!");
         String msg = template.replace("%minion%", ColorUtil.formatMinionTitle(minion.getDisplayName()))
                 .replace("%tier%", MinionTier.toRoman(minion.getTier()));
-        player.sendMessage(ColorUtil.color(msg));
+        ColorUtil.sendMessage(player, msg);
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.2f);
 
         MinionGUI.open(player, minion);
@@ -571,7 +571,7 @@ public class MinionGUIListener implements Listener {
                     "&cYou cannot pick up this minion! Only the minion owner (%owner%) or an admin can pick it up.")
                     : "&cYou cannot pick up this minion! Only the owner or an admin can pick it up.")
                     .replace("%owner%", ownerName != null ? ownerName : "Unknown");
-            player.sendMessage(ColorUtil.color(msg));
+            ColorUtil.sendMessage(player, msg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -579,7 +579,7 @@ public class MinionGUIListener implements Listener {
         player.closeInventory();
 
         if (!minion.tryAcquireTransaction()) {
-            player.sendMessage(ColorUtil.color("&cMinion is busy. Please try again."));
+            ColorUtil.sendMessage(player, "&cMinion is busy. Please try again.");
             return;
         }
 
@@ -592,14 +592,14 @@ public class MinionGUIListener implements Listener {
         // Check if minion is undergoing automated shipping payout
         MinionStorage storage = MinionX.getInstance() != null ? MinionX.getInstance().getMinionStorage() : null;
         if (storage != null && storage.isPayoutActive(minion.getMinionId())) {
-            player.sendMessage(ColorUtil.color("&cCannot pick up minion while automated shipping payout is in progress."));
+            ColorUtil.sendMessage(player, "&cCannot pick up minion while automated shipping payout is in progress.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             minion.releaseTransaction();
             return;
         }
 
         if (storage != null && storage.isQuarantined(minion.getMinionId())) {
-            player.sendMessage(ColorUtil.color("&cCannot pick up minion: this minion is quarantined due to an unresolved transaction."));
+            ColorUtil.sendMessage(player, "&cCannot pick up minion: this minion is quarantined due to an unresolved transaction.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             minion.releaseTransaction();
             return;
@@ -607,14 +607,14 @@ public class MinionGUIListener implements Listener {
 
         // Anti-loss check: require automated shipping coins to be collected before pickup
         if (minion.getClaimableShippingCoins() >= 0.0001) {
-            player.sendMessage(ColorUtil.color("&cPlease collect your accumulated Automated Shipping coins before picking up this minion."));
+            ColorUtil.sendMessage(player, "&cPlease collect your accumulated Automated Shipping coins before picking up this minion.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             minion.releaseTransaction();
             return;
         }
 
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion pickup is disabled during emergency quarantine mode!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion pickup is disabled during emergency quarantine mode!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             minion.releaseTransaction();
             return;
@@ -699,7 +699,7 @@ public class MinionGUIListener implements Listener {
 
         // 3. Preflight capacity check across ALL candidate items
         if (!canHoldAll(player.getInventory(), itemsToTransfer)) {
-            player.sendMessage(ColorUtil.color("&cYour inventory cannot hold all items from this minion! Make room before picking it up."));
+            ColorUtil.sendMessage(player, "&cYour inventory cannot hold all items from this minion! Make room before picking it up.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             minion.releaseTransaction();
             return;
@@ -753,13 +753,13 @@ public class MinionGUIListener implements Listener {
                         if (finalRemovalResult != DatabaseStorage.PickupRemovalResult.COMMITTED_NOW &&
                             finalRemovalResult != DatabaseStorage.PickupRemovalResult.ALREADY_COMMITTED_MINION_REMOVED) {
                             if (finalRemovalResult == DatabaseStorage.PickupRemovalResult.ALREADY_DELIVERY_ATTEMPTED) {
-                                if (player.isOnline()) player.sendMessage(ColorUtil.color("&cPickup delivery is already in progress or attempted."));
+                                if (player.isOnline()) ColorUtil.sendMessage(player, "&cPickup delivery is already in progress or attempted.");
                             } else if (finalRemovalResult == DatabaseStorage.PickupRemovalResult.ALREADY_COMPLETED) {
-                                if (player.isOnline()) player.sendMessage(ColorUtil.color("&eThis minion pickup has already been completed."));
+                                if (player.isOnline()) ColorUtil.sendMessage(player, "&eThis minion pickup has already been completed.");
                             } else if (finalRemovalResult == DatabaseStorage.PickupRemovalResult.UNKNOWN_OUTCOME) {
-                                if (player.isOnline()) player.sendMessage(ColorUtil.color("&cPickup transaction outcome is uncertain. Minion has been quarantined pending reconciliation."));
+                                if (player.isOnline()) ColorUtil.sendMessage(player, "&cPickup transaction outcome is uncertain. Minion has been quarantined pending reconciliation.");
                             } else {
-                                if (player.isOnline()) player.sendMessage(ColorUtil.color("&cFailed to initiate secure pickup transaction. Please try again."));
+                                if (player.isOnline()) ColorUtil.sendMessage(player, "&cFailed to initiate secure pickup transaction. Please try again.");
                             }
                             minion.releaseTransaction();
                             return;
@@ -795,7 +795,7 @@ public class MinionGUIListener implements Listener {
                                             } catch (Exception ignored) {}
                                         });
                                         if (player.isOnline()) {
-                                            player.sendMessage(ColorUtil.color("&cPickup delivery attempt claim failed. Your minion items are safely held in escrow (Operation: " + operationId + "). Contact staff for recovery."));
+                                            ColorUtil.sendMessage(player, "&cPickup delivery attempt claim failed. Your minion items are safely held in escrow (Operation: " + operationId + "). Contact staff for recovery.");
                                         }
                                         return;
                                     }
@@ -878,7 +878,7 @@ public class MinionGUIListener implements Listener {
                                             String pickupMsg = MinionX.getInstance().getMessage("picked-up", "&eYou picked up your %minion% Minion!")
                                                     .replace("%minion%", minion.getDisplayName())
                                                     .replace("%type%", minion.getDisplayName());
-                                            player.sendMessage(ColorUtil.color(pickupMsg));
+                                            ColorUtil.sendMessage(player, pickupMsg);
                                             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 0.8f);
                                         }
                                     } else {
@@ -924,16 +924,16 @@ public class MinionGUIListener implements Listener {
                                                 storage.quarantineMinion(minionId);
                                                 if (finalUpdated) {
                                                     if (player.isOnline()) {
-                                                        player.sendMessage(ColorUtil.color("&eMinion picked up! Some items did not fit in your inventory and are safely held in escrow (Operation: " + operationId + ")."));
+                                                        ColorUtil.sendMessage(player, "&eMinion picked up! Some items did not fit in your inventory and are safely held in escrow (Operation: " + operationId + ").");
                                                         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 0.8f);
                                                     }
                                                 } else if (finalFallbackPersisted) {
                                                     if (player.isOnline()) {
-                                                        player.sendMessage(ColorUtil.color("&cCRITICAL: Some items did not fit and saving to escrow failed! Operation " + operationId + " is quarantined as AMBIGUOUS_PARTIAL_DELIVERY for administrator audit."));
+                                                        ColorUtil.sendMessage(player, "&cCRITICAL: Some items did not fit and saving to escrow failed! Operation " + operationId + " is quarantined as AMBIGUOUS_PARTIAL_DELIVERY for administrator audit.");
                                                     }
                                                 } else {
                                                     if (player.isOnline()) {
-                                                        player.sendMessage(ColorUtil.color("&cCRITICAL: Some items did not fit, saving to escrow failed, and emergency fallback write could not be confirmed! Operation " + operationId + " remains in unconfirmed ambiguous state with delivery blocked."));
+                                                        ColorUtil.sendMessage(player, "&cCRITICAL: Some items did not fit, saving to escrow failed, and emergency fallback write could not be confirmed! Operation " + operationId + " remains in unconfirmed ambiguous state with delivery blocked.");
                                                     }
                                                     if (MinionX.getInstance() != null) {
                                                         MinionX.getInstance().getLogger().severe("[MinionX Escrow Audit] CRITICAL: Pickup leftover persistence AND emergency fallback write both failed for op " + operationId);
@@ -981,7 +981,7 @@ public class MinionGUIListener implements Listener {
         if (normalizedCoins < 0.0001) return;
 
         if (!com.minionx.hook.EconomyHook.hasEconomy()) {
-            player.sendMessage(ColorUtil.color("&cNo Vault economy provider is active. Stored shipping coins remain safely preserved."));
+            ColorUtil.sendMessage(player, "&cNo Vault economy provider is active. Stored shipping coins remain safely preserved.");
             return;
         }
 
@@ -989,13 +989,13 @@ public class MinionGUIListener implements Listener {
         if (storage == null) return;
 
         if (storage.isQuarantined(minion.getMinionId())) {
-            player.sendMessage(ColorUtil.color("&cCannot collect shipping coins: this minion is quarantined due to an unresolved transaction."));
+            ColorUtil.sendMessage(player, "&cCannot collect shipping coins: this minion is quarantined due to an unresolved transaction.");
             return;
         }
 
         // 1. Acquire main-thread payout lock
         if (!storage.acquirePayoutLock(minion.getMinionId())) {
-            player.sendMessage(ColorUtil.color("&cAutomated shipping payout is already in progress for this minion."));
+            ColorUtil.sendMessage(player, "&cAutomated shipping payout is already in progress for this minion.");
             return;
         }
 
@@ -1020,7 +1020,7 @@ public class MinionGUIListener implements Listener {
                 // Ambiguous commit, attempted replay, or rollback failure: keep payout lock and retain reserved balance!
                 Runnable quarantineNotify = () -> {
                     if (player.isOnline()) {
-                        player.sendMessage(ColorUtil.color("&cPayout ledger outcome is uncertain. Minion has been quarantined pending reconciliation."));
+                        ColorUtil.sendMessage(player, "&cPayout ledger outcome is uncertain. Minion has been quarantined pending reconciliation.");
                     }
                 };
                 if (MinionX.getInstance() != null && MinionX.getInstance().isEnabled()) {
@@ -1037,7 +1037,7 @@ public class MinionGUIListener implements Listener {
                     minion.restoreReservedCoins();
                     storage.releasePayoutLock(minionId);
                     if (player.isOnline()) {
-                        player.sendMessage(ColorUtil.color("&eThis automated shipping payout has already been processed."));
+                        ColorUtil.sendMessage(player, "&eThis automated shipping payout has already been processed.");
                     }
                 };
                 if (MinionX.getInstance() != null && MinionX.getInstance().isEnabled()) {
@@ -1054,7 +1054,7 @@ public class MinionGUIListener implements Listener {
                     minion.restoreReservedCoins();
                     storage.releasePayoutLock(minionId);
                     if (player.isOnline()) {
-                        player.sendMessage(ColorUtil.color("&cFailed to secure payout ledger. Payout aborted."));
+                        ColorUtil.sendMessage(player, "&cFailed to secure payout ledger. Payout aborted.");
                     }
                 };
                 if (MinionX.getInstance() != null && MinionX.getInstance().isEnabled()) {
@@ -1086,12 +1086,12 @@ public class MinionGUIListener implements Listener {
                             if (finalConfirmed) {
                                 storage.releasePayoutLock(minionId);
                                 if (player.isOnline()) {
-                                    player.sendMessage(ColorUtil.color("&aCollected &6" + String.format("%,.1f", normalizedCoins) + " coins &afrom Automated Shipping!"));
+                                    ColorUtil.sendMessage(player, "&aCollected &6" + String.format("%,.1f", normalizedCoins) + " coins &afrom Automated Shipping!");
                                 }
                             } else {
                                 storage.quarantineMinion(minionId);
                                 if (player.isOnline()) {
-                                    player.sendMessage(ColorUtil.color("&cPayment sent, but database confirmation could not be verified. Minion quarantined for safety."));
+                                    ColorUtil.sendMessage(player, "&cPayment sent, but database confirmation could not be verified. Minion quarantined for safety.");
                                 }
                             }
                         };
@@ -1116,12 +1116,12 @@ public class MinionGUIListener implements Listener {
                                 minion.ensureMinimumStateRevision(dbRev + 2);
                                 storage.releasePayoutLock(minionId);
                                 if (player.isOnline()) {
-                                    player.sendMessage(ColorUtil.color("&cEconomy deposit failed (" + result.errorMessage() + "). Coins restored to minion."));
+                                    ColorUtil.sendMessage(player, "&cEconomy deposit failed (" + result.errorMessage() + "). Coins restored to minion.");
                                 }
                             } else {
                                 storage.quarantineMinion(minionId);
                                 if (player.isOnline()) {
-                                    player.sendMessage(ColorUtil.color("&cEconomy deposit failed and database rollback could not be confirmed. Minion has been quarantined for administrator audit."));
+                                    ColorUtil.sendMessage(player, "&cEconomy deposit failed and database rollback could not be confirmed. Minion has been quarantined for administrator audit.");
                                 }
                             }
                         };
@@ -1142,7 +1142,7 @@ public class MinionGUIListener implements Listener {
                         Runnable onAmbiguous = () -> {
                             // Keep payout lock held; minion remains quarantined!
                             if (player.isOnline()) {
-                                player.sendMessage(ColorUtil.color("&cEconomy transaction was ambiguous. Payout locked and minion quarantined for administrator audit."));
+                                ColorUtil.sendMessage(player, "&cEconomy transaction was ambiguous. Payout locked and minion quarantined for administrator audit.");
                             }
                         };
                         if (MinionX.getInstance() != null && MinionX.getInstance().isEnabled()) {
@@ -1259,7 +1259,7 @@ public class MinionGUIListener implements Listener {
             if (currentFuel.isPermanent()) {
                 minion.setFuel((CustomFuel) null);
                 giveOrDrop(player, MinionItemFactory.createFuelItem(currentFuel));
-                player.sendMessage(ColorUtil.color("&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion."));
+                ColorUtil.sendMessage(player, "&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion.");
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
                 MinionGUI.open(player, minion);
                 return;
@@ -1272,12 +1272,12 @@ public class MinionGUIListener implements Listener {
             if (destroyOnRemoval) {
                 minion.setFuel((CustomFuel) null);
                 String template = MinionX.getInstance().getMessage("fuel-burned-out", "&cThe active %fuel% burned out and was consumed!");
-                player.sendMessage(ColorUtil.color(template.replace("%fuel%", currentFuel.getDisplayName())));
+                ColorUtil.sendMessage(player, template.replace("%fuel%", currentFuel.getDisplayName()));
                 player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.2f);
             } else {
                 minion.setFuel((CustomFuel) null);
                 giveOrDrop(player, MinionItemFactory.createFuelItem(currentFuel));
-                player.sendMessage(ColorUtil.color("&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion."));
+                ColorUtil.sendMessage(player, "&eRemoved " + currentFuel.getDisplayName() + " &efuel from minion.");
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
             }
 
@@ -1292,7 +1292,7 @@ public class MinionGUIListener implements Listener {
         if (fuel.isPermanent()) {
             if (minion.isFuelPermanent()) {
                 String msg = MinionX.getInstance().getMessage("cannot-stack-permanent-fuel", "&cThis minion already has permanent fuel installed!");
-                player.sendMessage(ColorUtil.color(msg));
+                ColorUtil.sendMessage(player, msg);
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -1300,7 +1300,7 @@ public class MinionGUIListener implements Listener {
             handlePreviousFuelRemoval(player, minion);
             consumeItem(fuelItem, 1);
             minion.setFuel(fuel, 1);
-            player.sendMessage(ColorUtil.color("&aEquipped " + fuel.getDisplayName() + " &a(Permanent)! Speed boosted by +" + (int) (fuel.getSpeedBuff() * 100) + "%."));
+            ColorUtil.sendMessage(player, "&aEquipped " + fuel.getDisplayName() + " &a(Permanent)! Speed boosted by +" + (int) (fuel.getSpeedBuff() * 100) + "%.");
             player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.2f);
             MinionGUI.open(player, minion);
             return;
@@ -1318,7 +1318,7 @@ public class MinionGUIListener implements Listener {
             String msg = template.replace("%amount%", String.valueOf(actualDeposit))
                     .replace("%fuel%", fuel.getDisplayName())
                     .replace("%time%", minion.getFormattedFuelTimeRemaining());
-            player.sendMessage(ColorUtil.color(msg));
+            ColorUtil.sendMessage(player, msg);
             player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.2f);
             MinionGUI.open(player, minion);
             return;
@@ -1333,7 +1333,7 @@ public class MinionGUIListener implements Listener {
         String msg = template.replace("%amount%", String.valueOf(actualDeposit))
                 .replace("%fuel%", fuel.getDisplayName())
                 .replace("%time%", minion.getFormattedFuelTimeRemaining());
-        player.sendMessage(ColorUtil.color(msg));
+        ColorUtil.sendMessage(player, msg);
         player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.2f);
         MinionGUI.open(player, minion);
     }
@@ -1345,13 +1345,13 @@ public class MinionGUIListener implements Listener {
 
         if (oldFuel.isPermanent()) {
             giveOrDrop(player, MinionItemFactory.createFuelItem(oldFuel));
-            player.sendMessage(ColorUtil.color("&eReturned previous " + oldFuel.getDisplayName() + " &eto your inventory."));
+            ColorUtil.sendMessage(player, "&eReturned previous " + oldFuel.getDisplayName() + " &eto your inventory.");
         } else {
             boolean destroyOnRemoval = MinionX.getInstance().getConfig()
                     .getBoolean("settings.destroy-temporary-fuel-on-removal", true);
             if (destroyOnRemoval) {
                 String template = MinionX.getInstance().getMessage("fuel-burned-out", "&cThe previous %fuel% burned out and was consumed!");
-                player.sendMessage(ColorUtil.color(template.replace("%fuel%", oldFuel.getDisplayName())));
+                ColorUtil.sendMessage(player, template.replace("%fuel%", oldFuel.getDisplayName()));
                 player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1.2f);
             } else {
                 giveOrDrop(player, MinionItemFactory.createFuelItem(oldFuel));
@@ -1368,7 +1368,7 @@ public class MinionGUIListener implements Listener {
         }
 
         if (!isStackableUpgrade(upgrade) && hasSameUpgradeEquipped(minion, upgrade, -1)) {
-            player.sendMessage(ColorUtil.color("&cThis minion already has this unique upgrade equipped!"));
+            ColorUtil.sendMessage(player, "&cThis minion already has this unique upgrade equipped!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -1381,7 +1381,7 @@ public class MinionGUIListener implements Listener {
                 int prospectiveRadius = Math.min(FeatureToggle.getMaxWorkingRadius(), 2 + otherExp + upgrade.getAreaExpansion());
                 if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
                     int dim = prospectiveRadius * 2 + 1;
-                    player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));
+                    ColorUtil.sendMessage(player, "&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region.");
                     player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                     return;
                 }
@@ -1391,17 +1391,17 @@ public class MinionGUIListener implements Listener {
         if (minion.getCustomUpgrade1() == null) {
             consumeItem(clicked, 1);
             minion.setUpgrade1(upgrade);
-            player.sendMessage(ColorUtil.color("&aEquipped " + upgrade.getDisplayName() + "!"));
+            ColorUtil.sendMessage(player, "&aEquipped " + upgrade.getDisplayName() + "!");
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.5f);
             MinionGUI.open(player, minion);
         } else if (minion.getCustomUpgrade2() == null) {
             consumeItem(clicked, 1);
             minion.setUpgrade2(upgrade);
-            player.sendMessage(ColorUtil.color("&aEquipped " + upgrade.getDisplayName() + "!"));
+            ColorUtil.sendMessage(player, "&aEquipped " + upgrade.getDisplayName() + "!");
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.5f);
             MinionGUI.open(player, minion);
         } else {
-            player.sendMessage(ColorUtil.color("&cUpgrade slots are full!"));
+            ColorUtil.sendMessage(player, "&cUpgrade slots are full!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
         }
     }
@@ -1410,11 +1410,11 @@ public class MinionGUIListener implements Listener {
         if (minion.getShippingId() == null) {
             consumeItem(clicked, 1);
             minion.setShippingId(upgrade.getId());
-            player.sendMessage(ColorUtil.color("&aEquipped &f" + upgrade.getDisplayName() + " &ain Automated Shipping!"));
+            ColorUtil.sendMessage(player, "&aEquipped &f" + upgrade.getDisplayName() + " &ain Automated Shipping!");
             player.playSound(player.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1.0f, 1.2f);
             MinionGUI.open(player, minion);
         } else {
-            player.sendMessage(ColorUtil.color("&cAutomated Shipping slot is already occupied!"));
+            ColorUtil.sendMessage(player, "&cAutomated Shipping slot is already occupied!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
         }
     }
@@ -1438,13 +1438,13 @@ public class MinionGUIListener implements Listener {
         // A. Installing upgrade from cursor
         if (upgrade != null) {
             if (upgrade.isAutoSeller()) {
-                player.sendMessage(ColorUtil.color("&cAuto-Sellers (Hoppers) must be placed in the Automated Shipping slot (Slot 28)!"));
+                ColorUtil.sendMessage(player, "&cAuto-Sellers (Hoppers) must be placed in the Automated Shipping slot (Slot 28)!");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
 
             if (!isStackableUpgrade(upgrade) && hasSameUpgradeEquipped(minion, upgrade, slotNum)) {
-                player.sendMessage(ColorUtil.color("&cThis minion already has this unique upgrade equipped!"));
+                ColorUtil.sendMessage(player, "&cThis minion already has this unique upgrade equipped!");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -1455,7 +1455,7 @@ public class MinionGUIListener implements Listener {
                 int prospectiveRadius = Math.min(FeatureToggle.getMaxWorkingRadius(), 2 + otherExp + upgrade.getAreaExpansion());
                 if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
                     int dim = prospectiveRadius * 2 + 1;
-                    player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));
+                    ColorUtil.sendMessage(player, "&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region.");
                     player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                     return;
                 }
@@ -1464,7 +1464,7 @@ public class MinionGUIListener implements Listener {
             CustomUpgrade previous = slotNum == 1 ? minion.getCustomUpgrade1() : minion.getCustomUpgrade2();
             if (previous != null) {
                 giveOrDrop(player, MinionItemFactory.createUpgradeItem(previous));
-                player.sendMessage(ColorUtil.color("&eReturned previous " + previous.getDisplayName() + " &eto your inventory."));
+                ColorUtil.sendMessage(player, "&eReturned previous " + previous.getDisplayName() + " &eto your inventory.");
             }
 
             if (slotNum == 1) minion.setUpgrade1(upgrade);
@@ -1477,7 +1477,7 @@ public class MinionGUIListener implements Listener {
                 player.setItemOnCursor(new ItemStack(Material.AIR));
             }
 
-            player.sendMessage(ColorUtil.color("&aEquipped " + upgrade.getDisplayName() + "!"));
+            ColorUtil.sendMessage(player, "&aEquipped " + upgrade.getDisplayName() + "!");
             player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.5f);
             MinionGUI.open(player, minion);
             return;
@@ -1490,7 +1490,7 @@ public class MinionGUIListener implements Listener {
             else minion.setUpgrade2((CustomUpgrade) null);
 
             giveOrDrop(player, MinionItemFactory.createUpgradeItem(current));
-            player.sendMessage(ColorUtil.color("&eRemoved " + current.getDisplayName() + "."));
+            ColorUtil.sendMessage(player, "&eRemoved " + current.getDisplayName() + ".");
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
             MinionGUI.open(player, minion);
         }

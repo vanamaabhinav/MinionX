@@ -441,7 +441,7 @@ public class OperatorGUIListener implements Listener {
             if (def != null) {
                 int amount = event.isShiftClick() ? 64 : 1;
                 giveItem(player, MinionItemFactory.createStorageItem(def, 1), amount);
-                player.sendMessage(ColorUtil.color("&aGiven &f" + amount + "x " + def.getDisplayName() + "&a!"));
+                ColorUtil.sendMessage(player, "&aGiven &f" + amount + "x " + def.getDisplayName() + "&a!");
             }
         }
     }

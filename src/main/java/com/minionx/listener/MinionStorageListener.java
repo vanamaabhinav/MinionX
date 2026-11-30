@@ -71,7 +71,7 @@ public class MinionStorageListener implements Listener {
             for (Block neighbor : neighbors) {
                 if (isAnyStorageBlock(neighbor)) {
                     event.setCancelled(true);
-                    player.sendMessage(ColorUtil.color("&cYou cannot place regular chests directly adjacent to a Minion Storage!"));
+                    ColorUtil.sendMessage(player, "&cYou cannot place regular chests directly adjacent to a Minion Storage!");
                     return;
                 }
             }
@@ -88,7 +88,7 @@ public class MinionStorageListener implements Listener {
         if (!player.hasPermission("minionx.storage")) {
             event.setCancelled(true);
             String noPermMsg = MinionX.getInstance().getMessage("no-permission", "&cYou do not have permission to place minion storage!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
+            ColorUtil.sendMessage(player, noPermMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -103,7 +103,7 @@ public class MinionStorageListener implements Listener {
         for (Block neighbor : storageNeighbors) {
             if (neighbor.getType() == Material.CHEST || neighbor.getType() == Material.TRAPPED_CHEST || isAnyStorageBlock(neighbor)) {
                 event.setCancelled(true);
-                player.sendMessage(ColorUtil.color("&cYou cannot place Minion Storage chests directly adjacent to other chests!"));
+                ColorUtil.sendMessage(player, "&cYou cannot place Minion Storage chests directly adjacent to other chests!");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                 return;
             }
@@ -112,14 +112,14 @@ public class MinionStorageListener implements Listener {
         // 1. Quarantine Mode Check
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion placement and storage deployment are disabled during emergency quarantine mode!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion placement and storage deployment are disabled during emergency quarantine mode!");
             return;
         }
 
         CustomMinionStorage storageDef = MinionStorageRegistry.get(storageId);
         if (storageDef == null) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&cInvalid minion storage definition!"));
+            ColorUtil.sendMessage(player, "&cInvalid minion storage definition!");
             return;
         }
 
@@ -129,7 +129,7 @@ public class MinionStorageListener implements Listener {
         // Storage MUST be placed adjacent to a minion!
         if (adjacentMinions.isEmpty()) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&cMinion Storages must be placed adjacent to a minion!"));
+            ColorUtil.sendMessage(player, "&cMinion Storages must be placed adjacent to a minion!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -144,7 +144,7 @@ public class MinionStorageListener implements Listener {
 
         if (unlinked.isEmpty()) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&cAll adjacent minions already have a storage chest linked!"));
+            ColorUtil.sendMessage(player, "&cAll adjacent minions already have a storage chest linked!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -172,7 +172,7 @@ public class MinionStorageListener implements Listener {
             event.setCancelled(true);
             String noAccessMsg = MinionX.getInstance().getMessage(
                     "no-minion-access-permission", "&cYou do not have permission to modify or link storage to this minion!");
-            player.sendMessage(ColorUtil.color(noAccessMsg));
+            ColorUtil.sendMessage(player, noAccessMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -244,7 +244,7 @@ public class MinionStorageListener implements Listener {
 
         if (!player.hasPermission("minionx.storage")) {
             String noPermMsg = MinionX.getInstance().getMessage("no-permission", "&cYou do not have permission to access minion storage!");
-            player.sendMessage(ColorUtil.color(noPermMsg));
+            ColorUtil.sendMessage(player, noPermMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -253,14 +253,14 @@ public class MinionStorageListener implements Listener {
         if (!ProtectionHookManager.canAccessMinion(player, minion)) {
             String noAccessMsg = MinionX.getInstance().getMessage(
                     "no-minion-access-permission", "&cYou do not have permission to access this minion storage!");
-            player.sendMessage(ColorUtil.color(noAccessMsg));
+            ColorUtil.sendMessage(player, noAccessMsg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
 
         // Quarantine check
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion storage access is frozen during emergency quarantine mode!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion storage access is frozen during emergency quarantine mode!");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -296,7 +296,7 @@ public class MinionStorageListener implements Listener {
                     "&cYou cannot break this storage chest! It is linked to %owner%'s minion.")
                     : "&cYou do not have permission to break this minion storage!")
                     .replace("%owner%", ownerName != null ? ownerName : "Unknown");
-            player.sendMessage(ColorUtil.color(msg));
+            ColorUtil.sendMessage(player, msg);
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -304,7 +304,7 @@ public class MinionStorageListener implements Listener {
         // Quarantine check
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion storage breaking is disabled during emergency quarantine mode!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion storage breaking is disabled during emergency quarantine mode!");
             return;
         }
 
@@ -358,7 +358,7 @@ public class MinionStorageListener implements Listener {
         // Quarantine check
         if (QuarantineManager.isQuarantined() && !QuarantineManager.canBypass(player)) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&c[Quarantine] Minion item collection is currently frozen by server administrators!"));
+            ColorUtil.sendMessage(player, "&c[Quarantine] Minion item collection is currently frozen by server administrators!");
             return;
         }
 
@@ -389,7 +389,7 @@ public class MinionStorageListener implements Listener {
         // 1. Withdrawal-Only Rule: Block shift-clicking personal items into minion storage (Issue 10)
         if (event.isShiftClick() && rawSlot >= 27) {
             event.setCancelled(true);
-            player.sendMessage(ColorUtil.color("&cYou cannot deposit personal items into minion storage! It is withdrawal-only."));
+            ColorUtil.sendMessage(player, "&cYou cannot deposit personal items into minion storage! It is withdrawal-only.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
         }
@@ -406,7 +406,7 @@ public class MinionStorageListener implements Listener {
             switch (event.getAction()) {
                 case PLACE_ALL, PLACE_ONE, PLACE_SOME, SWAP_WITH_CURSOR, HOTBAR_SWAP, HOTBAR_MOVE_AND_READD -> {
                     event.setCancelled(true);
-                    player.sendMessage(ColorUtil.color("&cYou cannot deposit items into minion storage! It is withdrawal-only."));
+                    ColorUtil.sendMessage(player, "&cYou cannot deposit items into minion storage! It is withdrawal-only.");
                     player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
                     return;
                 }
