@@ -1,10 +1,10 @@
 package com.minionx.core;
+
 import com.minionx.quarantine.QuarantineManager;
 
 import com.minionx.MinionX;
 import com.minionx.api.*;
 import com.minionx.hook.MythicMobsHook;
-
 
 import com.minionx.visual.MinionAnimation;
 import com.minionx.visual.MinionHologram;
@@ -35,25 +35,30 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Global repeating task executing the autonomous action cycle for all active minions.
- * Supports MINER, COMBAT, FORAGING (trees and chopping), and FARMING (crops, stems, canes, cacti, mushrooms).
- * Utilizes a bounded generational priority-queue scheduler with wall-clock due-times and incremental compaction.
+ * Global repeating task executing the autonomous action cycle for all active
+ * minions.
+ * Supports MINER, COMBAT, FORAGING (trees and chopping), and FARMING (crops,
+ * stems, canes, cacti, mushrooms).
+ * Utilizes a bounded generational priority-queue scheduler with wall-clock
+ * due-times and incremental compaction.
  */
 public class MinionTickTask extends BukkitRunnable {
 
     public static final int MAX_ACTIONS_PER_TICK = 50;
     public static final long MAX_TICK_BUDGET_NANOS = 2_000_000L; // 2.0ms dispatch budget
-    public static final long OVERLOAD_LAG_CLAMP_MILLIS = 3_000L;  // 60 ticks latency shedding clamp
+    public static final long OVERLOAD_LAG_CLAMP_MILLIS = 3_000L; // 60 ticks latency shedding clamp
     public static final int MAX_QUEUE_POLLS_PER_TICK = 200;
     public static final int COMPACTION_INTERVAL_TICKS = 1_200;
     public static final int MAX_COMPACTION_ENTRIES_PER_TICK = 100;
     public static final long MAX_COMPACTION_BUDGET_NANOS = 1_000_000L; // 1.0ms
 
-    public record ScheduledMinion(UUID minionId, long dueTimeMillis, long generation) implements Comparable<ScheduledMinion> {
+    public record ScheduledMinion(UUID minionId, long dueTimeMillis, long generation)
+            implements Comparable<ScheduledMinion> {
         @Override
         public int compareTo(ScheduledMinion o) {
             int cmp = Long.compare(this.dueTimeMillis, o.dueTimeMillis);
-            if (cmp != 0) return cmp;
+            if (cmp != 0)
+                return cmp;
             return this.minionId.compareTo(o.minionId);
         }
     }
@@ -89,7 +94,8 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public void scheduleMinion(Minion minion) {
-        if (minion == null) return;
+        if (minion == null)
+            return;
         long delayMillis = (long) (minion.getEffectiveActionDelay() * 1000L);
         long dueTime = minion.getLastActionTime() + delayMillis;
         actionQueue.offer(new ScheduledMinion(minion.getMinionId(), dueTime, minion.getSchedulingGeneration()));
@@ -118,7 +124,8 @@ public class MinionTickTask extends BukkitRunnable {
             inspected++;
             ScheduledMinion sm = it.next();
             Minion m = minionManager != null ? minionManager.getMinionById(sm.minionId()) : null;
-            if (m == null || m.getSchedulingGeneration() != sm.generation() || (m.getState() == MinionState.FULL && m.isFullSleeping())) {
+            if (m == null || m.getSchedulingGeneration() != sm.generation()
+                    || (m.getState() == MinionState.FULL && m.isFullSleeping())) {
                 it.remove();
             }
         }
@@ -136,7 +143,8 @@ public class MinionTickTask extends BukkitRunnable {
         if (active.isEmpty() && minionManager != null && !minionManager.getAllMinions().isEmpty()) {
             // Fallback for test harness or environment before chunk events fire
             for (Minion minion : minionManager.getAllMinions()) {
-                if (minion.getLocation() != null && minion.getLocation().getWorld() != null && minion.getLocation().isChunkLoaded()) {
+                if (minion.getLocation() != null && minion.getLocation().getWorld() != null
+                        && minion.getLocation().isChunkLoaded()) {
                     minionManager.markLoaded(minion);
                 }
             }
@@ -171,7 +179,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
 
             ScheduledMinion peeked = actionQueue.peek();
-            if (peeked == null) break;
+            if (peeked == null)
+                break;
 
             if (peeked.dueTimeMillis() > now) {
                 // Head is in the future; nothing else is due this tick
@@ -187,7 +196,8 @@ public class MinionTickTask extends BukkitRunnable {
                 continue;
             }
 
-            // Generation token invalidation: chunk unloads, pickups, sleeping/FULL transitions
+            // Generation token invalidation: chunk unloads, pickups, sleeping/FULL
+            // transitions
             if (minion.getSchedulingGeneration() != entry.generation()) {
                 queuedMinionIds.remove(minion.getMinionId());
                 if (active.contains(minion) && !minion.isFullSleeping()) {
@@ -204,15 +214,18 @@ public class MinionTickTask extends BukkitRunnable {
 
             // If minion is transacting (e.g. pickup removal in progress), defer action
             if (minion.isTransacting()) {
-                actionQueue.offer(new ScheduledMinion(minion.getMinionId(), now + 1000L, minion.getSchedulingGeneration()));
+                actionQueue.offer(
+                        new ScheduledMinion(minion.getMinionId(), now + 1000L, minion.getSchedulingGeneration()));
                 continue;
             }
 
-            // Wall-Clock Durability: calculate runtime due time from persisted wall-clock timestamp
+            // Wall-Clock Durability: calculate runtime due time from persisted wall-clock
+            // timestamp
             long delayMillis = (long) (minion.getEffectiveActionDelay() * 1000L);
             long actualDueTime = minion.getLastActionTime() + delayMillis;
             if (actualDueTime > now) {
-                actionQueue.offer(new ScheduledMinion(minion.getMinionId(), actualDueTime, minion.getSchedulingGeneration()));
+                actionQueue.offer(
+                        new ScheduledMinion(minion.getMinionId(), actualDueTime, minion.getSchedulingGeneration()));
                 continue;
             }
 
@@ -227,7 +240,8 @@ public class MinionTickTask extends BukkitRunnable {
             // Re-schedule minion for next cycle if still active and not sleeping
             if (active.contains(minion) && !minion.isFullSleeping()) {
                 long nextDueTime = minion.getLastActionTime() + (long) (minion.getEffectiveActionDelay() * 1000L);
-                actionQueue.offer(new ScheduledMinion(minion.getMinionId(), nextDueTime, minion.getSchedulingGeneration()));
+                actionQueue.offer(
+                        new ScheduledMinion(minion.getMinionId(), nextDueTime, minion.getSchedulingGeneration()));
             } else {
                 queuedMinionIds.remove(minion.getMinionId());
             }
@@ -242,13 +256,15 @@ public class MinionTickTask extends BukkitRunnable {
             return false;
         }
 
-        // Expire finished dialogue promptly before sleep/cooldown short-circuits (especially when nametags are DISABLED)
+        // Expire finished dialogue promptly before sleep/cooldown short-circuits
+        // (especially when nametags are DISABLED)
         if (minion.getLocation() != null && minion.getLocation().getWorld() != null
                 && minion.getLocation().isChunkLoaded() && minion.checkAndClearExpiredDialogue()) {
             MinionHologram.updateHologram(minion);
         }
 
-        // Fast path: if minion is full and sleeping, short-circuit immediately without scanning blocks/entities
+        // Fast path: if minion is full and sleeping, short-circuit immediately without
+        // scanning blocks/entities
         if (minion.getState() == MinionState.FULL && minion.isFullSleeping()) {
             return false;
         }
@@ -269,26 +285,32 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         // Location & chunk loaded check
-        if (minion.getLocation() == null || minion.getLocation().getWorld() == null || !minion.getLocation().isChunkLoaded()) {
+        if (minion.getLocation() == null || minion.getLocation().getWorld() == null
+                || !minion.getLocation().isChunkLoaded()) {
             minionManager.markUnloaded(minion);
             return false;
         }
 
-        // Prevent unregistered/removed world minions from spawning visuals or executing work
+        // Prevent unregistered/removed world minions from spawning visuals or executing
+        // work
         if (minionManager != null && minionManager.getMinionById(minion.getMinionId()) != minion) {
             return false;
         }
 
-        // Emergency Quarantine Mode: freeze minion operations if quarantine-freeze-ticks is enabled
+        // Emergency Quarantine Mode: freeze minion operations if
+        // quarantine-freeze-ticks is enabled
         if (QuarantineManager.isQuarantined()) {
             MinionAnimation.syncStatusPose(minion);
-            org.bukkit.configuration.file.FileConfiguration qCfg = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
+            org.bukkit.configuration.file.FileConfiguration qCfg = MinionX.getInstance() != null
+                    ? MinionX.getInstance().getConfig()
+                    : null;
             if (qCfg != null && qCfg.getBoolean("settings.quarantine-freeze-ticks", false)) {
                 return false;
             }
         }
 
-        // Periodic entity health & despawn check (every 10 ticks / 10s) using direct world entity lookup
+        // Periodic entity health & despawn check (every 10 ticks / 10s) using direct
+        // world entity lookup
         if (tickCounter % 10 == 0) {
             java.util.UUID standId = minion.getArmorStandId();
             Entity stand = standId != null ? minion.getLocation().getWorld().getEntity(standId) : null;
@@ -301,7 +323,8 @@ public class MinionTickTask extends BukkitRunnable {
         // Check fuel expiration
         if (minion.getFuelId() != null && !minion.isFuelActive()) {
             com.minionx.api.CustomFuel f = com.minionx.api.FuelRegistry.get(minion.getFuelId());
-            com.minionx.api.event.MinionFuelConsumeEvent fuelEvent = new com.minionx.api.event.MinionFuelConsumeEvent(minion, f, true);
+            com.minionx.api.event.MinionFuelConsumeEvent fuelEvent = new com.minionx.api.event.MinionFuelConsumeEvent(
+                    minion, f, true);
             org.bukkit.Bukkit.getPluginManager().callEvent(fuelEvent);
             if (!fuelEvent.isCancelled()) {
                 minion.setFuel((com.minionx.api.CustomFuel) null);
@@ -417,16 +440,20 @@ public class MinionTickTask extends BukkitRunnable {
         return isWithinTreeSpacing(block, saplings, logs, 1);
     }
 
-    public static boolean isWithinTreeSpacing(Block block, List<Block> saplings, List<Block> logs, int exclusionRadius) {
-        if (block == null) return false;
+    public static boolean isWithinTreeSpacing(Block block, List<Block> saplings, List<Block> logs,
+            int exclusionRadius) {
+        if (block == null)
+            return false;
         int radius = Math.max(1, exclusionRadius);
         int bx = block.getX();
         int bz = block.getZ();
 
         if (saplings != null) {
             for (Block s : saplings) {
-                if (s == null) continue;
-                if (s.getWorld() != null && !s.getWorld().equals(block.getWorld())) continue;
+                if (s == null)
+                    continue;
+                if (s.getWorld() != null && !s.getWorld().equals(block.getWorld()))
+                    continue;
                 if (Math.abs(s.getX() - bx) <= radius && Math.abs(s.getZ() - bz) <= radius) {
                     return true;
                 }
@@ -435,8 +462,10 @@ public class MinionTickTask extends BukkitRunnable {
 
         if (logs != null) {
             for (Block l : logs) {
-                if (l == null) continue;
-                if (l.getWorld() != null && !l.getWorld().equals(block.getWorld())) continue;
+                if (l == null)
+                    continue;
+                if (l.getWorld() != null && !l.getWorld().equals(block.getWorld()))
+                    continue;
                 if (Math.abs(l.getX() - bx) <= radius && Math.abs(l.getZ() - bz) <= radius) {
                     return true;
                 }
@@ -448,10 +477,12 @@ public class MinionTickTask extends BukkitRunnable {
 
     /**
      * Maps the 6 registered Foraging species to Bukkit/Paper {@link TreeType}.
-     * Excludes unsupported newer-version types (e.g. 1.21.2+ Pale Oak) and unregistered wood species.
+     * Excludes unsupported newer-version types (e.g. 1.21.2+ Pale Oak) and
+     * unregistered wood species.
      */
     public static TreeType resolveVanillaTreeType(Material targetLog) {
-        if (targetLog == null) return TreeType.TREE;
+        if (targetLog == null)
+            return TreeType.TREE;
         return switch (targetLog) {
             case OAK_LOG, OAK_WOOD -> TreeType.TREE;
             case BIRCH_LOG, BIRCH_WOOD -> TreeType.BIRCH;
@@ -464,24 +495,30 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Per-species horizontal exclusion radius (trunk-to-trunk minimum distance = exclusion + 1)
-     * so wider 5x5-7x7 canopies (Spruce, Dark Oak, Jungle) do not crowd adjacent planting spots.
+     * Per-species horizontal exclusion radius (trunk-to-trunk minimum distance =
+     * exclusion + 1)
+     * so wider 5x5-7x7 canopies (Spruce, Dark Oak, Jungle) do not crowd adjacent
+     * planting spots.
      */
     public static int getTreeExclusionRadius(Material targetLog) {
-        if (targetLog == null) return 1;
+        if (targetLog == null)
+            return 1;
         return switch (targetLog) {
             case SPRUCE_LOG, SPRUCE_WOOD,
-                 DARK_OAK_LOG, DARK_OAK_WOOD,
-                 JUNGLE_LOG, JUNGLE_WOOD -> 2;
+                    DARK_OAK_LOG, DARK_OAK_WOOD,
+                    JUNGLE_LOG, JUNGLE_WOOD ->
+                2;
             default -> 1;
         };
     }
 
     // =========================================================================
-    // 2. FORAGING MINION (Spaced Grid -> Vanilla TreeType + Tracked Blocks -> Flat 4 Logs)
+    // 2. FORAGING MINION (Spaced Grid -> Vanilla TreeType + Tracked Blocks -> Flat
+    // 4 Logs)
     // =========================================================================
     public static final int FORAGING_FALLBACK_MAX_LOGS = 64;
-    public static final int FORAGING_HARVEST_LOGS = 4; // Verified for Oak/Birch/Dark Oak; Spruce/Acacia/Jungle assumed equal
+    public static final int FORAGING_HARVEST_LOGS = 4; // Verified for Oak/Birch/Dark Oak; Spruce/Acacia/Jungle assumed
+                                                       // equal
     private static final long TREE_FAIL_COOLDOWN_MILLIS = 30_000L;
 
     public void tickForagingMinion(Minion minion, MinionDefinition def) {
@@ -511,7 +548,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Filter plantable spots using per-species trunk spacing across the full soil grid
+        // Filter plantable spots using per-species trunk spacing across the full soil
+        // grid
         long now = System.currentTimeMillis();
         List<Block> nonAdjacentPlantable = new ArrayList<>();
         for (Block spot : plantableSpots) {
@@ -521,7 +559,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Hypixel Fill-First -> 2-Action Steady State (Plant <-> Chop, maturing saplings only when no trees exist)
+        // Hypixel Fill-First -> 2-Action Steady State (Plant <-> Chop, maturing
+        // saplings only when no trees exist)
         if (!nonAdjacentPlantable.isEmpty() && (!minion.wasLastActionPlace() || logBlocks.isEmpty())) {
             executePlantSapling(minion, getRandomElement(nonAdjacentPlantable), saplingMat);
             return;
@@ -569,7 +608,8 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public boolean growTree(Minion minion, Block base, Material logMat, Material leafMat) {
-        if (base == null || base.getWorld() == null) return false;
+        if (base == null || base.getWorld() == null)
+            return false;
         Location baseLoc = base.getLocation();
         TreeType vanillaType = resolveVanillaTreeType(logMat);
 
@@ -591,7 +631,8 @@ public class MinionTickTask extends BukkitRunnable {
             });
         }
 
-        // Same-species fallback for Dark Oak (when 2x2 base isn't clear) or custom unregistered wood types; NEVER substitutes another species!
+        // Same-species fallback for Dark Oak (when 2x2 base isn't clear) or custom
+        // unregistered wood types; NEVER substitutes another species!
         if (!generated && (vanillaType == TreeType.DARK_OAK || vanillaType == null)) {
             recordedBlocks.clear();
             generated = growCompactSameSpeciesTree(minion, base, logMat, leafMat, recordedBlocks);
@@ -612,20 +653,26 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Builds a compact tree strictly using {@code logMat} and {@code leafMat} (never substituting
-     * another wood species such as Oak for Dark Oak), checking storage chest and minion clearance.
+     * Builds a compact tree strictly using {@code logMat} and {@code leafMat}
+     * (never substituting
+     * another wood species such as Oak for Dark Oak), checking storage chest and
+     * minion clearance.
      */
-    public boolean growCompactSameSpeciesTree(Minion minion, Block base, Material logMat, Material leafMat, List<Location> recordedOut) {
+    public boolean growCompactSameSpeciesTree(Minion minion, Block base, Material logMat, Material leafMat,
+            List<Location> recordedOut) {
         Block trunk1 = base;
         Block trunk2 = base.getRelative(0, 1, 0);
         Block trunk3 = base.getRelative(0, 2, 0);
         Block trunk4 = base.getRelative(0, 3, 0);
 
-        if (isUnsafeSpotForMinionWork(trunk1, minion) || isUnsafeSpotForMinionWork(trunk2, minion) || isUnsafeSpotForMinionWork(trunk3, minion)) {
+        if (isUnsafeSpotForMinionWork(trunk1, minion) || isUnsafeSpotForMinionWork(trunk2, minion)
+                || isUnsafeSpotForMinionWork(trunk3, minion)) {
             return false;
         }
-        if (!(trunk2.getType().isAir() || trunk2.getType() == logMat)) return false;
-        if (!(trunk3.getType().isAir() || trunk3.getType() == logMat)) return false;
+        if (!(trunk2.getType().isAir() || trunk2.getType() == logMat))
+            return false;
+        if (!(trunk3.getType().isAir() || trunk3.getType() == logMat))
+            return false;
 
         trunk1.setType(logMat);
         recordedOut.add(trunk1.getLocation());
@@ -644,7 +691,7 @@ public class MinionTickTask extends BukkitRunnable {
             topLeaf.setType(leafMat);
             recordedOut.add(topLeaf.getLocation());
         }
-        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
             Block leaf = trunk4.getRelative(face);
             if (!isUnsafeSpotForMinionWork(leaf, minion) && leaf.getType().isAir()) {
                 leaf.setType(leafMat);
@@ -668,7 +715,8 @@ public class MinionTickTask extends BukkitRunnable {
         }
         boolean isOriginCol = target.getX() == originBase.getBlockX() && target.getZ() == originBase.getBlockZ();
         if (target.getY() < originBase.getBlockY()) {
-            // Only allow vanilla tree generator to turn soil directly under trunk root to dirt
+            // Only allow vanilla tree generator to turn soil directly under trunk root to
+            // dirt
             return isOriginCol && target.getY() == originBase.getBlockY() - 1 && isSoilStatic(existingType);
         }
         if (target.getY() == originBase.getBlockY() && isOriginCol) {
@@ -692,24 +740,30 @@ public class MinionTickTask extends BukkitRunnable {
                 minionManager.unregisterTrackedTreeBlocksOwnedBy(minion.getMinionId(), tracked);
             }
             for (Location loc : tracked) {
-                if (loc == null || loc.getWorld() == null) continue;
+                if (loc == null || loc.getWorld() == null)
+                    continue;
                 Block b = loc.getBlock();
-                if (isUnsafeSpotForMinionWork(b, minion)) continue;
+                if (isUnsafeSpotForMinionWork(b, minion))
+                    continue;
                 Material bType = b.getType();
                 if (bType == targetLog || isMatchingSpeciesLog(bType, targetLog)
                         || bType == leafMat || bType.name().endsWith("_LEAVES")) {
                     if (emitParticles && (bType == targetLog || isMatchingSpeciesLog(bType, targetLog))) {
-                        ServerCompatibilityUtil.spawnBlockBreakParticles(b.getLocation().add(0.5, 0.5, 0.5), b.getBlockData(), 8, 0.3, 0.3, 0.3);
+                        ServerCompatibilityUtil.spawnBlockBreakParticles(b.getLocation().add(0.5, 0.5, 0.5),
+                                b.getBlockData(), 8, 0.3, 0.3, 0.3);
                     }
                     b.setType(Material.AIR);
                 }
             }
         } else {
-            // Generous BFS fallback (cap 64 logs, horizontal radius + 4, species logs only, never persistent leaves)
-            List<Block> fallbackLogs = collectFallbackTreeBlocks(target, targetLog, minion.getLocation(), minion.getWorkingRadius(), FORAGING_FALLBACK_MAX_LOGS);
+            // Generous BFS fallback (cap 64 logs, horizontal radius + 4, species logs only,
+            // never persistent leaves)
+            List<Block> fallbackLogs = collectFallbackTreeBlocks(target, targetLog, minion.getLocation(),
+                    minion.getWorkingRadius(), FORAGING_FALLBACK_MAX_LOGS);
             Set<Block> leavesToClear = new HashSet<>();
             for (Block log : fallbackLogs) {
-                if (isUnsafeSpotForMinionWork(log, minion)) continue;
+                if (isUnsafeSpotForMinionWork(log, minion))
+                    continue;
                 for (int ox = -3; ox <= 3; ox++) {
                     for (int oz = -3; oz <= 3; oz++) {
                         for (int oy = -1; oy <= 3; oy++) {
@@ -724,9 +778,11 @@ public class MinionTickTask extends BukkitRunnable {
                 }
             }
             for (Block log : fallbackLogs) {
-                if (isUnsafeSpotForMinionWork(log, minion)) continue;
+                if (isUnsafeSpotForMinionWork(log, minion))
+                    continue;
                 if (emitParticles) {
-                    ServerCompatibilityUtil.spawnBlockBreakParticles(log.getLocation().add(0.5, 0.5, 0.5), log.getBlockData(), 8, 0.3, 0.3, 0.3);
+                    ServerCompatibilityUtil.spawnBlockBreakParticles(log.getLocation().add(0.5, 0.5, 0.5),
+                            log.getBlockData(), 8, 0.3, 0.3, 0.3);
                 }
                 log.setType(Material.AIR);
             }
@@ -740,12 +796,15 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Species-pure BFS fallback collecting connected trunk/branch logs of {@code targetLog} up to {@code maxLogs}
+     * Species-pure BFS fallback collecting connected trunk/branch logs of
+     * {@code targetLog} up to {@code maxLogs}
      * within {@code workingRadius + 4} horizontal bounds of the minion.
      */
-    public static List<Block> collectFallbackTreeBlocks(Block start, Material targetLog, Location minionLoc, int workingRadius, int maxLogs) {
+    public static List<Block> collectFallbackTreeBlocks(Block start, Material targetLog, Location minionLoc,
+            int workingRadius, int maxLogs) {
         List<Block> result = new ArrayList<>();
-        if (start == null || targetLog == null || minionLoc == null) return result;
+        if (start == null || targetLog == null || minionLoc == null)
+            return result;
 
         int minY = minionLoc.getBlockY();
         int bound = Math.max(4, workingRadius + 4);
@@ -759,16 +818,20 @@ public class MinionTickTask extends BukkitRunnable {
 
         while (!queue.isEmpty() && result.size() < maxLogs) {
             Block curr = queue.poll();
-            if (!isMatchingSpeciesLog(curr.getType(), targetLog)) continue;
+            if (!isMatchingSpeciesLog(curr.getType(), targetLog))
+                continue;
             result.add(curr);
 
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
-                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        if (dx == 0 && dy == 0 && dz == 0)
+                            continue;
                         Block next = curr.getRelative(dx, dy, dz);
-                        if (next.getY() < minY) continue;
-                        if (Math.abs(next.getX() - cx) > bound || Math.abs(next.getZ() - cz) > bound) continue;
+                        if (next.getY() < minY)
+                            continue;
+                        if (Math.abs(next.getX() - cx) > bound || Math.abs(next.getZ() - cz) > bound)
+                            continue;
                         String key = next.getX() + ":" + next.getY() + ":" + next.getZ();
                         if (visited.add(key) && isMatchingSpeciesLog(next.getType(), targetLog)) {
                             queue.add(next);
@@ -781,8 +844,10 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private static boolean isMatchingSpeciesLog(Material mat, Material targetLog) {
-        if (mat == null || targetLog == null) return false;
-        if (mat == targetLog) return true;
+        if (mat == null || targetLog == null)
+            return false;
+        if (mat == targetLog)
+            return true;
         // Pair *_LOG with *_WOOD for the same wood species cleanly
         String matBase = mat.name().replace("_LOG", "").replace("_WOOD", "");
         String targetBase = targetLog.name().replace("_LOG", "").replace("_WOOD", "");
@@ -793,14 +858,16 @@ public class MinionTickTask extends BukkitRunnable {
     // 3. FARMING MINION (Crops, Stems, Sugar Cane, Cactus, Mushrooms, Cocoa Beans)
     // =========================================================================
     private void tickFarmingMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
-        // Animal Husbandry Farming minions (Cow, Pig, Chicken, Sheep, Rabbit) spawn and harvest mobs
+        // Animal Husbandry Farming minions (Cow, Pig, Chicken, Sheep, Rabbit) spawn and
+        // harvest mobs
         if (def.getTargetMob() != null && !def.getTargetMob().isEmpty()) {
             tickCombatMinion(minion, def, dropItem);
             return;
         }
 
         Material targetMat = def.getTargetBlock();
-        if (targetMat == null) targetMat = Material.WHEAT;
+        if (targetMat == null)
+            targetMat = Material.WHEAT;
 
         if (isStemCrop(targetMat)) {
             tickStemCropMinion(minion, def, targetMat);
@@ -834,9 +901,11 @@ public class MinionTickTask extends BukkitRunnable {
             Material groundType = ground.getType();
 
             if (isNetherWart) {
-                if (groundType != Material.SOUL_SAND) continue;
+                if (groundType != Material.SOUL_SAND)
+                    continue;
             } else {
-                if (groundType == Material.DIRT || groundType == Material.GRASS_BLOCK || groundType == Material.COARSE_DIRT || groundType == Material.ROOTED_DIRT) {
+                if (groundType == Material.DIRT || groundType == Material.GRASS_BLOCK
+                        || groundType == Material.COARSE_DIRT || groundType == Material.ROOTED_DIRT) {
                     if (cropBlock.getType().isAir()) {
                         untilledDirt.add(cropBlock);
                     }
@@ -863,7 +932,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Hypixel Fill-First -> Harvest (break to AIR) <-> Replant (2 actions per harvest)
+        // Hypixel Fill-First -> Harvest (break to AIR) <-> Replant (2 actions per
+        // harvest)
         if (!untilledDirt.isEmpty() && (!minion.wasLastActionPlace() || matureCrops.isEmpty())) {
             tillAndPlantSoilCrop(minion, getRandomElement(untilledDirt), cropMat);
             return;
@@ -879,7 +949,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Stall fallback when all spots are planted and none mature yet (e.g. randomTickSpeed = 0)
+        // Stall fallback when all spots are planted and none mature yet (e.g.
+        // randomTickSpeed = 0)
         if (!growingCrops.isEmpty()) {
             matureCropFallback(minion, getRandomElement(growingCrops));
             return;
@@ -927,9 +998,11 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Pure stem-block classifier preventing blind {@code Ageable} casts on {@code ATTACHED_*_STEM}.
+     * Pure stem-block classifier preventing blind {@code Ageable} casts on
+     * {@code ATTACHED_*_STEM}.
      */
-    public static boolean isMatureOrAttachedStem(Material mat, org.bukkit.block.data.BlockData blockData, Material stemMat, Material attachedStemMat) {
+    public static boolean isMatureOrAttachedStem(Material mat, org.bukkit.block.data.BlockData blockData,
+            Material stemMat, Material attachedStemMat) {
         if (mat == attachedStemMat) {
             return true;
         }
@@ -942,11 +1015,13 @@ public class MinionTickTask extends BukkitRunnable {
     public void tickStemCropMinion(Minion minion, MinionDefinition def, Material fruitMat) {
         if (minion.getLocation() != null && minion.getLocation().getWorld() != null) {
             Block center = minion.getLocation().getBlock();
-            if (center.getType() == fruitMat || center.getType() == Material.PUMPKIN || center.getType() == Material.MELON || center.getType() == Material.CARVED_PUMPKIN) {
+            if (center.getType() == fruitMat || center.getType() == Material.PUMPKIN
+                    || center.getType() == Material.MELON || center.getType() == Material.CARVED_PUMPKIN) {
                 center.setType(Material.AIR);
             }
             Block centerAbove = center.getRelative(BlockFace.UP);
-            if (centerAbove.getType() == fruitMat || centerAbove.getType() == Material.PUMPKIN || centerAbove.getType() == Material.MELON || centerAbove.getType() == Material.CARVED_PUMPKIN) {
+            if (centerAbove.getType() == fruitMat || centerAbove.getType() == Material.PUMPKIN
+                    || centerAbove.getType() == Material.MELON || centerAbove.getType() == Material.CARVED_PUMPKIN) {
                 centerAbove.setType(Material.AIR);
             }
         }
@@ -966,13 +1041,15 @@ public class MinionTickTask extends BukkitRunnable {
                 continue;
             }
             Block ground = b.getRelative(BlockFace.DOWN);
-            if (ground.getType() == Material.DIRT || ground.getType() == Material.GRASS_BLOCK || ground.getType() == Material.COARSE_DIRT) {
+            if (ground.getType() == Material.DIRT || ground.getType() == Material.GRASS_BLOCK
+                    || ground.getType() == Material.COARSE_DIRT) {
                 if (b.getType().isAir()) {
                     untilledStemSoil.add(b);
                 }
                 continue;
             }
-            if (ground.getType() != Material.FARMLAND) continue;
+            if (ground.getType() != Material.FARMLAND)
+                continue;
 
             Material mat = b.getType();
             if (mat == fruitMat) {
@@ -991,7 +1068,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Only place fruits on open farmland orthogonally adjacent to a stem (mature or attached)
+        // Only place fruits on open farmland orthogonally adjacent to a stem (mature or
+        // attached)
         List<Block> adjacentFruitSpots = new ArrayList<>();
         for (Block open : openFarmland) {
             if (isOrthogonallyAdjacentToAny(open, matureStems)) {
@@ -1005,7 +1083,8 @@ public class MinionTickTask extends BukkitRunnable {
         if (!fruitBlocks.isEmpty() && (minion.wasLastActionPlace() || adjacentFruitSpots.isEmpty())) {
             Block target = getRandomElement(fruitBlocks);
             MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to normal stem at age 7
+            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to
+            // normal stem at age 7
             target.setType(Material.AIR, true);
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
             finishCycleState(minion, false);
@@ -1060,13 +1139,16 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private static boolean isOrthogonallyAdjacentToAny(Block target, List<Block> anchors) {
-        if (target == null || anchors == null || anchors.isEmpty()) return false;
+        if (target == null || anchors == null || anchors.isEmpty())
+            return false;
         int tx = target.getX();
         int ty = target.getY();
         int tz = target.getZ();
         for (Block anchor : anchors) {
-            if (anchor == null || anchor.getY() != ty) continue;
-            if (anchor.getWorld() != null && !anchor.getWorld().equals(target.getWorld())) continue;
+            if (anchor == null || anchor.getY() != ty)
+                continue;
+            if (anchor.getWorld() != null && !anchor.getWorld().equals(target.getWorld()))
+                continue;
             int manhattan = Math.abs(anchor.getX() - tx) + Math.abs(anchor.getZ() - tz);
             if (manhattan == 1) {
                 return true;
@@ -1087,10 +1169,12 @@ public class MinionTickTask extends BukkitRunnable {
             }
             Block ground = b.getRelative(BlockFace.DOWN);
             Material groundMat = ground.getType();
-            boolean validSoil = (groundMat == Material.DIRT || groundMat == Material.GRASS_BLOCK || groundMat == Material.SAND || groundMat == Material.RED_SAND)
+            boolean validSoil = (groundMat == Material.DIRT || groundMat == Material.GRASS_BLOCK
+                    || groundMat == Material.SAND || groundMat == Material.RED_SAND)
                     && hasAdjacentWater(ground);
 
-            if (!validSoil) continue;
+            if (!validSoil)
+                continue;
 
             Material mat = b.getType();
             if (mat == Material.SUGAR_CANE) {
@@ -1150,9 +1234,11 @@ public class MinionTickTask extends BukkitRunnable {
             }
             Block ground = b.getRelative(BlockFace.DOWN);
             Material groundMat = ground.getType();
-            if (groundMat != Material.SAND && groundMat != Material.RED_SAND) continue;
+            if (groundMat != Material.SAND && groundMat != Material.RED_SAND)
+                continue;
 
-            if ((b.getX() + b.getZ()) % 2 != 0) continue;
+            if ((b.getX() + b.getZ()) % 2 != 0)
+                continue;
 
             Material mat = b.getType();
             if (mat == Material.CACTUS) {
@@ -1163,7 +1249,8 @@ public class MinionTickTask extends BukkitRunnable {
                     harvestableTops.add(top2);
                 } else if (top1.getType() == Material.CACTUS && !isUnsafeSpotForMinionWork(top1, minion)) {
                     harvestableTops.add(top1);
-                } else if (top1.getType().isAir() && !isUnsafeSpotForMinionWork(top1, minion) && !hasOrthogonalCactusObstruction(top1, minion)) {
+                } else if (top1.getType().isAir() && !isUnsafeSpotForMinionWork(top1, minion)
+                        && !hasOrthogonalCactusObstruction(top1, minion)) {
                     growableBases.add(b);
                 }
             } else if (mat.isAir()) {
@@ -1201,7 +1288,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean hasOrthogonalCactusObstruction(Block target, Minion minion) {
-        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
             Block neighbor = target.getRelative(face);
             if (!neighbor.getType().isAir() || isStorageBlock(neighbor, minion) || isMinionOccupiedBlock(neighbor)) {
                 return true;
@@ -1211,16 +1298,19 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Checks whether a block spot can host a mushroom: Podzol/Mycelium at any light,
+     * Checks whether a block spot can host a mushroom: Podzol/Mycelium at any
+     * light,
      * or Dirt/Grass/Coarse Dirt when the AIR block above soil has light level <= 5.
      */
     public static boolean isValidMushroomLightSpot(Block cropBlock, Material groundMat) {
-        if (cropBlock == null || groundMat == null) return false;
+        if (cropBlock == null || groundMat == null)
+            return false;
         if (groundMat == Material.PODZOL || groundMat == Material.MYCELIUM) {
             return true;
         }
         if (groundMat == Material.DIRT || groundMat == Material.GRASS_BLOCK || groundMat == Material.COARSE_DIRT) {
-            // Read light on the AIR block above the soil, NEVER on the solid soil block itself
+            // Read light on the AIR block above the soil, NEVER on the solid soil block
+            // itself
             return cropBlock.getLightLevel() <= 5;
         }
         return false;
@@ -1280,7 +1370,8 @@ public class MinionTickTask extends BukkitRunnable {
         finishCycleState(minion, false);
     }
 
-    private record CocoaFace(Block podBlock, BlockFace facingTowardLog) {}
+    private record CocoaFace(Block podBlock, BlockFace facingTowardLog) {
+    }
 
     /**
      * Hypixel-style Cocoa Beans minion handler:
@@ -1310,7 +1401,8 @@ public class MinionTickTask extends BukkitRunnable {
                     }
                 }
             }
-            // Fallback post spot candidate at Y (over solid soil/wood, safely away from minion and storage chests)
+            // Fallback post spot candidate at Y (over solid soil/wood, safely away from
+            // minion and storage chests)
             Block ground = baseSpot.getRelative(BlockFace.DOWN);
             if (!isUnsafeSpotForMinionWork(baseSpot, minion)
                     && !isUnsafeSpotForMinionWork(baseSpot.getRelative(BlockFace.UP), minion)
@@ -1321,9 +1413,11 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Inspect all cardinal faces around discovered Jungle Logs (honoring player-placed wood too)
+        // Inspect all cardinal faces around discovered Jungle Logs (honoring
+        // player-placed wood too)
         for (Block logBlock : existingLogs) {
-            for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+            for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST,
+                    BlockFace.WEST }) {
                 Block side = logBlock.getRelative(face);
                 if (isUnsafeSpotForMinionWork(side, minion)) {
                     continue;
@@ -1331,9 +1425,11 @@ public class MinionTickTask extends BukkitRunnable {
                 String sideKey = side.getX() + ":" + side.getY() + ":" + side.getZ();
                 if (side.getType() == Material.COCOA && side.getBlockData() instanceof Cocoa cocoa) {
                     if (cocoa.getAge() >= cocoa.getMaximumAge()) {
-                        if (seenFaces.add("M:" + sideKey)) maturePods.add(side);
+                        if (seenFaces.add("M:" + sideKey))
+                            maturePods.add(side);
                     } else {
-                        if (seenFaces.add("G:" + sideKey)) growingPods.add(side);
+                        if (seenFaces.add("G:" + sideKey))
+                            growingPods.add(side);
                     }
                 } else if (side.getType().isAir() && seenFaces.add("O:" + sideKey)) {
                     openPodFaces.add(new CocoaFace(side, face.getOppositeFace()));
@@ -1351,7 +1447,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 2: Plant pods onto existing/player-placed Jungle Log faces BEFORE placing new logs
+        // Priority 2: Plant pods onto existing/player-placed Jungle Log faces BEFORE
+        // placing new logs
         if (!openPodFaces.isEmpty()) {
             CocoaFace spot = getRandomElement(openPodFaces);
             spot.podBlock().setType(Material.COCOA, false);
@@ -1365,7 +1462,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 3: Fallback - place missing Jungle Log pillar if no open pod faces exist on player logs
+        // Priority 3: Fallback - place missing Jungle Log pillar if no open pod faces
+        // exist on player logs
         List<Block> spacedFallback = new ArrayList<>();
         for (Block cand : fallbackLogSpots) {
             if (!isWithinTreeSpacing(cand, null, existingLogs, 1) && !hasAdjacentCactus(cand)) {
@@ -1403,7 +1501,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean hasAdjacentCactus(Block target) {
-        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
             if (target.getRelative(face).getType() == Material.CACTUS) {
                 return true;
             }
@@ -1416,10 +1514,12 @@ public class MinionTickTask extends BukkitRunnable {
     // =========================================================================
     private void tickCombatMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
         Location loc = minion.getLocation();
-        if (loc.getWorld() == null) return;
+        if (loc.getWorld() == null)
+            return;
 
         int cap = MinionX.getInstance().getConfig().getInt("settings.combat.max-mobs-per-minion", 5);
-        boolean disableAi = MinionX.getInstance().getConfig().getBoolean("settings.combat.disable-mob-wandering", false);
+        boolean disableAi = MinionX.getInstance().getConfig().getBoolean("settings.combat.disable-mob-wandering",
+                false);
 
         List<Entity> aliveTrackedMobs = new ArrayList<>();
         List<Entity> inRangeMobs = new ArrayList<>();
@@ -1436,7 +1536,8 @@ public class MinionTickTask extends BukkitRunnable {
                 if (e == null && loc.getWorld() != null) {
                     try {
                         e = loc.getWorld().getEntity(mobId);
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
                 if (e != null && e.isValid() && !e.isDead() && MythicMobsHook.isMinionSpawnedMob(e)) {
                     aliveTrackedMobs.add(e);
@@ -1452,11 +1553,13 @@ public class MinionTickTask extends BukkitRunnable {
                 }
             }
         } else {
-            // Cold start or server restart fallback: populate tracked mobs strictly belonging to this minion
+            // Cold start or server restart fallback: populate tracked mobs strictly
+            // belonging to this minion
             double searchRadius = workingRadius + 6.0;
             for (Entity e : loc.getWorld().getNearbyEntities(loc, searchRadius, 4.0, searchRadius)) {
                 if (MythicMobsHook.isMinionSpawnedMob(e) && e.isValid() && !e.isDead()) {
-                    String owner = e.getPersistentDataContainer().get(MythicMobsHook.MINION_OWNER_KEY, org.bukkit.persistence.PersistentDataType.STRING);
+                    String owner = e.getPersistentDataContainer().get(MythicMobsHook.MINION_OWNER_KEY,
+                            org.bukkit.persistence.PersistentDataType.STRING);
                     boolean isOwnerMatch = owner != null && owner.equals(minion.getId().toString());
                     boolean isLegacyUnassigned = owner == null
                             && Math.abs(e.getLocation().getX() - centerX) <= workingRadius + 0.8
@@ -1492,7 +1595,8 @@ public class MinionTickTask extends BukkitRunnable {
 
         boolean isPartiallyObstructed = foreignObstructions > 0 && !validLocs.isEmpty();
 
-        // 1. If we have fewer than cap mobs spawned total: SPAWN A MOB (fill up the arena first, just like Miner places blocks)
+        // 1. If we have fewer than cap mobs spawned total: SPAWN A MOB (fill up the
+        // arena first, just like Miner places blocks)
         if (aliveTrackedMobs.size() < cap && !validLocs.isEmpty()) {
             updateObstructionState(minion, isPartiallyObstructed);
             Location spawnLoc = getRandomElement(validLocs);
@@ -1507,7 +1611,8 @@ public class MinionTickTask extends BukkitRunnable {
                 MinionHologram.updateHologram(minion);
                 return;
             }
-            // If physical spawn returned null (e.g. peaceful mode or region deny), fall through to harvest directly
+            // If physical spawn returned null (e.g. peaceful mode or region deny), fall
+            // through to harvest directly
         }
 
         // 2. Once pen reaches cap (or if no spawn space), SLAUGHTER A MOB IN RANGE
@@ -1527,7 +1632,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // 3. If all cap mobs exist, but ALL are outside the minion's 5x5 boundary: STOP WORKING & SHOW STATUS
+        // 3. If all cap mobs exist, but ALL are outside the minion's 5x5 boundary: STOP
+        // WORKING & SHOW STATUS
         if (aliveTrackedMobs.size() >= cap && inRangeMobs.isEmpty()) {
             minion.setState(MinionState.NO_MOBS_IN_RANGE);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -1535,13 +1641,15 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // 4. If the entire 5x5 area is blocked with solid blocks and no mobs exist: NO SPACE
+        // 4. If the entire 5x5 area is blocked with solid blocks and no mobs exist: NO
+        // SPACE
         if (validLocs.isEmpty()) {
             setNoSpaceState(minion);
             return;
         }
 
-        // 4. Fallback: If physical entity spawning was blocked (peaceful difficulty or region deny) but space exists:
+        // 4. Fallback: If physical entity spawning was blocked (peaceful difficulty or
+        // region deny) but space exists:
         // Perform virtual harvest action so the minion never freezes for players
         MinionAnimation.playCombatAttackAnimation(minion, loc.getBlock());
         awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
@@ -1558,7 +1666,8 @@ public class MinionTickTask extends BukkitRunnable {
         awardCustomDropList(minion, def, def.rollDrops(harvestCount), harvestCount, xpPerCount);
     }
 
-    private void awardCustomDropList(Minion minion, MinionDefinition def, List<ItemStack> rolled, int harvestCount, int xpPerCount) {
+    private void awardCustomDropList(Minion minion, MinionDefinition def, List<ItemStack> rolled, int harvestCount,
+            int xpPerCount) {
         boolean hasSmelter = minion.hasUpgrade(MinionUpgradeType.AUTO_SMELTER)
                 || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
 
@@ -1594,7 +1703,8 @@ public class MinionTickTask extends BukkitRunnable {
         int totalXp = (xpPerCount > 0 ? xpPerCount : 1) * harvestCount;
 
         // Fire MinionHarvestEvent
-        com.minionx.api.event.MinionHarvestEvent event = new com.minionx.api.event.MinionHarvestEvent(minion, finalDrops, totalXp);
+        com.minionx.api.event.MinionHarvestEvent event = new com.minionx.api.event.MinionHarvestEvent(minion,
+                finalDrops, totalXp);
         if (org.bukkit.Bukkit.getServer() != null) {
             org.bukkit.Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) {
@@ -1610,6 +1720,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         triggerOccasionalDialogue(minion);
     }
+
     private void executePlace(Minion minion, Block target, Material placeMat) {
         target.setType(placeMat);
         MinionAnimation.playPlaceAnimation(minion, target);
@@ -1630,12 +1741,17 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean isMatchingTargetBlock(Material type, Material targetBlock, Minion minion) {
-        if (type == targetBlock) return true;
+        if (type == targetBlock)
+            return true;
         if (minion.getType() != null) {
-            if (type == minion.getType().getTargetMaterial() || type == minion.getType().getPlacedMaterial()) return true;
-            if (minion.getType() == MinionType.COBBLESTONE && (type == Material.COBBLESTONE || type == Material.STONE)) return true;
-            if (targetBlock == Material.DIAMOND_ORE && type == Material.DEEPSLATE_DIAMOND_ORE) return true;
-            if (targetBlock == Material.IRON_ORE && type == Material.DEEPSLATE_IRON_ORE) return true;
+            if (type == minion.getType().getTargetMaterial() || type == minion.getType().getPlacedMaterial())
+                return true;
+            if (minion.getType() == MinionType.COBBLESTONE && (type == Material.COBBLESTONE || type == Material.STONE))
+                return true;
+            if (targetBlock == Material.DIAMOND_ORE && type == Material.DEEPSLATE_DIAMOND_ORE)
+                return true;
+            if (targetBlock == Material.IRON_ORE && type == Material.DEEPSLATE_IRON_ORE)
+                return true;
         }
         return false;
     }
@@ -1654,13 +1770,9 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public static boolean isSoilStatic(Material mat) {
-        return mat == Material.DIRT || mat == Material.GRASS_BLOCK || mat == Material.COARSE_DIRT || mat == Material.PODZOL
+        return mat == Material.DIRT || mat == Material.GRASS_BLOCK || mat == Material.COARSE_DIRT
+                || mat == Material.PODZOL
                 || mat == Material.ROOTED_DIRT || mat == Material.MOSS_BLOCK;
-    }
-
-    private boolean isWoodLog(Material mat, Material targetLog) {
-        if (mat == targetLog) return true;
-        return mat.name().endsWith("_LOG") || mat.name().endsWith("_WOOD") || mat.name().endsWith("_STEM");
     }
 
     private boolean isStemCrop(Material mat) {
@@ -1672,9 +1784,10 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean hasAdjacentWater(Block ground) {
-        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
             Material relative = ground.getRelative(face).getType();
-            if (relative == Material.WATER) return true;
+            if (relative == Material.WATER)
+                return true;
         }
         return false;
     }
@@ -1706,11 +1819,13 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Checks whether a block is any linked/registered storage container (including custom storages.yml
+     * Checks whether a block is any linked/registered storage container (including
+     * custom storages.yml
      * container types and DoubleChest halves).
      */
     private boolean isStorageBlock(Block block, Minion minion) {
-        if (block == null) return false;
+        if (block == null)
+            return false;
         if (minion != null && minion.hasLinkedStorage() && minion.getLinkedStorageLocation() != null) {
             Location sLoc = minion.getLinkedStorageLocation();
             if (block.getWorld() != null && block.getWorld().equals(sLoc.getWorld())
@@ -1725,14 +1840,16 @@ public class MinionTickTask extends BukkitRunnable {
         }
         if (org.bukkit.Bukkit.getServer() != null) {
             if (block.getState() instanceof org.bukkit.block.TileState tile
-                    && tile.getPersistentDataContainer().has(com.minionx.listener.MinionStorageListener.STORAGE_BLOCK_KEY,
-                    org.bukkit.persistence.PersistentDataType.BYTE)) {
+                    && tile.getPersistentDataContainer().has(
+                            com.minionx.listener.MinionStorageListener.STORAGE_BLOCK_KEY,
+                            org.bukkit.persistence.PersistentDataType.BYTE)) {
                 return true;
             }
             if (minionManager != null
                     && block.getState() instanceof org.bukkit.block.Chest chest
                     && chest.getInventory().getHolder() instanceof org.bukkit.block.DoubleChest doubleChest) {
-                Location otherHalf = com.minionx.listener.MinionStorageListener.resolveOtherDoubleChestHalf(doubleChest, block.getLocation());
+                Location otherHalf = com.minionx.listener.MinionStorageListener.resolveOtherDoubleChestHalf(doubleChest,
+                        block.getLocation());
                 if (otherHalf != null && minionManager.isStorageBlock(otherHalf)) {
                     return true;
                 }
@@ -1742,11 +1859,13 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     /**
-     * Checks whether a block overlaps a storage container OR occupies the Y + 1 clearance slot
+     * Checks whether a block overlaps a storage container OR occupies the Y + 1
+     * clearance slot
      * directly above a non-Barrel storage chest.
      */
     private boolean isStorageClearanceBlocked(Block block, Minion minion) {
-        if (block == null) return true;
+        if (block == null)
+            return true;
         if (isStorageBlock(block, minion)) {
             return true;
         }
@@ -1758,7 +1877,8 @@ public class MinionTickTask extends BukkitRunnable {
      * Protects the 1x2 standing column of this minion and any neighboring minion.
      */
     private boolean isMinionOccupiedBlock(Block block) {
-        if (block == null || minionManager == null) return false;
+        if (block == null || minionManager == null)
+            return false;
         return minionManager.getMinionAt(block.getLocation()) != null
                 || minionManager.getMinionAt(block.getRelative(BlockFace.DOWN).getLocation()) != null;
     }
@@ -1768,7 +1888,8 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void triggerOccasionalDialogue(Minion minion) {
-        if (minion == null) return;
+        if (minion == null)
+            return;
         if (!com.minionx.util.FeatureToggle.isDialoguesEnabled()) {
             return;
         }
@@ -1784,7 +1905,8 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         List<String> pool = null;
-        String arch = minion.getDefinition() != null ? minion.getDefinition().getArchetype().name().toLowerCase() : "general";
+        String arch = minion.getDefinition() != null ? minion.getDefinition().getArchetype().name().toLowerCase()
+                : "general";
         if (MinionX.getInstance() != null) {
             pool = MinionX.getInstance().getDialogues(arch);
             if (pool == null || pool.isEmpty()) {
@@ -1798,19 +1920,21 @@ public class MinionTickTask extends BukkitRunnable {
                     "Look at all these resources!",
                     "Can't stop, won't stop!",
                     "Efficiency at its finest!",
-                    "Another one for the collection!"
-            );
+                    "Another one for the collection!");
         }
 
         String msg = pool.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(pool.size()));
-        long durationSec = MinionX.getInstance() != null ? MinionX.getInstance().getDialogueLong("duration-seconds", 5L) : 5L;
+        long durationSec = MinionX.getInstance() != null ? MinionX.getInstance().getDialogueLong("duration-seconds", 5L)
+                : 5L;
         minion.speak(msg, durationSec * 1000L);
         MinionHologram.updateHologram(minion);
     }
 
     private static <T> T getRandomElement(List<T> list) {
-        if (list == null || list.isEmpty()) return null;
-        if (list.size() == 1) return list.get(0);
+        if (list == null || list.isEmpty())
+            return null;
+        if (list.size() == 1)
+            return list.get(0);
         return list.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(list.size()));
     }
 
