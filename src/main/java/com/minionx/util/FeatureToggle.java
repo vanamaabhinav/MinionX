@@ -22,6 +22,7 @@ public class FeatureToggle {
     private static boolean storageChestsEnabled = true;
     private static boolean customStorageLayoutsEnabled = false;
     private static String nametagMode = "ALWAYS";
+    private static int maxWorkingRadius = 4;
 
     static {
         reload();
@@ -47,11 +48,11 @@ public class FeatureToggle {
      * Reloads feature toggles from config.yml, messages.yml, and storages.yml.
      */
     public static void reload(FileConfiguration config, FileConfiguration msgConfig, FileConfiguration storagesConfig) {
-        // 1. Visual & Audio Toggles (supports new 'features.*' and legacy 'settings.*' paths)
-        animationsEnabled = getBooleanWithFallback(config, "features.enable-animations", "settings.enable-animations", true);
-        soundsEnabled = getBooleanWithFallback(config, "features.enable-sounds", "settings.enable-sounds", true);
-        particlesEnabled = getBooleanWithFallback(config, "features.enable-particles", "settings.enable-particles", true);
-        geyserTouchFriendly = getBooleanWithFallback(config, "features.geyser-touch-friendly", "settings.geyser-touch-friendly", true);
+        // 1. Visual & Audio Toggles (prefers config.yml 'settings.*', falls back to legacy 'features.*')
+        animationsEnabled = getBooleanWithFallback(config, "settings.enable-animations", "features.enable-animations", true);
+        soundsEnabled = getBooleanWithFallback(config, "settings.enable-sounds", "features.enable-sounds", true);
+        particlesEnabled = getBooleanWithFallback(config, "settings.enable-particles", "features.enable-particles", true);
+        geyserTouchFriendly = getBooleanWithFallback(config, "settings.geyser-touch-friendly", "features.geyser-touch-friendly", true);
 
         // 2. Dialogues (checked in messages.yml first, then config.yml)
         if (msgConfig != null && msgConfig.contains("dialogues.enabled")) {
@@ -64,10 +65,12 @@ public class FeatureToggle {
             dialoguesEnabled = true;
         }
 
-        // 3. Offline Catch-Up
+        // 3. Offline Catch-Up & Working Radius
         boolean offlineFlag = getBooleanWithFallback(config, "features.offline-catchup", "settings.offline-catchup", true);
-        int maxOfflineHours = config != null ? config.getInt("settings.max-offline-hours", 720) : 720;
+        int maxOfflineHours = config != null ? config.getInt("settings.max-offline-hours", 168) : 168;
         offlineCatchupEnabled = offlineFlag && (maxOfflineHours > 0);
+        int configuredMaxRadius = config != null ? config.getInt("settings.max-working-radius", 4) : 4;
+        maxWorkingRadius = Math.max(2, Math.min(4, configuredMaxRadius));
 
         // 4. Subsystem Master Toggles
         fuelsEnabled = config == null || config.getBoolean("features.fuels", true);
@@ -153,5 +156,9 @@ public class FeatureToggle {
 
     public static String getNametagMode() {
         return nametagMode;
+    }
+
+    public static int getMaxWorkingRadius() {
+        return maxWorkingRadius;
     }
 }

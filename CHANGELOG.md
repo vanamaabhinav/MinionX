@@ -17,11 +17,13 @@ All notable changes to **MinionX** are documented in this file.
 * **New Wiki Reference Hub & Crash Recovery Guides:** Added a dedicated **Commands, Permissions & Placeholders** reference page, added real-world `/minion claim` overflow and `/minion recover` crash audit scenarios, expanded the buyer-friendly YAML / SQLite / MySQL setup guide, and simplified GitBook header branding (`MinionX`).
 
 ### Changed
-* **Cleaner Chat Prefix:** Refreshed the default chat prefix in `config.yml` and `messages.yml` to a bracketless gold/aqua `MINIONX |` format.
+* **Cleaner Chat Prefix & Unified `messages.yml` Layout:** Refreshed the default chat prefix in `messages.yml` to a bracketless gold/aqua `MINIONX |` format, removed the redundant `messages:` duplicate block from `config.yml` and duplicate root `prefix:` key from `messages.yml` (keeping automatic fallback for legacy configs), and corrected the `/minion give <player> <fuel_id>` command hint in `fuels.yml`.
+* **Enforced `settings.max-working-radius` Setting:** Wired `settings.max-working-radius` (`2`–`4`, default `4`) into minion expansion clamping, region checks, and the Ideal Layout view so lowering the maximum working radius in `config.yml` actively caps expander growth (`5x5`, `7x7`, or `9x9`).
 * **Unobserved Chunk Animation Skipping & Rate Limiting:** Distance checks (`24` blocks) now run *before* rotation, pose changes, sound lookups, and particle spawning—skipping all animation work when no players are nearby—while combat sweep and crop sprinkle effects include a lightweight per-minion cooldown (`10` ticks).
 * **Cross-Version Sound & Particle Caching (`1.20.4 – 1.21+`):** Resolves and caches all animation sounds and particles once on server startup so missing or version-shifted entries are silently skipped with zero runtime errors.
 
 ### Fixed
+* **`messages.yml` Routing & Single-Item Upgrade Message Fixes:** Fixed GUI collection, upgrade, co-op pickup, island access, linked-chest break, hologram obstructed/no-mobs statuses, dialogue formatting, and dialogue duration reading `config.yml` directly instead of `messages.yml`, and fixed single-item upgrade failures showing the generic `not-enough-resources` text instead of `not-enough-items` (`%cost%x %material%`). Also aligned visual toggle lookup order with `settings.enable-*` and unified default `max-offline-hours` (`168`).
 * **Double-Sound & Toggle Bypass Fixes:** Fixed tree chopping playing both stone and wood break sounds, and routed wood chopping and hoe tilling audio cleanly through the `settings.enable-sounds` toggle and `24`-block player culling check.
 * **Rapid Swing Reset Overlap & Rotation `NaN` Fix:** Added per-minion swing tracking so rapid high-tier minions no longer have their arm reset prematurely mid-swing, fixed wraparound angle comparisons across `-180°/+180°`, and prevented invalid rotation math when a mob stands directly on top of a minion.
 

@@ -291,11 +291,11 @@ public class MinionStorageListener implements Listener {
         if (!canBreak) {
             event.setCancelled(true);
             String ownerName = minion.getOwnerId() != null ? Bukkit.getOfflinePlayer(minion.getOwnerId()).getName() : "Unknown";
-            String msg = MinionX.getInstance() != null && MinionX.getInstance().getConfig() != null
-                    ? MinionX.getInstance().getConfig().getString("messages.cannot-break-chest",
+            String msg = (MinionX.getInstance() != null
+                    ? MinionX.getInstance().getMessage("cannot-break-chest",
                     "&cYou cannot break this storage chest! It is linked to %owner%'s minion.")
-                    .replace("%owner%", ownerName != null ? ownerName : "Unknown")
-                    : "&cYou do not have permission to break this minion storage!";
+                    : "&cYou do not have permission to break this minion storage!")
+                    .replace("%owner%", ownerName != null ? ownerName : "Unknown");
             player.sendMessage(ColorUtil.color(msg));
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;

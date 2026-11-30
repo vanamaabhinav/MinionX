@@ -130,16 +130,19 @@ public class MinionGUI {
         int dim = (r * 2) + 1;
         int blocks = (dim * dim) - 1;
         int expanders = minion != null ? minion.getAreaExpansion() : 0;
+        int maxRadius = com.minionx.util.FeatureToggle.getMaxWorkingRadius();
+        int maxExpanders = Math.max(0, maxRadius - 2);
+        int maxDim = (maxRadius * 2) + 1;
 
         List<String> lore = new ArrayList<>();
         lore.add(ColorUtil.color("&7Optimal Working Area: &a" + dim + "x" + dim + " &7(" + blocks + " blocks)"));
         lore.add(ColorUtil.color("&7Current Radius: &f" + r + " blocks"));
-        lore.add(ColorUtil.color("&7Equipped Expanders: &e" + expanders + "/2"));
-        if (expanders < 2) {
+        lore.add(ColorUtil.color("&7Equipped Expanders: &e" + expanders + "/" + maxExpanders));
+        if (expanders < maxExpanders) {
             lore.add(ColorUtil.color("&8• &7Equip &aMinion Expander &7for &a+" + (dim + 2) + "x" + (dim + 2)));
         } else {
-            lore.add(ColorUtil.color("&8• &bMaximized Working Area (9x9)!"));
-            lore.add(ColorUtil.color("&8• &7Only up to 9x9 (Radius 4) is valid."));
+            lore.add(ColorUtil.color("&8• &bMaximized Working Area (" + maxDim + "x" + maxDim + ")!"));
+            lore.add(ColorUtil.color("&8• &7Only up to " + maxDim + "x" + maxDim + " (Radius " + maxRadius + ") is valid."));
         }
         lore.add(ColorUtil.color("&7"));
         lore.add(ColorUtil.color("&eClick to view layout guide!"));

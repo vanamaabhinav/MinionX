@@ -18,8 +18,6 @@
 #   %fuel%    - Name of active fuel
 # ==============================================================================
 
-prefix: "&6&lMINION&b&lX &8| &r"
-
 messages:
   prefix: "&6&lMINION&b&lX &8| &r"
   fuel-burned-out: "&cThe active %fuel% burned out and was consumed!"

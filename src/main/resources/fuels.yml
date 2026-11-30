@@ -31,7 +31,7 @@
 #   - Minion fuels cannot be used as ingredients in vanilla crafting recipes.
 #
 # In-Game Creator & Commands:
-#   - Give Fuel: /minion give <player> fuel <fuel_id> [amount]
+#   - Give Fuel: /minion give <player> <fuel_id>
 #   - Live Studio: /minion create fuel  (or /minionx -> Fuels Vault Slot 24)
 # ==============================================================================
 

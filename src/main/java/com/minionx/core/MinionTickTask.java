@@ -1410,8 +1410,7 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         String msg = pool.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(pool.size()));
-        org.bukkit.configuration.file.FileConfiguration cfg = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
-        long durationSec = cfg != null ? cfg.getLong("dialogues.duration-seconds", 5L) : 5L;
+        long durationSec = MinionX.getInstance() != null ? MinionX.getInstance().getDialogueLong("duration-seconds", 5L) : 5L;
         minion.speak(msg, durationSec * 1000L);
         MinionHologram.updateHologram(minion);
     }

@@ -796,7 +796,8 @@ public class Minion {
             expansion += 1;
         }
 
-        return Math.max(0, Math.min(2, expansion));
+        int maxExpansion = Math.max(0, com.minionx.util.FeatureToggle.getMaxWorkingRadius() - 2);
+        return Math.max(0, Math.min(maxExpansion, expansion));
     }
 
     /**

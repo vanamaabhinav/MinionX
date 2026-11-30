@@ -3,6 +3,8 @@ package com.minionx;
 import com.minionx.api.FuelRegistry;
 import com.minionx.api.MinionSkinRegistry;
 import com.minionx.api.MinionStorageRegistry;
+import com.minionx.api.MinionType;
+import com.minionx.api.MinionUpgradeType;
 import com.minionx.api.UpgradeRegistry;
 import com.minionx.gui.SymmetricalSlotCalculator;
 import com.minionx.util.FeatureToggle;
@@ -54,6 +56,7 @@ public class FeatureToggleTest {
         assertTrue(FeatureToggle.isStorageChestsEnabled());
         assertFalse(FeatureToggle.isCustomStorageLayoutsEnabled());
         assertEquals("ALWAYS", FeatureToggle.getNametagMode());
+        assertEquals(4, FeatureToggle.getMaxWorkingRadius());
     }
 
     @Test
@@ -164,5 +167,53 @@ public class FeatureToggleTest {
         assertEquals(List.of(10, 11, 12, 13, 14, 15, 16, 19, 20), SymmetricalSlotCalculator.getSlots(9, storages));
         assertEquals(List.of(11, 12, 14, 15), SymmetricalSlotCalculator.getSlots(4, storages));
         assertEquals(List.of(12, 14), SymmetricalSlotCalculator.getSlots(2, storages));
+    }
+
+    @Test
+    @DisplayName("settings.max-working-radius should clamp between 2 and 4 and cap Minion expander radius")
+    void testMaxWorkingRadiusClampingAndMinionCap() {
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                MinionType.COBBLESTONE,
+                1,
+                null
+        );
+        minion.setUpgrade1(MinionUpgradeType.MINION_EXPANDER);
+        minion.setUpgrade2(MinionUpgradeType.MINION_EXPANDER);
+
+        YamlConfiguration cfg = new YamlConfiguration();
+
+        cfg.set("settings.max-working-radius", 1);
+        FeatureToggle.reload(cfg);
+        assertEquals(2, FeatureToggle.getMaxWorkingRadius());
+        assertEquals(0, minion.getAreaExpansion());
+        assertEquals(2, minion.getWorkingRadius());
+
+        cfg.set("settings.max-working-radius", 3);
+        FeatureToggle.reload(cfg);
+        assertEquals(3, FeatureToggle.getMaxWorkingRadius());
+        assertEquals(1, minion.getAreaExpansion());
+        assertEquals(3, minion.getWorkingRadius());
+
+        cfg.set("settings.max-working-radius", 9);
+        FeatureToggle.reload(cfg);
+        assertEquals(4, FeatureToggle.getMaxWorkingRadius());
+        assertEquals(2, minion.getAreaExpansion());
+        assertEquals(4, minion.getWorkingRadius());
+    }
+
+    @Test
+    @DisplayName("settings.enable-* paths should take priority over legacy features.enable-* paths")
+    void testSettingsPathsTakePriorityOverLegacyFeaturesPaths() {
+        YamlConfiguration cfg = new YamlConfiguration();
+        cfg.set("settings.enable-animations", false);
+        cfg.set("features.enable-animations", true);
+        cfg.set("settings.enable-sounds", false);
+        cfg.set("features.enable-sounds", true);
+        FeatureToggle.reload(cfg);
+
+        assertFalse(FeatureToggle.isAnimationsEnabled());
+        assertFalse(FeatureToggle.isSoundsEnabled());
     }
 }

@@ -54,8 +54,12 @@ public class GridFillingAndPlacementTest {
         assertFalse(config.getBoolean("settings.combat.disable-mob-wandering"),
                 "Mob wandering/AI should be enabled (disable-mob-wandering=false) by default");
 
-        assertTrue(config.contains("messages.minion-already-exists"),
-                "messages.minion-already-exists should be defined in config");
-        assertNotNull(config.getString("messages.minion-already-exists"));
+        InputStream msgStream = getClass().getClassLoader().getResourceAsStream("messages.yml");
+        assertNotNull(msgStream, "messages.yml should be accessible in classpath");
+
+        YamlConfiguration msgConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(msgStream, StandardCharsets.UTF_8));
+        assertTrue(msgConfig.contains("messages.minion-already-exists"),
+                "messages.minion-already-exists should be defined in messages.yml");
+        assertNotNull(msgConfig.getString("messages.minion-already-exists"));
     }
 }

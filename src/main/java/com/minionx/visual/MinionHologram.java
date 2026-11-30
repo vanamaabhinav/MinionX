@@ -36,7 +36,8 @@ public class MinionHologram {
             return;
         }
 
-        FileConfiguration config = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
+        MinionX plugin = MinionX.getInstance();
+        FileConfiguration config = plugin != null ? plugin.getConfig() : null;
         String mode = com.minionx.util.FeatureToggle.getNametagMode();
         boolean isMainHoloEnabled = !("DISABLED".equals(mode) || "NONE".equals(mode) || "OFF".equals(mode));
         boolean hasDialogue = minion.hasActiveDialogue();
@@ -58,9 +59,9 @@ public class MinionHologram {
             String template = config != null ? config.getString("nametags.format", "&e[Lv.%tier_roman%] &a%minion_name% Minion &7(%status%&7)") : "&e[Lv.%tier_roman%] &a%minion_name% Minion &7(%status%&7)";
             String statusDisplay;
             if (minion.getState() == MinionState.PARTIALLY_OBSTRUCTED) {
-                statusDisplay = config != null ? config.getString("messages.partially-obstructed-status", "&ePartially Obstructed") : "&ePartially Obstructed";
+                statusDisplay = plugin != null ? plugin.getMessage("partially-obstructed-status", "&ePartially Obstructed") : "&ePartially Obstructed";
             } else if (minion.getState() == MinionState.NO_MOBS_IN_RANGE) {
-                statusDisplay = config != null ? config.getString("messages.no-mobs-in-range-status", "&cNo Mobs in Range!") : "&cNo Mobs in Range!";
+                statusDisplay = plugin != null ? plugin.getMessage("no-mobs-in-range-status", "&cNo Mobs in Range!") : "&cNo Mobs in Range!";
             } else {
                 statusDisplay = minion.getState().getDisplayStatus();
             }
@@ -85,7 +86,7 @@ public class MinionHologram {
         }
 
         if (hasDialogue) {
-            String dialogueFmt = config != null ? config.getString("dialogues.format", "&e\"%message%\"") : "&e\"%message%\"";
+            String dialogueFmt = plugin != null ? plugin.getDialogueString("format", "&e\"%message%\"") : "&e\"%message%\"";
             String dialogueText = dialogueFmt.replace("%message%", minion.getActiveDialogue());
             if (!sb.isEmpty()) {
                 sb.append("\n");

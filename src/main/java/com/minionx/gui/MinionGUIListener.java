@@ -96,7 +96,7 @@ public class MinionGUIListener implements Listener {
         if (!ProtectionHookManager.canAccessMinion(player, minion)) {
             event.setCancelled(true);
             player.closeInventory();
-            String msg = MinionX.getInstance().getConfig().getString("messages.no-island-access-permission", "&cYou do not have permission to access this minion!");
+            String msg = MinionX.getInstance().getMessage("no-island-access-permission", "&cYou do not have permission to access this minion!");
             player.sendMessage(ColorUtil.color(msg));
             return;
         }
@@ -163,12 +163,15 @@ public class MinionGUIListener implements Listener {
             int dim = (r * 2) + 1;
             int blocks = (dim * dim) - 1;
             int expanders = minion.getAreaExpansion();
+            int maxRadius = FeatureToggle.getMaxWorkingRadius();
+            int maxExpanders = Math.max(0, maxRadius - 2);
+            int maxDim = (maxRadius * 2) + 1;
 
             player.sendMessage(ColorUtil.color("&e----------------------------------------"));
             player.sendMessage(ColorUtil.color("&6&lMinion Ideal Layout Guide &7(" + dim + "x" + dim + ")"));
             player.sendMessage(ColorUtil.color("&7Working Area: &a" + dim + "x" + dim + " square &7(" + blocks + " blocks)"));
             player.sendMessage(ColorUtil.color("&7Radius: &f" + r + " blocks &7centered around the minion ground level."));
-            player.sendMessage(ColorUtil.color("&7Minion Expanders equipped: &e" + expanders + "/2" + (expanders == 0 ? " &7(Base 5x5)" : (expanders == 1 ? " &7(+1 -> 7x7)" : " &b(+2 -> 9x9 Max)"))));
+            player.sendMessage(ColorUtil.color("&7Minion Expanders equipped: &e" + expanders + "/" + maxExpanders + (expanders == 0 ? " &7(Base 5x5)" : (expanders >= maxExpanders ? " &b(+" + expanders + " -> " + maxDim + "x" + maxDim + " Max)" : " &7(+" + expanders + " -> " + dim + "x" + dim + ")"))));
             player.sendMessage(ColorUtil.color("&7Keep the area flat and free of obstructions!"));
             player.sendMessage(ColorUtil.color("&e----------------------------------------"));
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
@@ -425,7 +428,7 @@ public class MinionGUIListener implements Listener {
 
             grantSkillRewards(player, minion, collectedCount);
 
-            String template = MinionX.getInstance().getConfig().getString("messages.collected", "&aCollected %amount% items and &e+%xp% XP &afrom your minion!");
+            String template = MinionX.getInstance().getMessage("collected", "&aCollected %amount% items and &e+%xp% XP &afrom your minion!");
             String msg = template.replace("%amount%", String.valueOf(collectedCount)).replace("%xp%", String.valueOf(xp));
             player.sendMessage(ColorUtil.color(msg));
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
@@ -518,8 +521,7 @@ public class MinionGUIListener implements Listener {
         if (!UpgradeCostHelper.hasAllRequirements(player, reqs)) {
             if (reqs.size() == 1) {
                 UpgradeCostHelper.Requirement req = reqs.get(0);
-                String template = MinionX.getInstance().getMessage("not-enough-resources",
-                        MinionX.getInstance().getMessage("not-enough-items", "&cYou need %cost%x %material% to upgrade to Tier %tier%!"));
+                String template = MinionX.getInstance().getMessage("not-enough-items", "&cYou need %cost%x %material% to upgrade to Tier %tier%!");
                 String msg = template.replace("%cost%", String.valueOf(req.getRequiredAmount()))
                         .replace("%material%", req.getDisplayName())
                         .replace("%tier%", MinionTier.toRoman(currentTier + 1));
@@ -552,7 +554,7 @@ public class MinionGUIListener implements Listener {
         MinionHologram.updateHologram(minion);
         MinionVisual.spawnOrUpdate(minion);
 
-        String template = MinionX.getInstance().getConfig().getString("messages.upgraded", "&aUpgraded to %minion% %tier%!");
+        String template = MinionX.getInstance().getMessage("upgraded", "&aUpgraded to %minion% %tier%!");
         String msg = template.replace("%minion%", ColorUtil.formatMinionTitle(minion.getDisplayName()))
                 .replace("%tier%", MinionTier.toRoman(minion.getTier()));
         player.sendMessage(ColorUtil.color(msg));
@@ -564,11 +566,11 @@ public class MinionGUIListener implements Listener {
     private void handlePickup(Player player, Minion minion) {
         if (!ProtectionHookManager.canPickupMinion(player, minion)) {
             String ownerName = minion.getOwnerId() != null ? Bukkit.getOfflinePlayer(minion.getOwnerId()).getName() : "Unknown";
-            String msg = MinionX.getInstance() != null && MinionX.getInstance().getConfig() != null
-                    ? MinionX.getInstance().getConfig().getString("messages.cannot-pickup-coop",
+            String msg = (MinionX.getInstance() != null
+                    ? MinionX.getInstance().getMessage("cannot-pickup-coop",
                     "&cYou cannot pick up this minion! Only the minion owner (%owner%) or an admin can pick it up.")
-                    .replace("%owner%", ownerName != null ? ownerName : "Unknown")
-                    : "&cYou cannot pick up this minion! Only the owner or an admin can pick it up.";
+                    : "&cYou cannot pick up this minion! Only the owner or an admin can pick it up.")
+                    .replace("%owner%", ownerName != null ? ownerName : "Unknown");
             player.sendMessage(ColorUtil.color(msg));
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return;
@@ -1376,7 +1378,7 @@ public class MinionGUIListener implements Listener {
             if (targetSlot > 0) {
                 int otherExp = (targetSlot == 1 ? (minion.getCustomUpgrade2() != null ? minion.getCustomUpgrade2().getAreaExpansion() : 0)
                                                 : (minion.getCustomUpgrade1() != null ? minion.getCustomUpgrade1().getAreaExpansion() : 0));
-                int prospectiveRadius = 2 + otherExp + upgrade.getAreaExpansion();
+                int prospectiveRadius = Math.min(FeatureToggle.getMaxWorkingRadius(), 2 + otherExp + upgrade.getAreaExpansion());
                 if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
                     int dim = prospectiveRadius * 2 + 1;
                     player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));
@@ -1450,7 +1452,7 @@ public class MinionGUIListener implements Listener {
             if (upgrade.getAreaExpansion() > 0 && minion.getLocation() != null) {
                 int otherExp = (slotNum == 1 ? (minion.getCustomUpgrade2() != null ? minion.getCustomUpgrade2().getAreaExpansion() : 0)
                                              : (minion.getCustomUpgrade1() != null ? minion.getCustomUpgrade1().getAreaExpansion() : 0));
-                int prospectiveRadius = 2 + otherExp + upgrade.getAreaExpansion();
+                int prospectiveRadius = Math.min(FeatureToggle.getMaxWorkingRadius(), 2 + otherExp + upgrade.getAreaExpansion());
                 if (!ProtectionHookManager.canPlaceMinion(player, minion.getLocation(), prospectiveRadius)) {
                     int dim = prospectiveRadius * 2 + 1;
                     player.sendMessage(ColorUtil.color("&cCannot equip expander! The expanded operational area (" + dim + "x" + dim + ") reaches into a protected region."));

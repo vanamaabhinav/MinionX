@@ -149,8 +149,8 @@ public class ConfigAuditAndRemediationTest {
     }
 
     @Test
-    @DisplayName("config.yml messages section should have full parity with messages.yml as fallbacks")
-    void testMessagesParityBetweenConfigAndMessages() {
+    @DisplayName("messages.yml should hold all player messages without duplication in config.yml")
+    void testMessagesSeparationAndKeyCompleteness() {
         File msgFile = new File(RESOURCES_DIR, "messages.yml");
         YamlConfiguration msgConfig = YamlConfiguration.loadConfiguration(msgFile);
 
@@ -159,20 +159,73 @@ public class ConfigAuditAndRemediationTest {
 
         ConfigurationSection msgSec = msgConfig.getConfigurationSection("messages");
         assertNotNull(msgSec, "messages.yml must contain messages section");
+        assertFalse(msgConfig.contains("prefix"), "messages.yml must not have duplicate root prefix key");
+        assertFalse(mainConfig.contains("messages"), "config.yml should not duplicate the messages section (configured in messages.yml)");
 
-        ConfigurationSection mainSec = mainConfig.getConfigurationSection("messages");
-        assertNotNull(mainSec, "config.yml must contain fallback messages section");
-
-        for (String key : msgSec.getKeys(false)) {
-            // dialogues and enabled/format/duration-seconds belong to the dialogue sub-block
-            if (Set.of("dialogues", "enabled", "format", "duration-seconds").contains(key)) continue;
-            assertTrue(mainSec.contains(key), "config.yml messages fallback is missing key: " + key);
+        List<String> requiredKeys = List.of(
+                "prefix",
+                "fuel-burned-out",
+                "fuel-extended",
+                "cannot-stack-permanent-fuel",
+                "placed",
+                "picked-up",
+                "upgraded",
+                "not-enough-resources",
+                "not-enough-items",
+                "already-max-tier",
+                "collected",
+                "inventory-full",
+                "area-blocked",
+                "no-permission",
+                "minion-limit-reached",
+                "minion-already-exists",
+                "no-island-access-permission",
+                "cannot-pickup-coop",
+                "cannot-break-chest",
+                "partially-obstructed-status",
+                "no-mobs-in-range-status"
+        );
+        for (String key : requiredKeys) {
+            assertTrue(msgSec.contains(key), "messages.yml missing required key: " + key);
         }
+        assertTrue(msgConfig.contains("dialogues.format"), "messages.yml missing dialogues.format");
+        assertTrue(msgConfig.contains("dialogues.duration-seconds"), "messages.yml missing dialogues.duration-seconds");
+    }
 
-        // Verify the 3 fuel messages are explicitly present in config.yml
-        assertTrue(mainSec.contains("fuel-burned-out"), "config.yml missing fuel-burned-out");
-        assertTrue(mainSec.contains("fuel-extended"), "config.yml missing fuel-extended");
-        assertTrue(mainSec.contains("cannot-stack-permanent-fuel"), "config.yml missing cannot-stack-permanent-fuel");
+    @Test
+    @DisplayName("Message & dialogue resolution should prefer messages.yml, isolate not-enough-items, and keep config.yml fallback")
+    void testMessageAndDialogueResolution() {
+        YamlConfiguration msgs = new YamlConfiguration();
+        msgs.set("messages.collected", "&aFrom messages.yml %amount%");
+        msgs.set("messages.not-enough-resources", "&cGeneric missing resources");
+        msgs.set("messages.not-enough-items", "&cNeed %cost%x %material%");
+        msgs.set("dialogues.format", "&b[%message%]");
+        msgs.set("dialogues.duration-seconds", 9L);
+
+        YamlConfiguration legacyMain = new YamlConfiguration();
+        legacyMain.set("messages.collected", "&cStale config.yml");
+        legacyMain.set("messages.legacy-only", "&eLegacy fallback works");
+        legacyMain.set("dialogues.format", "&cLegacy dialogue format");
+        legacyMain.set("dialogues.duration-seconds", 3L);
+
+        assertEquals("&aFrom messages.yml %amount%",
+                MinionX.resolveMessage(msgs, legacyMain, "collected", "default"));
+        assertEquals("&cNeed %cost%x %material%",
+                MinionX.resolveMessage(msgs, legacyMain, "not-enough-items", "default"));
+        assertEquals("&cGeneric missing resources",
+                MinionX.resolveMessage(msgs, legacyMain, "not-enough-resources", "default"));
+        assertEquals("&eLegacy fallback works",
+                MinionX.resolveMessage(msgs, legacyMain, "legacy-only", "default"));
+        assertEquals("&b[%message%]",
+                MinionX.resolveDialogueString(msgs, legacyMain, "format", "default"));
+        assertEquals(9L,
+                MinionX.resolveDialogueLong(msgs, legacyMain, "duration-seconds", 5L));
+
+        // If not-enough-items is absent, it safely falls back to not-enough-resources
+        YamlConfiguration partialMsgs = new YamlConfiguration();
+        partialMsgs.set("messages.not-enough-resources", "&cGeneric fallback");
+        assertEquals("&cGeneric fallback",
+                MinionX.resolveMessage(partialMsgs, null, "not-enough-items", "default"));
     }
 
     @Test

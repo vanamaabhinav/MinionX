@@ -394,35 +394,12 @@ gui:
         - 43
 
 # ==============================================================================
-# MESSAGES & CHAT FORMATTING (Also configurable in messages.yml)
+# MESSAGES, PREFIXES & DIALOGUES
 # ==============================================================================
-messages:
-  prefix: "&6&lMINION&b&lX &8| &r"
-  fuel-burned-out: "&cThe active %fuel% burned out and was consumed!"
-  fuel-extended: "&aEquipped &f%amount%x %fuel%&a! Fuel duration: &e%time%&a."
-  cannot-stack-permanent-fuel: "&cThis minion already has permanent fuel installed!"
-  placed: "&aYou placed a %minion%!"
-  picked-up: "&eYou picked up your %minion%!"
-  upgraded: "&aUpgraded %minion% to Tier %tier%!"
-  not-enough-resources: "&cYou don't have enough resources to upgrade this minion!"
-  not-enough-items: "&cYou need %cost%x %material% to upgrade to Tier %tier%!"
-  already-max-tier: "&cThis minion is already at maximum tier!"
-  collected: "&aCollected %amount% items and &e+%xp% XP &afrom your minion!"
-  inventory-full: "&cYour inventory is too full to collect all items!"
-  area-blocked: "&cCannot place minion here! Ensure a flat 5x5 platform is available."
-  no-permission: "&cYou do not have permission to do this."
-  minion-limit-reached: "&cYou have reached your maximum minion limit of %limit%!"
-  minion-already-exists: "&cThere is already a minion here! Only one minion may occupy a block."
-  cannot-place-fuel-or-upgrade: "&cYou cannot place minion items or fuels in the world!"
-  cannot-eat-minion-item: "&cYou cannot consume minion items or fuels!"
-  cannot-craft-with-minion-item: "&cYou cannot use minion items or upgrades in crafting recipes!"
-  no-island-place-permission: "&cYou do not have permission to place minions here!"
-  no-island-access-permission: "&cYou do not have permission to access this minion!"
-  no-minion-access-permission: "&cYou do not have permission to access this minion!"
-  cannot-pickup-coop: "&cYou cannot pick up this minion! Only the minion owner (%owner%) or an admin can pick it up."
-  cannot-break-chest: "&cYou cannot break this storage chest! It is linked to %owner%'s minion."
-  partially-obstructed-status: "&ePartially Obstructed"
-  no-mobs-in-range-status: "&cNo Mobs in Range!"
+# All player chat messages, permission warnings, hologram status labels,
+# and floating minion dialogue lines are configured in messages.yml!
+# (Legacy servers that still define a 'messages:' block here remain supported
+#  as a fallback, while messages.yml takes priority.)
 
 # ==============================================================================
 # MINION ACCESS & CO-OP SECURITY

@@ -310,27 +310,86 @@ public class MinionX extends JavaPlugin {
     }
 
     public String getMessage(String path, String defaultValue) {
-        if ("not-enough-items".equals(path) || "not-enough-resources".equals(path)) {
-            if (messagesConfig != null && messagesConfig.contains("messages.not-enough-resources")) {
-                return messagesConfig.getString("messages.not-enough-resources", defaultValue);
+        return resolveMessage(this.messagesConfig, getConfig(), path, defaultValue);
+    }
+
+    /**
+     * Resolves a localized message key from {@code messages.yml} first, falling back to
+     * {@code config.yml} for legacy setups, before returning {@code defaultValue}.
+     */
+    public static String resolveMessage(org.bukkit.configuration.file.FileConfiguration messagesCfg,
+                                        org.bukkit.configuration.file.FileConfiguration mainCfg,
+                                        String path,
+                                        String defaultValue) {
+        String resolved = resolveConfigString(messagesCfg, mainCfg, "messages." + path, path);
+        if (resolved != null) {
+            return resolved;
+        }
+        if ("not-enough-items".equals(path)) {
+            resolved = resolveConfigString(messagesCfg, mainCfg, "messages.not-enough-resources", "not-enough-resources");
+            if (resolved != null) {
+                return resolved;
             }
-            if (getConfig() != null && getConfig().contains("messages.not-enough-resources")) {
-                return getConfig().getString("messages.not-enough-resources", defaultValue);
+        } else if ("not-enough-resources".equals(path)) {
+            resolved = resolveConfigString(messagesCfg, mainCfg, "messages.not-enough-items", "not-enough-items");
+            if (resolved != null) {
+                return resolved;
             }
-        }
-        if (messagesConfig != null && messagesConfig.contains("messages." + path)) {
-            return messagesConfig.getString("messages." + path, defaultValue);
-        }
-        if (messagesConfig != null && messagesConfig.contains(path)) {
-            return messagesConfig.getString(path, defaultValue);
-        }
-        if (getConfig() != null && getConfig().contains("messages." + path)) {
-            return getConfig().getString("messages." + path, defaultValue);
-        }
-        if (getConfig() != null && getConfig().contains(path)) {
-            return getConfig().getString(path, defaultValue);
         }
         return defaultValue;
+    }
+
+    public String getDialogueString(String key, String defaultValue) {
+        return resolveDialogueString(this.messagesConfig, getConfig(), key, defaultValue);
+    }
+
+    public static String resolveDialogueString(org.bukkit.configuration.file.FileConfiguration messagesCfg,
+                                               org.bukkit.configuration.file.FileConfiguration mainCfg,
+                                               String key,
+                                               String defaultValue) {
+        String resolved = resolveConfigString(messagesCfg, mainCfg, "dialogues." + key, null);
+        return resolved != null ? resolved : defaultValue;
+    }
+
+    public long getDialogueLong(String key, long defaultValue) {
+        return resolveDialogueLong(this.messagesConfig, getConfig(), key, defaultValue);
+    }
+
+    public static long resolveDialogueLong(org.bukkit.configuration.file.FileConfiguration messagesCfg,
+                                           org.bukkit.configuration.file.FileConfiguration mainCfg,
+                                           String key,
+                                           long defaultValue) {
+        String path = "dialogues." + key;
+        if (messagesCfg != null && messagesCfg.contains(path)) {
+            return messagesCfg.getLong(path, defaultValue);
+        }
+        if (mainCfg != null && mainCfg.contains(path)) {
+            return mainCfg.getLong(path, defaultValue);
+        }
+        return defaultValue;
+    }
+
+    private static String resolveConfigString(org.bukkit.configuration.file.FileConfiguration primaryCfg,
+                                              org.bukkit.configuration.file.FileConfiguration fallbackCfg,
+                                              String namespacedPath,
+                                              String barePath) {
+        if (primaryCfg != null) {
+            if (primaryCfg.contains(namespacedPath)) {
+                return primaryCfg.getString(namespacedPath);
+            }
+            if (barePath != null && primaryCfg.contains(barePath)) {
+                return primaryCfg.getString(barePath);
+            }
+        }
+        if (fallbackCfg != null) {
+            if (fallbackCfg.contains(namespacedPath)) {
+                return fallbackCfg.getString(namespacedPath);
+            }
+            if (barePath != null && fallbackCfg.contains(barePath)) {
+                return fallbackCfg.getString(barePath);
+            }
+        }
+        return null;
     }
 
     public java.util.List<String> getDialogues(String archetype) {
