@@ -724,6 +724,91 @@ public class ForagingAndFarmingMinionsTest {
         assertNotEquals(MinionState.NO_SPACE, birch.getState());
     }
 
+    @Test
+    public void testTreeAndCaneMinionsFinishFullGrowthSetupBeforeHarvesting() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+
+        // 1. Oak minion with 1 grown tree + 2 remaining saplings must grow remaining saplings BEFORE chopping
+        FakeWorldGrid oakGrid = new FakeWorldGrid();
+        oakGrid.generateTreeResult = false;
+        Location oakLoc = new Location(oakGrid.world, 0, 64, 0);
+        com.minionx.core.Minion oak = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, oakLoc);
+        oak.setCustomDefinitionId("oak");
+        manager.register(oak);
+
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                oakGrid.setBlock(dx, 63, dz, Material.DIRT);
+            }
+        }
+        oakGrid.setBlock(-2, 64, -2, Material.OAK_LOG);
+        oakGrid.setBlock(-2, 65, -2, Material.OAK_LOG);
+        oakGrid.setBlock(2, 64, -2, Material.OAK_SAPLING);
+        oakGrid.setBlock(-2, 64, 2, Material.OAK_SAPLING);
+        oakGrid.setBlock(2, 64, 2, Material.OAK_SAPLING);
+        oakGrid.setBlock(2, 64, 0, Material.STONE); // Fill spacing slots so only (-2,-2), (2,-2), (-2,2), (2,2) exist
+
+        // Block other spots with STONE so nonAdjacentPlantable is empty and only the 3 saplings remain
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                if (Math.abs(dx) == 2 && Math.abs(dz) == 2) continue;
+                oakGrid.setBlock(dx, 64, dz, Material.STONE);
+            }
+        }
+
+        // First 3 ticks must grow all 3 saplings into logs BEFORE chopping!
+        for (int i = 0; i < 3; i++) {
+            oak.setLastActionTime(0L);
+            tickTask.tickMinion(oak);
+            assertEquals(0, oak.getTotalHarvested(), "Tree minion must grow remaining saplings before first chop");
+        }
+        assertEquals(Material.OAK_LOG, oakGrid.getBlock(2, 64, -2));
+        assertEquals(Material.OAK_LOG, oakGrid.getBlock(-2, 64, 2));
+        assertEquals(Material.OAK_LOG, oakGrid.getBlock(2, 64, 2));
+
+        // 4th tick chops cleanly
+        oak.setLastActionTime(0L);
+        tickTask.tickMinion(oak);
+        assertEquals(4, oak.getTotalHarvested());
+
+        // 2. Sugar Cane with 1 tall stalk (harvestable) + 2 base-only stalks must grow remaining stalks first
+        FakeWorldGrid caneGrid = new FakeWorldGrid();
+        Location caneLoc = new Location(caneGrid.world, 0, 64, 0);
+        com.minionx.core.Minion cane = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, caneLoc);
+        cane.setCustomDefinitionId("sugar_cane");
+        manager.register(cane);
+
+        caneGrid.setBlock(1, 63, 0, Material.WATER);
+        caneGrid.setBlock(0, 63, 2, Material.WATER);
+        caneGrid.setBlock(2, 63, 0, Material.SAND);
+        caneGrid.setBlock(1, 63, 1, Material.SAND);
+        caneGrid.setBlock(0, 63, 1, Material.SAND);
+        // 1 already height-2 stalk, 2 height-1 growable stalks
+        caneGrid.setBlock(2, 64, 0, Material.SUGAR_CANE);
+        caneGrid.setBlock(2, 65, 0, Material.SUGAR_CANE);
+        caneGrid.setBlock(1, 64, 1, Material.SUGAR_CANE);
+        caneGrid.setBlock(0, 64, 1, Material.SUGAR_CANE);
+
+        // Next 2 ticks must grow both height-1 bases to height-2 BEFORE harvesting!
+        cane.setLastActionTime(0L);
+        tickTask.tickMinion(cane);
+        assertEquals(0, cane.getTotalHarvested());
+        cane.setLastActionTime(0L);
+        tickTask.tickMinion(cane);
+        assertEquals(0, cane.getTotalHarvested());
+        assertEquals(Material.SUGAR_CANE, caneGrid.getBlock(1, 65, 1));
+        assertEquals(Material.SUGAR_CANE, caneGrid.getBlock(0, 65, 1));
+
+        // 3rd tick harvests cleanly
+        cane.setLastActionTime(0L);
+        tickTask.tickMinion(cane);
+        assertEquals(1, cane.getTotalHarvested());
+    }
+
     private static org.bukkit.block.data.Ageable ageableProxy(Material mat, int initialAge) {
         final int[] age = { initialAge };
         return (org.bukkit.block.data.Ageable) java.lang.reflect.Proxy.newProxyInstance(

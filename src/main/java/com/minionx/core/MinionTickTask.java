@@ -559,14 +559,14 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Hypixel Fill-First -> 2-Action Steady State (Plant <-> Chop, maturing
-        // saplings only when no trees exist)
-        if (!nonAdjacentPlantable.isEmpty() && (!minion.wasLastActionPlace() || logBlocks.isEmpty())) {
+        // Setup / Fill-First -> Grow Saplings to Trees -> 2-Action Steady State (Plant <-> Chop)
+        if (!nonAdjacentPlantable.isEmpty()) {
             executePlantSapling(minion, getRandomElement(nonAdjacentPlantable), saplingMat);
             return;
         }
 
-        if (logBlocks.isEmpty() && !saplingBlocks.isEmpty()) {
+        if (!saplingBlocks.isEmpty()
+                && (logBlocks.isEmpty() || minion.getTotalHarvested() == 0 || saplingBlocks.size() > 1)) {
             List<Block> candidates = new ArrayList<>(saplingBlocks);
             java.util.Collections.shuffle(candidates);
             for (Block sapling : candidates) {
@@ -582,20 +582,6 @@ public class MinionTickTask extends BukkitRunnable {
         if (!logBlocks.isEmpty()) {
             executeChop(minion, getRandomElement(logBlocks), def, targetLog, leafMat);
             return;
-        }
-
-        if (!nonAdjacentPlantable.isEmpty()) {
-            executePlantSapling(minion, getRandomElement(nonAdjacentPlantable), saplingMat);
-            return;
-        }
-
-        if (!saplingBlocks.isEmpty()) {
-            for (Block sapling : saplingBlocks) {
-                if (!minion.isTreeSpotOnCooldown(sapling.getLocation(), now)
-                        && growTree(minion, sapling, targetLog, leafMat)) {
-                    return;
-                }
-            }
         }
 
         setNoSpaceState(minion);
@@ -1244,6 +1230,15 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
+        if (!growableBases.isEmpty() && (minion.getTotalHarvested() == 0 || growableBases.size() > 1)) {
+            Block base = getRandomElement(growableBases);
+            Block top1 = base.getRelative(0, 1, 0);
+            top1.setType(Material.SUGAR_CANE);
+            MinionAnimation.playFarmingPlantAnimation(minion, top1);
+            finishCycleState(minion, true);
+            return;
+        }
+
         if (!harvestableTops.isEmpty() && (minion.wasLastActionPlace() || growableBases.isEmpty())) {
             Block target = getRandomElement(harvestableTops);
             MinionAnimation.playFarmingHarvestAnimation(minion, target);
@@ -1305,6 +1300,15 @@ public class MinionTickTask extends BukkitRunnable {
             Block target = getRandomElement(plantableSpots);
             target.setType(Material.CACTUS);
             MinionAnimation.playFarmingPlantAnimation(minion, target);
+            finishCycleState(minion, true);
+            return;
+        }
+
+        if (!growableBases.isEmpty() && (minion.getTotalHarvested() == 0 || growableBases.size() > 1)) {
+            Block base = getRandomElement(growableBases);
+            Block top1 = base.getRelative(0, 1, 0);
+            top1.setType(Material.CACTUS);
+            MinionAnimation.playFarmingPlantAnimation(minion, top1);
             finishCycleState(minion, true);
             return;
         }
@@ -1382,9 +1386,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        if (minion.wasLastActionPlace() && !harvestableMushrooms.isEmpty()) {
-            harvestSingleMushroom(minion, def, getRandomElement(harvestableMushrooms));
-        } else if (!plantableSpots.isEmpty()) {
+        // Fill-First: fill every valid mushroom spot before starting Harvest <-> Replant
+        if (!plantableSpots.isEmpty()) {
             Block target = getRandomElement(plantableSpots);
             Material toPlace = unified
                     ? (ThreadLocalRandom.current().nextBoolean() ? Material.RED_MUSHROOM : Material.BROWN_MUSHROOM)
@@ -1480,18 +1483,7 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Priority 1: Harvest mature Cocoa pod when alternating or no open faces left
-        if (!maturePods.isEmpty() && (minion.wasLastActionPlace() || openPodFaces.isEmpty())) {
-            Block target = getRandomElement(maturePods);
-            MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            target.setType(Material.AIR, true);
-            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
-            finishCycleState(minion, false);
-            return;
-        }
-
-        // Priority 2: Plant pods onto existing/player-placed Jungle Log faces BEFORE
-        // placing new logs
+        // Priority 1: Plant pods onto existing/player-placed Jungle Log faces FIRST
         if (!openPodFaces.isEmpty()) {
             CocoaFace spot = getRandomElement(openPodFaces);
             spot.podBlock().setType(Material.COCOA, false);
@@ -1505,14 +1497,41 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 3: Fallback - place missing Jungle Log pillar if no open pod faces
-        // exist on player logs
+        // Priority 2: Fallback - place missing Jungle Log pillar if no open pod faces exist
         List<Block> spacedFallback = new ArrayList<>();
         for (Block cand : fallbackLogSpots) {
             if (!isWithinTreeSpacing(cand, null, existingLogs, 1) && !hasAdjacentCactus(cand)) {
                 spacedFallback.add(cand);
             }
         }
+        if (existingLogs.size() < 2 && !spacedFallback.isEmpty() && minion.getTotalHarvested() == 0) {
+            Block baseSpot = getRandomElement(spacedFallback);
+            baseSpot.setType(Material.JUNGLE_LOG);
+            Block upper = baseSpot.getRelative(BlockFace.UP);
+            if (!isUnsafeSpotForMinionWork(upper, minion) && upper.getType().isAir()) {
+                upper.setType(Material.JUNGLE_LOG);
+            }
+            MinionAnimation.playForagingChopAnimation(minion, baseSpot);
+            finishCycleState(minion, true);
+            return;
+        }
+
+        // Priority 3: Mature planted pods to max age before starting harvests during setup
+        if (!growingPods.isEmpty() && (minion.getTotalHarvested() == 0 || growingPods.size() > 1)) {
+            matureCropFallback(minion, getRandomElement(growingPods));
+            return;
+        }
+
+        // Priority 4: Harvest mature Cocoa pod in 2-action steady state
+        if (!maturePods.isEmpty()) {
+            Block target = getRandomElement(maturePods);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
+            target.setType(Material.AIR, true);
+            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
+            finishCycleState(minion, false);
+            return;
+        }
+
         if (!spacedFallback.isEmpty()) {
             Block baseSpot = getRandomElement(spacedFallback);
             baseSpot.setType(Material.JUNGLE_LOG);
@@ -1525,18 +1544,9 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 4: Stall fallback when all faces have growing pods
+        // Priority 5: Mature remaining growing pod if none are mature yet
         if (!growingPods.isEmpty()) {
             matureCropFallback(minion, getRandomElement(growingPods));
-            return;
-        }
-
-        if (!maturePods.isEmpty()) {
-            Block target = getRandomElement(maturePods);
-            MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            target.setType(Material.AIR, true);
-            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
-            finishCycleState(minion, false);
             return;
         }
 
