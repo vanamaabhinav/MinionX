@@ -11,7 +11,6 @@ import com.minionx.visual.MinionHologram;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import com.minionx.util.ServerCompatibilityUtil;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
@@ -269,6 +268,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         // Emergency Quarantine Mode: freeze minion operations if quarantine-freeze-ticks is enabled
         if (QuarantineManager.isQuarantined()) {
+            MinionAnimation.syncStatusPose(minion);
             org.bukkit.configuration.file.FileConfiguration qCfg = MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
             if (qCfg != null && qCfg.getBoolean("settings.quarantine-freeze-ticks", false)) {
                 return false;
@@ -315,6 +315,7 @@ public class MinionTickTask extends BukkitRunnable {
             if (minion.getState() != MinionState.FULL) {
                 minion.setState(MinionState.FULL);
                 MinionHologram.updateHologram(minion);
+                MinionAnimation.syncStatusPose(minion);
             }
             minion.sleepFull();
             return false;
@@ -322,6 +323,9 @@ public class MinionTickTask extends BukkitRunnable {
             minion.setState(MinionState.IDLE);
             minion.wakeUp();
             MinionHologram.updateHologram(minion);
+            MinionAnimation.syncStatusPose(minion);
+        } else {
+            MinionAnimation.syncStatusPose(minion);
         }
 
         if (minion.getSchedulingGeneration() != schedulingGen) {
@@ -501,7 +505,7 @@ public class MinionTickTask extends BukkitRunnable {
 
     private void executePlantSapling(Minion minion, Block target, Material saplingMat) {
         target.setType(saplingMat);
-        MinionAnimation.playPlaceAnimation(minion, target);
+        MinionAnimation.playForagingPlantAnimation(minion, target);
         minion.setLastActionWasPlace(true);
         minion.setLastActionTime(System.currentTimeMillis());
         minion.setState(MinionState.IDLE);
@@ -524,12 +528,7 @@ public class MinionTickTask extends BukkitRunnable {
             if (leaf.getType().isAir()) leaf.setType(leafMat);
         }
 
-        if (com.minionx.util.FeatureToggle.isParticlesEnabled()) {
-            ServerCompatibilityUtil.spawnHappyParticles(base.getLocation().add(0.5, 1.5, 0.5), 10, 0.4, 0.6, 0.4, 0.1);
-        }
-        if (com.minionx.util.FeatureToggle.isSoundsEnabled()) {
-            base.getWorld().playSound(base.getLocation(), Sound.BLOCK_GRASS_PLACE, 1.0f, 1.2f);
-        }
+        MinionAnimation.playForagingGrowAnimation(minion, base);
 
         minion.setLastActionWasPlace(false);
         minion.setLastActionTime(System.currentTimeMillis());
@@ -538,7 +537,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void executeChop(Minion minion, Block target, ItemStack dropItem, MinionDefinition def, Material leafMat) {
-        MinionAnimation.playMineAnimation(minion, target);
+        MinionAnimation.playForagingChopAnimation(minion, target);
 
         // Find base log at minion elevation Y
         Block base = target;
@@ -571,8 +570,10 @@ public class MinionTickTask extends BukkitRunnable {
 
         // Cut the whole tree at once with the leaves!
         int logsMined = Math.max(1, trunkLogs.size());
+        boolean emitParticles = com.minionx.util.FeatureToggle.isParticlesEnabled()
+                && MinionAnimation.isAnyPlayerWithinRange(target.getLocation(), MinionAnimation.CULLING_RADIUS_SQUARED);
         for (Block log : trunkLogs) {
-            if (com.minionx.util.FeatureToggle.isParticlesEnabled()) {
+            if (emitParticles) {
                 ServerCompatibilityUtil.spawnBlockBreakParticles(log.getLocation().add(0.5, 0.5, 0.5), log.getBlockData(), 8, 0.3, 0.3, 0.3);
             }
             log.setType(Material.AIR);
@@ -580,8 +581,6 @@ public class MinionTickTask extends BukkitRunnable {
         for (Block leaf : connectedLeaves) {
             leaf.setType(Material.AIR);
         }
-
-        target.getWorld().playSound(target.getLocation(), Sound.BLOCK_WOOD_BREAK, 1.0f, 1.0f);
 
         awardHarvest(minion, def, logsMined, def.getXpPerHarvest());
 
@@ -698,8 +697,7 @@ public class MinionTickTask extends BukkitRunnable {
             ground.setBlockData(farmland);
         }
         target.setType(cropMat);
-        MinionAnimation.playPlaceAnimation(minion, target);
-        ground.getWorld().playSound(ground.getLocation(), Sound.ITEM_HOE_TILL, 1.0f, 1.0f);
+        MinionAnimation.playFarmingTillAnimation(minion, target);
         minion.setLastActionWasPlace(true);
         minion.setLastActionTime(System.currentTimeMillis());
         minion.setState(MinionState.IDLE);
@@ -708,7 +706,7 @@ public class MinionTickTask extends BukkitRunnable {
 
     private void plantSoilCrop(Minion minion, Block target, Material cropMat) {
         target.setType(cropMat);
-        MinionAnimation.playPlaceAnimation(minion, target);
+        MinionAnimation.playFarmingPlantAnimation(minion, target);
         minion.setLastActionWasPlace(true);
         minion.setLastActionTime(System.currentTimeMillis());
         minion.setState(MinionState.IDLE);
@@ -719,9 +717,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (target.getBlockData() instanceof Ageable ageable) {
             ageable.setAge(Math.min(ageable.getMaximumAge(), ageable.getAge() + 2));
             target.setBlockData(ageable);
-            if (com.minionx.util.FeatureToggle.isParticlesEnabled()) {
-                ServerCompatibilityUtil.spawnHappyParticles(target.getLocation().add(0.5, 0.3, 0.5), 5, 0.2, 0.2, 0.2, 0.05);
-            }
+            MinionAnimation.playFarmingSprinkleAnimation(minion, target);
         }
         minion.setLastActionWasPlace(false);
         minion.setLastActionTime(System.currentTimeMillis());
@@ -730,7 +726,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void harvestSoilCrop(Minion minion, Block target, ItemStack dropItem, MinionDefinition def) {
-        MinionAnimation.playMineAnimation(minion, target);
+        MinionAnimation.playFarmingHarvestAnimation(minion, target);
         Material cropMat = target.getType();
 
         if (target.getBlockData() instanceof Ageable ageable) {
@@ -800,7 +796,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         if (!fruitBlocks.isEmpty()) {
             Block target = getRandomElement(fruitBlocks);
-            MinionAnimation.playMineAnimation(minion, target);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
             target.setType(Material.AIR);
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
@@ -815,7 +811,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (!matureStems.isEmpty() && !openFarmland.isEmpty()) {
             Block target = getRandomElement(openFarmland);
             target.setType(fruitMat);
-            MinionAnimation.playPlaceAnimation(minion, target);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
             minion.setState(MinionState.IDLE);
@@ -828,9 +824,7 @@ public class MinionTickTask extends BukkitRunnable {
             if (target.getBlockData() instanceof Ageable ageable) {
                 ageable.setAge(Math.min(7, ageable.getAge() + 2));
                 target.setBlockData(ageable);
-                if (com.minionx.util.FeatureToggle.isParticlesEnabled()) {
-                    ServerCompatibilityUtil.spawnHappyParticles(target.getLocation().add(0.5, 0.3, 0.5), 5, 0.2, 0.2, 0.2, 0.05);
-                }
+                MinionAnimation.playFarmingSprinkleAnimation(minion, target);
             }
             minion.setLastActionWasPlace(false);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -848,8 +842,7 @@ public class MinionTickTask extends BukkitRunnable {
                 ground.setBlockData(farmland);
             }
             target.setType(stemMat);
-            MinionAnimation.playPlaceAnimation(minion, target);
-            ground.getWorld().playSound(ground.getLocation(), Sound.ITEM_HOE_TILL, 1.0f, 1.0f);
+            MinionAnimation.playFarmingTillAnimation(minion, target);
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
             minion.setState(MinionState.IDLE);
@@ -860,7 +853,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (!openFarmland.isEmpty() && (matureStems.size() + growingStems.size()) < 6) {
             Block target = getRandomElement(openFarmland);
             target.setType(stemMat);
-            MinionAnimation.playPlaceAnimation(minion, target);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
             minion.setState(MinionState.IDLE);
@@ -909,7 +902,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (!plantableSpots.isEmpty()) {
             Block target = getRandomElement(plantableSpots);
             target.setType(Material.SUGAR_CANE);
-            MinionAnimation.playPlaceAnimation(minion, target);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
 
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -921,7 +914,7 @@ public class MinionTickTask extends BukkitRunnable {
         // 2. Once the grid is planted with cane bases, harvest mature tops (height 2 or 3)
         if (!harvestableTops.isEmpty()) {
             Block target = getRandomElement(harvestableTops);
-            MinionAnimation.playMineAnimation(minion, target);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
             target.setType(Material.AIR);
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
@@ -938,7 +931,7 @@ public class MinionTickTask extends BukkitRunnable {
             Block base = getRandomElement(growableBases);
             Block top1 = base.getRelative(0, 1, 0);
             top1.setType(Material.SUGAR_CANE);
-            MinionAnimation.playPlaceAnimation(minion, top1);
+            MinionAnimation.playFarmingPlantAnimation(minion, top1);
 
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -989,7 +982,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (!plantableSpots.isEmpty()) {
             Block target = getRandomElement(plantableSpots);
             target.setType(Material.CACTUS);
-            MinionAnimation.playPlaceAnimation(minion, target);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
 
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -1001,7 +994,7 @@ public class MinionTickTask extends BukkitRunnable {
         // 2. Once bases are planted, harvest mature tops (height 2 or 3)
         if (!harvestableTops.isEmpty()) {
             Block target = getRandomElement(harvestableTops);
-            MinionAnimation.playMineAnimation(minion, target);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
             target.setType(Material.AIR);
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
@@ -1018,7 +1011,7 @@ public class MinionTickTask extends BukkitRunnable {
             Block base = getRandomElement(growableBases);
             Block top1 = base.getRelative(0, 1, 0);
             top1.setType(Material.CACTUS);
-            MinionAnimation.playPlaceAnimation(minion, top1);
+            MinionAnimation.playFarmingPlantAnimation(minion, top1);
 
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -1053,7 +1046,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         if (minion.wasLastActionPlace() && !harvestableMushrooms.isEmpty()) {
             Block target = harvestableMushrooms.get(0);
-            MinionAnimation.playMineAnimation(minion, target);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
             target.setType(Material.AIR);
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
@@ -1065,7 +1058,7 @@ public class MinionTickTask extends BukkitRunnable {
         } else if (!plantableSpots.isEmpty()) {
             Block target = plantableSpots.get(0);
             target.setType(mushroomMat);
-            MinionAnimation.playPlaceAnimation(minion, target);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
 
             minion.setLastActionWasPlace(true);
             minion.setLastActionTime(System.currentTimeMillis());
@@ -1073,7 +1066,7 @@ public class MinionTickTask extends BukkitRunnable {
             MinionHologram.updateHologram(minion);
         } else if (!harvestableMushrooms.isEmpty()) {
             Block target = harvestableMushrooms.get(0);
-            MinionAnimation.playMineAnimation(minion, target);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
             target.setType(Material.AIR);
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
@@ -1176,7 +1169,7 @@ public class MinionTickTask extends BukkitRunnable {
 
             if (spawned != null && spawned.isValid()) {
                 minion.trackSpawnedMob(spawned.getUniqueId());
-                MinionAnimation.playPlaceAnimation(minion, spawnLoc.getBlock());
+                MinionAnimation.playCombatSpawnAnimation(minion, spawnLoc.getBlock());
                 minion.setLastActionWasPlace(true);
                 minion.setLastActionTime(System.currentTimeMillis());
                 minion.setState(MinionState.IDLE);
@@ -1191,7 +1184,7 @@ public class MinionTickTask extends BukkitRunnable {
             updateObstructionState(minion, isPartiallyObstructed);
             Entity target = inRangeMobs.get(0);
             minion.untrackSpawnedMob(target.getUniqueId());
-            MinionAnimation.playMineAnimation(minion, target.getLocation().getBlock());
+            MinionAnimation.playCombatAttackAnimation(minion, target.getLocation().getBlock());
             target.remove();
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
@@ -1219,7 +1212,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         // 4. Fallback: If physical entity spawning was blocked (peaceful difficulty or region deny) but space exists:
         // Perform virtual harvest action so the minion never freezes for players
-        MinionAnimation.playMineAnimation(minion, loc.getBlock());
+        MinionAnimation.playCombatAttackAnimation(minion, loc.getBlock());
         awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
         minion.setLastActionWasPlace(false);
         minion.setLastActionTime(System.currentTimeMillis());
@@ -1349,6 +1342,7 @@ public class MinionTickTask extends BukkitRunnable {
         if (minion.getState() != MinionState.NO_SPACE) {
             minion.setState(MinionState.NO_SPACE);
             MinionHologram.updateHologram(minion);
+            MinionAnimation.syncStatusPose(minion);
         }
     }
 

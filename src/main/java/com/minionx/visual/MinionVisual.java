@@ -112,6 +112,8 @@ public class MinionVisual {
 
         minion.setArmorStandId(stand.getUniqueId());
         minion.setCachedArmorStand(stand);
+        minion.resetVisualPoseTracking();
+        MinionAnimation.syncStatusPose(minion);
         if (com.minionx.MinionX.getInstance() != null && com.minionx.MinionX.getInstance().getMinionManager() != null) {
             com.minionx.MinionX.getInstance().getMinionManager().linkEntity(stand.getUniqueId(), minion);
         }
@@ -237,6 +239,7 @@ public class MinionVisual {
     public static void remove(Minion minion) {
         if (minion == null || minion.getLocation() == null || minion.getLocation().getWorld() == null) return;
         minion.setCachedArmorStand(null);
+        minion.resetVisualPoseTracking();
 
         if (minion.getArmorStandId() != null) {
             Entity entity = Bukkit.getEntity(minion.getArmorStandId());

@@ -44,6 +44,7 @@ public class MinionX extends JavaPlugin {
 
         // Save default config
         saveDefaultConfig();
+        com.minionx.util.ServerCompatibilityUtil.init();
 
         // Check external hooks
         ProtectionHookManager.checkHooks();

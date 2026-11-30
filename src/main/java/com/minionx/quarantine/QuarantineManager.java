@@ -143,6 +143,11 @@ public class QuarantineManager {
 
     private static void broadcastQuarantineChange(boolean enabled, String reason) {
         if (Bukkit.getServer() != null) {
+            if (MinionX.getInstance() != null && MinionX.getInstance().getMinionManager() != null) {
+                for (com.minionx.core.Minion m : MinionX.getInstance().getMinionManager().getActiveLoadedMinions()) {
+                    com.minionx.visual.MinionAnimation.syncStatusPose(m);
+                }
+            }
             try {
                 com.minionx.api.event.MinionQuarantineEvent qEvent = new com.minionx.api.event.MinionQuarantineEvent(null, enabled, reason);
                 Bukkit.getPluginManager().callEvent(qEvent);

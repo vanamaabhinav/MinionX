@@ -62,6 +62,10 @@ public class Minion {
 
     private transient String lastHologramText;
     private transient float lastRenderedYaw = Float.NaN;
+    private transient long animationSequence = 0L;
+    private transient Boolean lastVisualSleepingPose = null;
+    private transient long lastCombatEffectTick = Long.MIN_VALUE;
+    private transient long lastSprinkleEffectTick = Long.MIN_VALUE;
     private transient org.bukkit.entity.Entity cachedArmorStand;
     private transient org.bukkit.entity.TextDisplay cachedHologram;
     private final Set<UUID> trackedSpawnedMobs = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -1032,6 +1036,48 @@ public class Minion {
         this.lastRenderedYaw = lastRenderedYaw;
     }
 
+    public long getAnimationSequence() {
+        return animationSequence;
+    }
+
+    public long nextAnimationSequence() {
+        return ++animationSequence;
+    }
+
+    public Boolean getLastVisualSleepingPose() {
+        return lastVisualSleepingPose;
+    }
+
+    public void setLastVisualSleepingPose(Boolean sleepingPose) {
+        this.lastVisualSleepingPose = sleepingPose;
+    }
+
+    public long getLastCombatEffectTick() {
+        return lastCombatEffectTick;
+    }
+
+    public void setLastCombatEffectTick(long lastCombatEffectTick) {
+        this.lastCombatEffectTick = lastCombatEffectTick;
+    }
+
+    public long getLastSprinkleEffectTick() {
+        return lastSprinkleEffectTick;
+    }
+
+    public void setLastSprinkleEffectTick(long lastSprinkleEffectTick) {
+        this.lastSprinkleEffectTick = lastSprinkleEffectTick;
+    }
+
+    /**
+     * Clears transient visual tracking when an armor stand is removed or respawned
+     * so sleeping/idle poses and yaw rotations are reapplied cleanly on fresh entities.
+     */
+    public void resetVisualPoseTracking() {
+        this.lastVisualSleepingPose = null;
+        this.lastRenderedYaw = Float.NaN;
+        this.animationSequence++;
+    }
+
     public org.bukkit.entity.Entity getCachedArmorStand() {
         if (cachedArmorStand != null && cachedArmorStand.isValid() && !cachedArmorStand.isDead()) {
             return cachedArmorStand;
@@ -1180,6 +1226,7 @@ public class Minion {
         advanceStateRevision();
         if (org.bukkit.Bukkit.getServer() != null) {
             com.minionx.visual.MinionHologram.updateHologram(this);
+            com.minionx.visual.MinionAnimation.syncStatusPose(this);
         }
         if (MinionX.getInstance() != null && MinionX.getInstance().getMinionTickTask() != null) {
             MinionX.getInstance().getMinionTickTask().scheduleMinion(this);
