@@ -11,8 +11,8 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public class ColorUtil {
 
-    public static final String PREFIX = "&6&l[Minion&c&lX&6&l] &r";
-    public static final String RAW_NAME = "&6&lMinion&c&lX&r";
+    public static final String PREFIX = "&6&lMINION&b&lX &8| &r";
+    public static final String RAW_NAME = "&6&lMINION&b&lX&r";
 
     public static String color(String text) {
         if (text == null)

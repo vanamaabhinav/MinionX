@@ -18,10 +18,10 @@
 #   %fuel%    - Name of active fuel
 # ==============================================================================
 
-prefix: "&6&l[Minion&c&lX&6&l] &r"
+prefix: "&6&lMINION&b&lX &8| &r"
 
 messages:
-  prefix: "&6&l[Minion&c&lX&6&l] &r"
+  prefix: "&6&lMINION&b&lX &8| &r"
   fuel-burned-out: "&cThe active %fuel% burned out and was consumed!"
   fuel-extended: "&aEquipped &f%amount%x %fuel%&a! Fuel duration: &e%time%&a."
   cannot-stack-permanent-fuel: "&cThis minion already has permanent fuel installed!"

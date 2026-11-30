@@ -17,6 +17,7 @@ All notable changes to **MinionX** are documented in this file.
 * **New Wiki Reference Hub & Crash Recovery Guides:** Added a dedicated **Commands, Permissions & Placeholders** reference page, added real-world `/minion claim` overflow and `/minion recover` crash audit scenarios, expanded the buyer-friendly YAML / SQLite / MySQL setup guide, and simplified GitBook header branding (`MinionX`).
 
 ### Changed
+* **Cleaner Chat Prefix:** Refreshed the default chat prefix in `config.yml` and `messages.yml` to a bracketless gold/aqua `MINIONX |` format.
 * **Unobserved Chunk Animation Skipping & Rate Limiting:** Distance checks (`24` blocks) now run *before* rotation, pose changes, sound lookups, and particle spawning—skipping all animation work when no players are nearby—while combat sweep and crop sprinkle effects include a lightweight per-minion cooldown (`10` ticks).
 * **Cross-Version Sound & Particle Caching (`1.20.4 – 1.21+`):** Resolves and caches all animation sounds and particles once on server startup so missing or version-shifted entries are silently skipped with zero runtime errors.
 
