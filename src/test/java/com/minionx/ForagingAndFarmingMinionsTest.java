@@ -465,12 +465,15 @@ public class ForagingAndFarmingMinionsTest {
         Location blockedSpot = new Location(grid.world, -2, 64, -2);
         Location openSpot = new Location(grid.world, 2, 64, 2);
         grid.setBlock(-2, 64, -2, Material.OAK_SAPLING);
+        grid.setBlock(-2, 65, -2, Material.STONE); // Solid roof block stops both vanilla generateTree and compact fallback
         grid.setBlock(2, 64, 2, Material.OAK_SAPLING);
 
-        // Spot 1 fails vanilla generateTree -> enters cooldown, never stalls loop
+        // Spot 1 fails both generateTree and compact fallback -> enters cooldown & keeps sapling intact
         grid.generateTreeResult = false;
         assertFalse(
                 tickTask.growTree(minion, grid.world.getBlockAt(blockedSpot), Material.OAK_LOG, Material.OAK_LEAVES));
+        assertEquals(Material.OAK_SAPLING, grid.getBlock(-2, 64, -2),
+                "Failed growTree must restore sapling block after cooldown failure");
         assertTrue(minion.isTreeSpotOnCooldown(blockedSpot, System.currentTimeMillis()),
                 "Failed sapling spot must enter cooldown");
 
@@ -578,6 +581,131 @@ public class ForagingAndFarmingMinionsTest {
         assertFalse(tickTask.tickMinion(minion), "Unregistered minion must not tick or respawn holograms");
     }
 
+    @Test
+    public void testStemMinionWorksOnPlainDirtWithoutPreTilledFarmland() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+        FakeWorldGrid grid = new FakeWorldGrid();
+
+        Location minionLoc = new Location(grid.world, 0, 64, 0);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        minion.setCustomDefinitionId("pumpkin");
+        manager.register(minion);
+
+        // Plain grass/dirt around minion (zero pre-tilled farmland)
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                grid.setBlock(dx, 63, dz, Material.GRASS_BLOCK);
+            }
+        }
+
+        // Tick 20 times -> must till/plant 6 stems, mature them, spawn PUMPKIN onto adjacent Dirt/Grass, and harvest!
+        for (int i = 0; i < 20; i++) {
+            minion.setLastActionTime(0L);
+            tickTask.tickMinion(minion);
+            assertNotEquals(MinionState.NO_SPACE, minion.getState(), "Stem minion must never stall in NO_SPACE on plain dirt");
+        }
+        assertTrue(minion.getTotalStoredCount() > 0, "Pumpkin minion on plain dirt must produce pumpkins cleanly");
+    }
+
+    @Test
+    public void testWheatMinionFillsAllSpotsBeforeHarvestingEvenWhenEarlyCropsMature() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+        FakeWorldGrid grid = new FakeWorldGrid();
+
+        Location minionLoc = new Location(grid.world, 0, 64, 0);
+        com.minionx.core.Minion minion = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        minion.setCustomDefinitionId("wheat");
+        manager.register(minion);
+
+        // 20 spots planted with mature Age-7 Wheat, 2 spots untilled (1 with SHORT_GRASS), 2 empty Farmland
+        int idx = 0;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                if (idx < 20) {
+                    grid.setBlock(dx, 63, dz, Material.FARMLAND);
+                    grid.setBlock(dx, 64, dz, Material.WHEAT, ageableProxy(Material.WHEAT, 7));
+                } else if (idx == 20) {
+                    grid.setBlock(dx, 63, dz, Material.GRASS_BLOCK);
+                    grid.setBlock(dx, 64, dz, Material.SHORT_GRASS);
+                } else if (idx == 21) {
+                    grid.setBlock(dx, 63, dz, Material.DIRT);
+                } else {
+                    grid.setBlock(dx, 63, dz, Material.FARMLAND);
+                }
+                idx++;
+            }
+        }
+
+        // First 4 ticks MUST fill all 4 unplanted slots (including SHORT_GRASS dirt) BEFORE harvesting any mature wheat!
+        for (int t = 0; t < 4; t++) {
+            minion.setLastActionTime(0L);
+            tickTask.tickMinion(minion);
+            assertEquals(0, minion.getTotalStoredCount(), "Wheat minion must finish filling all 24 spots before harvesting");
+        }
+
+        // Now all 24 spots must be FARMLAND + WHEAT
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                assertEquals(Material.FARMLAND, grid.getBlock(dx, 63, dz));
+                assertEquals(Material.WHEAT, grid.getBlock(dx, 64, dz));
+            }
+        }
+
+        // Next tick harvests cleanly
+        minion.setLastActionTime(0L);
+        tickTask.tickMinion(minion);
+        assertEquals(1, minion.getTotalHarvested());
+    }
+
+    @Test
+    public void testTreeMinionClearsSaplingAndUsesSpeciesPureFallbackForAllSpecies() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+        FakeWorldGrid grid = new FakeWorldGrid();
+        grid.generateTreeResult = false; // Simulate tight canopy/wall causing vanilla generateTree failure
+
+        Location minionLoc = new Location(grid.world, 0, 64, 0);
+        com.minionx.core.Minion birch = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minionLoc);
+        birch.setCustomDefinitionId("birch");
+        manager.register(birch);
+
+        grid.setBlock(2, 63, 2, Material.GRASS_BLOCK);
+        grid.setBlock(2, 64, 2, Material.BIRCH_SAPLING);
+        // Simulate an adjacent tree leaf at trunk+1 to prove compact fallback replaces non-unsafe leaves cleanly
+        grid.setBlock(2, 65, 2, Material.BIRCH_LEAVES);
+
+        boolean grown = tickTask.growTree(birch, grid.world.getBlockAt(2, 64, 2), Material.BIRCH_LOG, Material.BIRCH_LEAVES);
+        assertTrue(grown, "Birch tree must grow via same-species compact fallback when vanilla generateTree fails");
+        assertEquals(Material.BIRCH_LOG, grid.getBlock(2, 64, 2));
+        assertEquals(Material.BIRCH_LOG, grid.getBlock(2, 65, 2));
+        assertNotEquals(MinionState.NO_SPACE, birch.getState());
+    }
+
+    private static org.bukkit.block.data.Ageable ageableProxy(Material mat, int initialAge) {
+        final int[] age = { initialAge };
+        return (org.bukkit.block.data.Ageable) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.block.data.Ageable.class.getClassLoader(),
+                new Class<?>[] { org.bukkit.block.data.Ageable.class },
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getAge" -> age[0];
+                    case "setAge" -> {
+                        age[0] = (int) args[0];
+                        yield null;
+                    }
+                    case "getMaximumAge" -> 7;
+                    case "getMaterial" -> mat;
+                    default -> defaultValue(method.getReturnType());
+                });
+    }
+
     private static Object defaultValue(Class<?> type) {
         if (type == boolean.class)
             return false;
@@ -641,7 +769,14 @@ public class ForagingAndFarmingMinionsTest {
         }
 
         void setBlock(int x, int y, int z, Material mat) {
-            blocks.put(key(x, y, z), mat);
+            String k = key(x, y, z);
+            blocks.put(k, mat);
+            if (mat == Material.WHEAT || mat == Material.PUMPKIN_STEM || mat == Material.MELON_STEM
+                    || mat == Material.CARROTS || mat == Material.POTATOES) {
+                blockDataMap.put(k, ageableProxy(mat, 0));
+            } else {
+                blockDataMap.remove(k);
+            }
         }
 
         void setBlock(int x, int y, int z, Material mat, org.bukkit.block.data.BlockData data) {

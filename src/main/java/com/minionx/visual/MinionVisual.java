@@ -110,6 +110,9 @@ public class MinionVisual {
             // Equipment safety and zero drops are strictly enforced by MinionInteractListener.
         });
 
+        if (stand == null) {
+            return null;
+        }
         minion.setArmorStandId(stand.getUniqueId());
         minion.setCachedArmorStand(stand);
         minion.resetVisualPoseTracking();
