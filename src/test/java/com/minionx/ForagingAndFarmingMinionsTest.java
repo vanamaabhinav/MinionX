@@ -662,20 +662,38 @@ public class ForagingAndFarmingMinionsTest {
                     "Wheat minion must finish filling all 24 spots before harvesting");
         }
 
-        // Now all 24 spots must be FARMLAND + WHEAT
+        // Next 4 ticks MUST mature all 4 newly planted wheat to max age (7) before harvesting!
+        for (int t = 0; t < 4; t++) {
+            minion.setLastActionTime(0L);
+            tickTask.tickMinion(minion);
+            assertEquals(0, minion.getTotalStoredCount(),
+                    "Wheat minion must grow all 24 wheat to max age before starting harvest");
+        }
+
+        // Now all 24 spots must be FARMLAND + max-age (7) WHEAT
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx == 0 && dz == 0)
                     continue;
                 assertEquals(Material.FARMLAND, grid.getBlock(dx, 63, dz));
                 assertEquals(Material.WHEAT, grid.getBlock(dx, 64, dz));
+                org.bukkit.block.data.Ageable ag = (org.bukkit.block.data.Ageable) grid.world.getBlockAt(dx, 64, dz).getBlockData();
+                assertEquals(7, ag.getAge(), "All 24 wheat must reach max growth state (age 7) before first harvest");
             }
         }
 
-        // Next tick harvests cleanly
+        // Next tick harvests #1 cleanly, then replants, then harvests #2 (2-action steady state)
         minion.setLastActionTime(0L);
         tickTask.tickMinion(minion);
         assertEquals(1, minion.getTotalHarvested());
+
+        minion.setLastActionTime(0L);
+        tickTask.tickMinion(minion);
+        assertEquals(1, minion.getTotalHarvested(), "Second steady action replants harvested spot");
+
+        minion.setLastActionTime(0L);
+        tickTask.tickMinion(minion);
+        assertEquals(2, minion.getTotalHarvested(), "Third steady action harvests again (2-action cadence)");
     }
 
     @Test

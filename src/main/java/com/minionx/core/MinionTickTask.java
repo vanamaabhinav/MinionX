@@ -951,7 +951,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Fill-First: fill every valid dirt/soil spot before entering Harvest <-> Replant steady state
+        // Setup / Fill-First: till all dirt, plant all spots, and grow every planted crop
+        // to max age before starting the 2-action Harvest <-> Replant steady state
         if (!untilledDirt.isEmpty()) {
             tillAndPlantSoilCrop(minion, getRandomElement(untilledDirt), cropMat);
             return;
@@ -962,13 +963,17 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
+        if (!growingCrops.isEmpty() && (minion.getTotalHarvested() == 0 || growingCrops.size() > 1)) {
+            matureCropFallback(minion, getRandomElement(growingCrops));
+            return;
+        }
+
         if (!matureCrops.isEmpty()) {
             harvestSoilCrop(minion, getRandomElement(matureCrops), def);
             return;
         }
 
-        // Stall fallback when all spots are planted and none mature yet (e.g.
-        // randomTickSpeed = 0)
+        // Fallback if only 1 growing crop exists and none are mature yet
         if (!growingCrops.isEmpty()) {
             matureCropFallback(minion, getRandomElement(growingCrops));
             return;
@@ -1143,6 +1148,11 @@ public class MinionTickTask extends BukkitRunnable {
             }
             target.setType(stemMat);
             finishCycleState(minion, true);
+            return;
+        }
+
+        if (!growingStems.isEmpty() && (minion.getTotalHarvested() == 0 || growingStems.size() > 1)) {
+            matureCropFallback(minion, getRandomElement(growingStems));
             return;
         }
 
