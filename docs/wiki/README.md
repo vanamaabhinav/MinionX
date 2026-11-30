@@ -18,10 +18,10 @@ layout:
     visible: true
 ---
 
-# MinionX Official Wiki (`v1.0.4`)
+# MinionX Official Wiki (`v1.0.5`)
 
 {% hint style="success" %}
-**Built for Server Owners & Players (`v1.0.4`):** Every feature works through both live **In-Game Studios (`/minionx`)** and clean modular YAML files, engineered for lag-free Paper servers (`~720 KB` lightweight plugin) with automatic YAML, SQLite, or MySQL data saving.
+**Built for Server Owners & Players (`v1.0.5`):** Every feature works through both live **In-Game Studios (`/minionx`)** and clean modular YAML files, engineered for lag-free Paper servers (`~720 KB` lightweight plugin) with automatic YAML, SQLite, or MySQL data saving.
 {% endhint %}
 
 ---

@@ -117,19 +117,19 @@ public class PhaseTwoCustomItemsAndTiersTest {
     }
 
     @Test
-    @DisplayName("Release versioning should strictly adhere to v1.0.4 for deployment")
+    @DisplayName("Release versioning should strictly adhere to v1.0.5 for deployment")
     void testReleaseVersioning() throws Exception {
         // Check plugin.yml
         File pluginYml = new File("src/main/resources/plugin.yml");
         assertTrue(pluginYml.exists());
         String pluginContent = Files.readString(pluginYml.toPath());
-        assertTrue(pluginContent.contains("version: 1.0.4"), "plugin.yml version should be 1.0.4");
+        assertTrue(pluginContent.contains("version: 1.0.5"), "plugin.yml version should be 1.0.5");
 
         // Check pom.xml
         File pomXml = new File("pom.xml");
         assertTrue(pomXml.exists());
         String pomContent = Files.readString(pomXml.toPath());
-        assertTrue(pomContent.contains("<version>1.0.4</version>"), "pom.xml version should be 1.0.4");
+        assertTrue(pomContent.contains("<version>1.0.5</version>"), "pom.xml version should be 1.0.5");
     }
 
     @Test

@@ -13,14 +13,14 @@ MinionX exposes a public static API (`com.minionx.api.MinionXAPI`) and Bukkit ev
 
 ## 1. Local Plugin JAR & `plugin.yml` Setup
 
-MinionX is distributed directly as `MinionX-1.0.4.jar` via [BuiltByBit](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/). Reference the downloaded plugin JAR locally inside your project build:
+MinionX is distributed directly as `MinionX-1.0.5.jar` via [BuiltByBit](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/). Reference the downloaded plugin JAR locally inside your project build:
 
 {% tabs %}
 {% tab title="Maven (Local JAR)" %}
-Install `MinionX-1.0.4.jar` once into your local `.m2` repository:
+Install `MinionX-1.0.5.jar` once into your local `.m2` repository:
 
 ```bash
-mvn install:install-file -Dfile=libs/MinionX-1.0.4.jar -DgroupId=com.minionx -DartifactId=MinionX -Dversion=1.0.4 -Dpackaging=jar
+mvn install:install-file -Dfile=libs/MinionX-1.0.5.jar -DgroupId=com.minionx -DartifactId=MinionX -Dversion=1.0.5 -Dpackaging=jar
 ```
 
 Then declare a `provided` dependency in `pom.xml`:
@@ -29,30 +29,30 @@ Then declare a `provided` dependency in `pom.xml`:
 <dependency>
     <groupId>com.minionx</groupId>
     <artifactId>MinionX</artifactId>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
     <scope>provided</scope>
 </dependency>
 ```
 
-*(Alternatively, for quick self-contained builds without `.m2` install, use `<scope>system</scope>` and `<systemPath>${project.basedir}/libs/MinionX-1.0.4.jar</systemPath>`.)*
+*(Alternatively, for quick self-contained builds without `.m2` install, use `<scope>system</scope>` and `<systemPath>${project.basedir}/libs/MinionX-1.0.5.jar</systemPath>`.)*
 {% endtab %}
 
 {% tab title="Gradle (Groovy DSL)" %}
-Place `MinionX-1.0.4.jar` inside your project's `libs/` folder and add to `build.gradle`:
+Place `MinionX-1.0.5.jar` inside your project's `libs/` folder and add to `build.gradle`:
 
 ```groovy
 dependencies {
-    compileOnly files("libs/MinionX-1.0.4.jar")
+    compileOnly files("libs/MinionX-1.0.5.jar")
 }
 ```
 {% endtab %}
 
 {% tab title="Gradle (Kotlin DSL)" %}
-Place `MinionX-1.0.4.jar` inside your project's `libs/` folder and add to `build.gradle.kts`:
+Place `MinionX-1.0.5.jar` inside your project's `libs/` folder and add to `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/MinionX-1.0.4.jar"))
+    compileOnly(files("libs/MinionX-1.0.5.jar"))
 }
 ```
 {% endtab %}
@@ -182,7 +182,7 @@ Low-level architectural specifications kept here for plugin developers and netwo
 
 - **Scheduler Dispatch Budget:** Loaded minions run inside a bounded generational priority queue capped at **`2.0ms` (`2_000_000 ns`)** per server tick; any excess dispatches defer smoothly to the following tick.
 - **Display Entity Optimization (`TARGETED` Mode):** Holograms set the Display entity view-range scalar to `0.1f`, relying on client distance clipping with zero server raycast overhead.
-- **Runtime `libraries:` (`plugin.yml`):** Paper downloads `com.zaxxer:HikariCP:5.1.0` and `com.mysql:mysql-connector-j:8.4.0` at boot, keeping `MinionX-1.0.4.jar` shaded at `~720 KB` (`719.9 KiB`; `bStats` `3.2.1` relocated).
+- **Runtime `libraries:` (`plugin.yml`):** Paper downloads `com.zaxxer:HikariCP:5.1.0` and `com.mysql:mysql-connector-j:8.4.0` at boot, keeping `MinionX-1.0.5.jar` lightweight (`bStats` `3.2.1` relocated).
 - **SQLite WAL Pragmas (`storage.type: SQLITE`):** Applies `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`, and `PRAGMA busy_timeout=5000;` over a single pooled HikariCP connection; `/minion backup` executes online `VACUUM INTO`.
 - **MySQL 8 / MariaDB JDBC Parameters (`storage.type: MYSQL`):** Builds `?useSSL=<storage.mysql.use-ssl>&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf8&serverTimezone=UTC` with prepared-statement caching (`cachePrepStmts=true`, `prepStmtCacheSize=250`, `prepStmtCacheSqlLimit=2048`). Dedicate one isolated schema per server instance.
 - **Schema v4 Persistence (7 Tables):** `minions` (placed state, coordinates, loadout, coins, progress), `minion_items` (slot-indexed minion & chest items), `minion_pending_operations` (escrow & payout journal), `minion_tombstones` (removal resurrection fence), `minion_player_limits` (persistent bonus slots), `minion_pending_storage_purges` (queued unloaded chest cleanup), and `minion_schema_version` (migration tracker).

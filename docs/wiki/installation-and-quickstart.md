@@ -28,13 +28,13 @@ MinionX is built for Paper-based Minecraft servers with lag-free minion scheduli
 
 {% stepper %}
 {% step %}
-### Download `MinionX-1.0.4.jar`
+### Download `MinionX-1.0.5.jar`
 Download the latest release from [BuiltByBit](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/).
 {% endstep %}
 
 {% step %}
 ### Drop Into `plugins/`
-Place `MinionX-1.0.4.jar` inside your server's `plugins/` folder *(always keep a backup before upgrading major versions)*.
+Place `MinionX-1.0.5.jar` inside your server's `plugins/` folder *(always keep a backup before upgrading major versions)*.
 {% endstep %}
 
 {% step %}

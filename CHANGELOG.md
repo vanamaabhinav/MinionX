@@ -4,6 +4,28 @@ All notable changes to **MinionX** are documented in this file.
 
 ---
 
+## [1.0.5] - 2026-11-30
+
+### Grounded Overview for Buyers & Server Owners
+> **MinionX v1.0.5** upgrades minion animations, sounds, and particle effects for every archetype (Mining, Foraging, Farming, and Combat), adds a drooping idle posture when minions pause, eliminates wasted animation work in empty chunks, and introduces a redesigned wiki with a dedicated Commands, Permissions & Placeholders reference page plus step-by-step recovery and storage guides.
+
+---
+
+### Added
+* **Archetype-Specific Animations, Sounds & Particles:** Combat minions now perform weapon slash sweeps with sweep/crit effects instead of stone-breaking sounds and spawn mobs with soft puff particles; Foraging minions play clean wood/sapling effects; Farming minions play till, crop harvest, and crop growth sprinkle animations.
+* **Target Head Tilt & Sleeping Idle Posture:** Active minions tilt their heads down naturally toward ground targets during work cycles, and cleanly enter a drooping head posture when `FULL`, blocked (`NO SPACE`), or paused under global Quarantine (updating only when state changes, with zero extra packets while sleeping).
+* **New Wiki Reference Hub & Crash Recovery Guides:** Added a dedicated **Commands, Permissions & Placeholders** reference page, added real-world `/minion claim` overflow and `/minion recover` crash audit scenarios, expanded the buyer-friendly YAML / SQLite / MySQL setup guide, and simplified GitBook header branding (`MinionX`).
+
+### Changed
+* **Unobserved Chunk Animation Skipping & Rate Limiting:** Distance checks (`24` blocks) now run *before* rotation, pose changes, sound lookups, and particle spawning—skipping all animation work when no players are nearby—while combat sweep and crop sprinkle effects include a lightweight per-minion cooldown (`10` ticks).
+* **Cross-Version Sound & Particle Caching (`1.20.4 – 1.21+`):** Resolves and caches all animation sounds and particles once on server startup so missing or version-shifted entries are silently skipped with zero runtime errors.
+
+### Fixed
+* **Double-Sound & Toggle Bypass Fixes:** Fixed tree chopping playing both stone and wood break sounds, and routed wood chopping and hoe tilling audio cleanly through the `settings.enable-sounds` toggle and `24`-block player culling check.
+* **Rapid Swing Reset Overlap & Rotation `NaN` Fix:** Added per-minion swing tracking so rapid high-tier minions no longer have their arm reset prematurely mid-swing, fixed wraparound angle comparisons across `-180°/+180°`, and prevented invalid rotation math when a mob stands directly on top of a minion.
+
+---
+
 ## [1.0.4] - 2026-11-30
 
 ### Grounded Overview for Buyers & Server Owners

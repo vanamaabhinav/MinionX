@@ -7,7 +7,7 @@
 [![Paper](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Pufferfish-00a8ff?style=for-the-badge&logo=curseforge)](https://papermc.io)
 [![Minecraft Version](https://img.shields.io/badge/Minecraft-1.20.4%20%E2%80%93%201.21+-brightgreen?style=for-the-badge&logo=minecraft)](https://www.minecraft.net)
 [![Java Version](https://img.shields.io/badge/Java-17%2B%20(17%20%2F%2021%20LTS)-orange?style=for-the-badge&logo=openjdk)](https://adoptium.net)
-[![Status](https://img.shields.io/badge/Release-v1.0.4-blueviolet?style=for-the-badge)](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/updates)
+[![Status](https://img.shields.io/badge/Release-v1.0.5-blueviolet?style=for-the-badge)](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/updates)
 
 [Explore Full Wiki](docs/WIKI.md) • [BuiltByBit Store](https://builtbybit.com/resources/minionx-a-minion-for-every-grind.133285/) • [Discord Support](https://discord.gg/b8VeXPQmSQ)
 
@@ -206,7 +206,7 @@ Inside MinionX configuration files, context-specific placeholders are supported 
 
 ## Quick Start Guide
 
-1. **Install**: Drop `MinionX-1.0.4.jar` into your server's `plugins/` folder.
+1. **Install**: Drop `MinionX-1.0.5.jar` into your server's `plugins/` folder.
 2. **Start**: Start your server running Paper / Purpur 1.20.4 or newer (Java 17+ required; Java 21 for MC 1.20.5+; Paper downloads database pool/MySQL libraries on first boot via `plugin.yml`).
 3. **Deploy**:
    ```bash
