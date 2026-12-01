@@ -394,7 +394,7 @@ public class MinionTickTask extends BukkitRunnable {
         Material targetBlock = def.getTargetBlock();
 
         for (Block block : workingBlocks) {
-            if (isStorageBlock(block, minion)) {
+            if (isUnsafeSpotForMinionWork(block, minion)) {
                 continue;
             }
             Material type = block.getType();
@@ -1660,7 +1660,7 @@ public class MinionTickTask extends BukkitRunnable {
         int foreignObstructions = 0;
 
         for (Block b : working) {
-            if (isStorageBlock(b, minion) || isStorageBlock(b.getRelative(BlockFace.DOWN), minion)) {
+            if (isUnsafeSpotForMinionWork(b, minion)) {
                 continue;
             }
             if (b.getType().isAir() || !b.getType().isSolid()) {
@@ -1950,7 +1950,11 @@ public class MinionTickTask extends BukkitRunnable {
             return true;
         }
         Block below = block.getRelative(BlockFace.DOWN);
-        return below.getType() != Material.BARREL && isStorageBlock(below, minion);
+        Material belowType = below.getType();
+        if (belowType == Material.CHEST || belowType == Material.TRAPPED_CHEST || belowType == Material.ENDER_CHEST) {
+            return true;
+        }
+        return belowType != Material.BARREL && isStorageBlock(below, minion);
     }
 
     /**

@@ -830,6 +830,97 @@ public class ForagingAndFarmingMinionsTest {
         assertEquals(1, cane.getTotalHarvested());
     }
 
+    @Test
+    public void testMinionStorageChestsAndLidClearanceNeverOverwritten() {
+        MinionRegistry.load();
+        com.minionx.core.MinionManager manager = new com.minionx.core.MinionManager();
+        com.minionx.core.MinionTickTask tickTask = new com.minionx.core.MinionTickTask(manager);
+
+        // 1. Pumpkin Minion with linked CHEST at (1,64,0) and buried CHEST at (-1,63,0) surrounded by stems
+        FakeWorldGrid stemGrid = new FakeWorldGrid();
+        Location pumpkinLoc = new Location(stemGrid.world, 0, 64, 0);
+        com.minionx.core.Minion pumpkin = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, pumpkinLoc);
+        pumpkin.setCustomDefinitionId("pumpkin");
+        Location linkedChest = new Location(stemGrid.world, 1, 64, 0);
+        pumpkin.linkStorage(linkedChest, "small_storage");
+        manager.register(pumpkin);
+
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                stemGrid.setBlock(dx, 63, dz, Material.DIRT);
+            }
+        }
+        stemGrid.setBlock(1, 64, 0, Material.CHEST);
+        stemGrid.setBlock(-1, 63, 0, Material.CHEST);
+        // Pre-place 6 mature stems directly adjacent to (1,64,0) and (-1,64,0)
+        int[][] stemCoords = { {1, 1}, {1, -1}, {2, 0}, {-1, 1}, {-1, -1}, {-2, 0} };
+        for (int[] sc : stemCoords) {
+            stemGrid.setBlock(sc[0], 63, sc[1], Material.FARMLAND);
+            stemGrid.setBlock(sc[0], 64, sc[1], Material.PUMPKIN_STEM, ageableProxy(Material.PUMPKIN_STEM, 7));
+        }
+
+        for (int i = 0; i < 25; i++) {
+            pumpkin.setLastActionTime(0L);
+            tickTask.tickMinion(pumpkin);
+            assertEquals(Material.CHEST, stemGrid.getBlock(1, 64, 0),
+                    "Fruit spawning must never overwrite linked storage CHEST");
+            assertEquals(Material.CHEST, stemGrid.getBlock(-1, 63, 0),
+                    "Ground under farm must never overwrite chest at Y-1");
+            assertEquals(Material.AIR, stemGrid.getBlock(-1, 64, 0),
+                    "Chest lid clearance at Y+1 must stay AIR");
+        }
+        assertTrue(pumpkin.getTotalStoredCount() > 0, "Pumpkin minion should still harvest normally around storage");
+
+        // 2. Oak Foraging Minion compact/sapling growth must preserve storage at (1,64,0) and lid AIR at (1,65,0)
+        FakeWorldGrid oakGrid = new FakeWorldGrid();
+        Location oakLoc = new Location(oakGrid.world, 0, 64, 0);
+        com.minionx.core.Minion oak = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, oakLoc);
+        oak.setCustomDefinitionId("oak");
+        oak.linkStorage(new Location(oakGrid.world, 1, 64, 0), "small_storage");
+        manager.register(oak);
+
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                oakGrid.setBlock(dx, 63, dz, Material.DIRT);
+            }
+        }
+        oakGrid.setBlock(1, 64, 0, Material.CHEST);
+        for (int i = 0; i < 12; i++) {
+            oak.setLastActionTime(0L);
+            tickTask.tickMinion(oak);
+            assertEquals(Material.CHEST, oakGrid.getBlock(1, 64, 0),
+                    "Foraging minion must never overwrite storage chest");
+            assertEquals(Material.AIR, oakGrid.getBlock(1, 65, 0),
+                    "Foraging minion must preserve chest lid clearance");
+        }
+
+        // 3. Cobblestone Miner must protect buried chest lid and neighboring minion occupancy in working floor
+        FakeWorldGrid minerGrid = new FakeWorldGrid();
+        Location minerLoc = new Location(minerGrid.world, 0, 64, 0);
+        com.minionx.core.Minion miner = new com.minionx.core.Minion(UUID.randomUUID(), UUID.randomUUID(), null, 1, minerLoc);
+        miner.setCustomDefinitionId("cobblestone");
+        Location minerChestBelowFloor = new Location(minerGrid.world, 1, 62, 0);
+        miner.linkStorage(minerChestBelowFloor, "small_storage");
+        manager.register(miner);
+
+        com.minionx.core.Minion neighbor = new com.minionx.core.Minion(
+                UUID.randomUUID(), UUID.randomUUID(), null, 1, new Location(minerGrid.world, -1, 63, 0));
+        neighbor.setCustomDefinitionId("cobblestone");
+        manager.register(neighbor);
+
+        minerGrid.setBlock(1, 62, 0, Material.CHEST);
+        for (int i = 0; i < 30; i++) {
+            miner.setLastActionTime(0L);
+            tickTask.tickMinion(miner);
+            assertEquals(Material.AIR, minerGrid.getBlock(1, 63, 0),
+                    "Miner must not place solid stone directly above a chest lid");
+            assertEquals(Material.AIR, minerGrid.getBlock(-1, 63, 0),
+                    "Miner must not place solid stone onto neighboring minion block");
+        }
+    }
+
     private static org.bukkit.block.data.Ageable ageableProxy(Material mat, int initialAge) {
         final int[] age = { initialAge };
         return (org.bukkit.block.data.Ageable) java.lang.reflect.Proxy.newProxyInstance(
