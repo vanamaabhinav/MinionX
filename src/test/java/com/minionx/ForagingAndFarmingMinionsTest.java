@@ -427,8 +427,8 @@ public class ForagingAndFarmingMinionsTest {
         minion.setCustomDefinitionId("pumpkin");
         manager.register(minion);
 
-        // Fill all 5x5 ground with farmland and pre-place stem cap so only fruit
-        // harvest can fire
+        // Fill all 5x5 ground with farmland and pre-place maxStems (6) attached stems + 1 fruit
+        // so setup is complete and only steady-state fruit harvest can fire
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx == 0 && dz == 0)
@@ -437,7 +437,13 @@ public class ForagingAndFarmingMinionsTest {
             }
         }
         grid.setBlock(1, 64, 1, Material.ATTACHED_PUMPKIN_STEM, attachedData);
+        grid.setBlock(-1, 64, -1, Material.ATTACHED_PUMPKIN_STEM, attachedData);
+        grid.setBlock(-2, 64, -1, Material.ATTACHED_PUMPKIN_STEM, attachedData);
+        grid.setBlock(-1, 64, 1, Material.ATTACHED_PUMPKIN_STEM, attachedData);
+        grid.setBlock(-2, 64, 2, Material.ATTACHED_PUMPKIN_STEM, attachedData);
+        grid.setBlock(1, 64, -2, Material.ATTACHED_PUMPKIN_STEM, attachedData);
         grid.setBlock(2, 64, 1, Material.PUMPKIN);
+        minion.setTotalHarvested(1);
         minion.setLastActionWasPlace(true);
 
         tickTask.tickStemCropMinion(minion, MinionRegistry.get("pumpkin"), Material.PUMPKIN);
@@ -607,15 +613,30 @@ public class ForagingAndFarmingMinionsTest {
             }
         }
 
-        // Tick 20 times -> must till/plant 6 stems, mature them, spawn PUMPKIN onto
-        // adjacent Dirt/Grass, and harvest!
-        for (int i = 0; i < 20; i++) {
+        // First 12 ticks must plant all 6 stems and mature all 6 stems to max age (7) with 0 premature harvests
+        for (int i = 0; i < 12; i++) {
+            minion.setLastActionTime(0L);
+            tickTask.tickMinion(minion);
+            assertEquals(0, minion.getTotalHarvested(), "Stems must plant and mature before harvesting");
+            assertNotEquals(MinionState.NO_SPACE, minion.getState());
+        }
+
+        // Produce pumpkins next to mature stems BEFORE entering the Harvest <-> Spawn loop
+        boolean firstHarvestSeen = false;
+        for (int i = 0; i < 12; i++) {
+            int beforeHarvest = minion.getTotalHarvested();
             minion.setLastActionTime(0L);
             tickTask.tickMinion(minion);
             assertNotEquals(MinionState.NO_SPACE, minion.getState(),
                     "Stem minion must never stall in NO_SPACE on plain dirt");
+            if (!firstHarvestSeen && minion.getTotalHarvested() > beforeHarvest) {
+                firstHarvestSeen = true;
+                long pumpkinsRemaining = grid.blocks.values().stream().filter(m -> m == Material.PUMPKIN).count();
+                assertTrue(pumpkinsRemaining >= 1,
+                        "Multiple stems must have produced pumpkins before the first harvest starts");
+            }
         }
-        assertTrue(minion.getTotalStoredCount() > 0, "Pumpkin minion on plain dirt must produce pumpkins cleanly");
+        assertTrue(minion.getTotalStoredCount() > 0, "Pumpkin minion on plain dirt must enter harvest loop cleanly");
     }
 
     @Test

@@ -1107,16 +1107,7 @@ public class MinionTickTask extends BukkitRunnable {
         int maxStems = Math.max(6, cropSpots.size() / 4); // Scales cleanly: 6 (5x5), 12 (7x7), 20 (9x9)
         int totalStems = matureStems.size() + growingStems.size();
 
-        if (!fruitBlocks.isEmpty() && (minion.wasLastActionPlace() || adjacentFruitSpots.isEmpty())) {
-            Block target = getRandomElement(fruitBlocks);
-            MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to normal stem at age 7
-            target.setType(Material.AIR, true);
-            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
-            finishCycleState(minion, false);
-            return;
-        }
-
+        // Setup Step 1: Till and plant all stems up to maxStems first
         if (totalStems < maxStems && (!untilledStemSoil.isEmpty() || !openFarmland.isEmpty())) {
             Block target = !untilledStemSoil.isEmpty()
                     ? getRandomElement(untilledStemSoil)
@@ -1137,13 +1128,46 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
+        // Setup Step 2: Mature all planted stems to max age (7) before producing or harvesting fruits
         if (!growingStems.isEmpty() && (minion.getTotalHarvested() == 0 || growingStems.size() > 1)) {
             matureCropFallback(minion, getRandomElement(growingStems));
             return;
         }
 
-        if (!adjacentFruitSpots.isEmpty()) {
-            Block target = getRandomElement(adjacentFruitSpots);
+        // Setup Step 3: Ensure every mature stem produces an adjacent fruit before entering the steady harvest loop
+        List<Block> stemsNeedingFruit = new ArrayList<>();
+        for (Block stem : matureStems) {
+            if (!isOrthogonallyAdjacentToAny(stem, fruitBlocks)) {
+                stemsNeedingFruit.add(stem);
+            }
+        }
+        List<Block> setupFruitSpots = new ArrayList<>();
+        for (Block open : openFruitGrounds) {
+            if (isOrthogonallyAdjacentToAny(open, stemsNeedingFruit)) {
+                setupFruitSpots.add(open);
+            }
+        }
+        if (!setupFruitSpots.isEmpty() && minion.getTotalHarvested() == 0) {
+            Block target = getRandomElement(setupFruitSpots);
+            target.setType(fruitMat);
+            MinionAnimation.playFarmingPlantAnimation(minion, target);
+            finishCycleState(minion, true);
+            return;
+        }
+
+        // Steady-State Loop: Harvest ripe fruit <-> Spawn new fruit beside mature stem
+        if (!fruitBlocks.isEmpty() && (minion.wasLastActionPlace() || adjacentFruitSpots.isEmpty())) {
+            Block target = getRandomElement(fruitBlocks);
+            MinionAnimation.playFarmingHarvestAnimation(minion, target);
+            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to normal stem at age 7
+            target.setType(Material.AIR, true);
+            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
+            finishCycleState(minion, false);
+            return;
+        }
+
+        if (!setupFruitSpots.isEmpty() || !adjacentFruitSpots.isEmpty()) {
+            Block target = getRandomElement(!setupFruitSpots.isEmpty() ? setupFruitSpots : adjacentFruitSpots);
             target.setType(fruitMat);
             MinionAnimation.playFarmingPlantAnimation(minion, target);
             finishCycleState(minion, true);
