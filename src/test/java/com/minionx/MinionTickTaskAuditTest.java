@@ -16,7 +16,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -126,6 +129,103 @@ public class MinionTickTaskAuditTest {
         assertTrue(assertDoesNotThrow(() -> task.tickMinion(zombie)),
                 "Combat tick must use injected config and guard Bukkit.getEntity without MinionX.getInstance()");
         assertEquals(1, zombie.getTotalHarvested(), "Headless fallback harvest should succeed cleanly");
+    }
+
+    @Test
+    public void testB4SingleDialogueRollPerActionAcrossPlaceAndHarvest() {
+        AtomicLong now = new AtomicLong(1_000_000L);
+        AtomicInteger rngCalls = new AtomicInteger(0);
+        Map<String, Material> grid = new HashMap<>();
+        Location origin = gridOrigin(grid);
+
+        MinionManager manager = new MinionManager();
+        MinionTickTask task = new MinionTickTask(manager, YamlConfiguration::new, now::get, () -> {
+            rngCalls.incrementAndGet();
+            return 99;
+        });
+
+        Minion cobble = new Minion(UUID.randomUUID(), UUID.randomUUID(), MinionType.COBBLESTONE, 1, origin);
+        cobble.setLastActionTime(0L);
+        manager.register(cobble);
+
+        // Pre-fill all working floor spots except (1, 63, 0) so tick 1 places and tick 2 harvests
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                grid.put(dx + ":63:" + dz, Material.COBBLESTONE);
+            }
+        }
+        grid.put("1:63:0", Material.AIR);
+
+        assertTrue(task.tickMinion(cobble));
+        assertEquals(1, rngCalls.get(), "Place tick must roll dialogue RNG exactly once");
+
+        now.addAndGet(30_000L);
+        assertTrue(task.tickMinion(cobble));
+        assertEquals(1, cobble.getTotalHarvested(), "Second tick must execute harvest");
+        assertEquals(2, rngCalls.get(),
+                "Harvest tick must roll dialogue RNG exactly once (no second roll in awardCustomDropList)");
+    }
+
+    private static Location gridOrigin(Map<String, Material> blocks) {
+        UUID worldId = UUID.randomUUID();
+        World world = (World) Proxy.newProxyInstance(
+                World.class.getClassLoader(),
+                new Class<?>[] { World.class },
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUID" -> worldId;
+                    case "getName" -> "audit_grid_world";
+                    case "isChunkLoaded" -> true;
+                    case "getBlockAt" -> {
+                        if (args != null && args.length == 1 && args[0] instanceof Location l) {
+                            yield gridBlockProxy(proxy, blocks, l.getBlockX(), l.getBlockY(), l.getBlockZ());
+                        }
+                        if (args != null && args.length == 3) {
+                            yield gridBlockProxy(proxy, blocks, (int) args[0], (int) args[1], (int) args[2]);
+                        }
+                        yield gridBlockProxy(proxy, blocks, 0, 64, 0);
+                    }
+                    case "getNearbyEntities", "getPlayers" -> java.util.List.of();
+                    case "equals" -> args != null && args.length == 1 && args[0] == proxy;
+                    case "hashCode" -> worldId.hashCode();
+                    default -> defaultValue(method.getReturnType());
+                });
+        return new Location(world, 0, 64, 0);
+    }
+
+    private static Block gridBlockProxy(Object world, Map<String, Material> blocks, int x, int y, int z) {
+        String key = x + ":" + y + ":" + z;
+        return (Block) Proxy.newProxyInstance(
+                Block.class.getClassLoader(),
+                new Class<?>[] { Block.class },
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getX" -> x;
+                    case "getY" -> y;
+                    case "getZ" -> z;
+                    case "getType" -> blocks.getOrDefault(key, Material.AIR);
+                    case "setType" -> {
+                        blocks.put(key, (Material) args[0]);
+                        yield null;
+                    }
+                    case "isReplaceable" -> blocks.getOrDefault(key, Material.AIR).isAir()
+                            || blocks.getOrDefault(key, Material.AIR) == Material.WATER
+                            || blocks.getOrDefault(key, Material.AIR) == Material.LAVA
+                            || blocks.getOrDefault(key, Material.AIR) == Material.SEAGRASS
+                            || blocks.getOrDefault(key, Material.AIR) == Material.SNOW
+                            || blocks.getOrDefault(key, Material.AIR) == Material.SHORT_GRASS;
+                    case "getWorld" -> world;
+                    case "getRelative" -> {
+                        if (args != null && args.length == 1 && args[0] instanceof org.bukkit.block.BlockFace f) {
+                            yield gridBlockProxy(world, blocks, x + f.getModX(), y + f.getModY(), z + f.getModZ());
+                        }
+                        if (args != null && args.length == 3) {
+                            yield gridBlockProxy(world, blocks, x + (int) args[0], y + (int) args[1], z + (int) args[2]);
+                        }
+                        yield proxy;
+                    }
+                    case "getLocation" -> new Location((World) world, x, y, z);
+                    default -> defaultValue(method.getReturnType());
+                });
     }
 
     private static Location loadedLocation() {

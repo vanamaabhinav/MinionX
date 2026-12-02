@@ -1838,8 +1838,6 @@ public class MinionTickTask extends BukkitRunnable {
         }
         minion.incrementHarvested(harvestCount);
         minion.addStoredXp(event.getXpGained());
-
-        triggerOccasionalDialogue(minion);
     }
 
     private void executePlace(Minion minion, Block target, Material placeMat) {
@@ -2028,7 +2026,7 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         // 5% chance per tick to speak
-        if (java.util.concurrent.ThreadLocalRandom.current().nextInt(100) >= 5) {
+        if (randomPercentSupplier.getAsInt() >= 5) {
             return;
         }
 
