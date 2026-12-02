@@ -167,6 +167,77 @@ public class MinionTickTaskAuditTest {
                 "Harvest tick must roll dialogue RNG exactly once (no second roll in awardCustomDropList)");
     }
 
+    @Test
+    public void testMinerPreservesUtilityAndDecorationAndReplacesNaturalClutter() {
+        AtomicLong now = new AtomicLong(1_000_000L);
+        Map<String, Material> grid = new HashMap<>();
+        Location origin = gridOrigin(grid);
+
+        MinionManager manager = new MinionManager();
+        MinionTickTask task = new MinionTickTask(manager, YamlConfiguration::new, now::get, () -> 99);
+
+        Minion cobble = new Minion(UUID.randomUUID(), UUID.randomUUID(), MinionType.COBBLESTONE, 1, origin);
+        cobble.setLastActionTime(0L);
+        manager.register(cobble);
+
+        // Pre-fill floor with cobblestone except protected & replaceable test tiles
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                grid.put(dx + ":63:" + dz, Material.COBBLESTONE);
+            }
+        }
+
+        // Protected blacklist items (must NOT be overwritten)
+        grid.put("-2:63:-2", Material.TORCH);
+        grid.put("-1:63:-2", Material.WALL_TORCH);
+        grid.put("0:63:-2", Material.OAK_SIGN);
+        grid.put("1:63:-2", Material.RAIL);
+        grid.put("2:63:-2", Material.OAK_BUTTON);
+        grid.put("-2:63:-1", Material.LEVER);
+        grid.put("-1:63:-1", Material.REDSTONE_WIRE);
+        grid.put("1:63:-1", Material.WHITE_CARPET);
+        grid.put("2:63:-1", Material.STONE_PRESSURE_PLATE);
+
+        // Replaceable non-blacklisted clutter (MUST be replaced with cobblestone)
+        grid.put("-2:63:2", Material.SEAGRASS);
+        grid.put("0:63:2", Material.SNOW);
+        grid.put("2:63:2", Material.WATER);
+
+        // 3 ticks must replace the 3 replaceable tiles (SEAGRASS, SNOW, WATER)
+        for (int i = 0; i < 3; i++) {
+            now.addAndGet(30_000L);
+            assertTrue(task.tickMinion(cobble));
+            assertEquals(0, cobble.getTotalHarvested(), "Replaceable clutter must be filled before mining");
+        }
+
+        assertEquals(Material.COBBLESTONE, grid.get("-2:63:2"), "Seagrass must be replaced");
+        assertEquals(Material.COBBLESTONE, grid.get("0:63:2"), "Snow layer must be replaced");
+        assertEquals(Material.COBBLESTONE, grid.get("2:63:2"), "Water must be replaced");
+
+        // Protected tiles must still remain untouched and trigger PARTIALLY_OBSTRUCTED
+        assertEquals(Material.TORCH, grid.get("-2:63:-2"));
+        assertEquals(Material.WALL_TORCH, grid.get("-1:63:-2"));
+        assertEquals(Material.OAK_SIGN, grid.get("0:63:-2"));
+        assertEquals(Material.RAIL, grid.get("1:63:-2"));
+        assertEquals(Material.OAK_BUTTON, grid.get("2:63:-2"));
+        assertEquals(Material.LEVER, grid.get("-2:63:-1"));
+        assertEquals(Material.REDSTONE_WIRE, grid.get("-1:63:-1"));
+        assertEquals(Material.WHITE_CARPET, grid.get("1:63:-1"));
+        assertEquals(Material.STONE_PRESSURE_PLATE, grid.get("2:63:-1"));
+        assertEquals(com.minionx.api.MinionState.PARTIALLY_OBSTRUCTED, cobble.getState(),
+                "Protected non-resource blocks should report PARTIALLY_OBSTRUCTED");
+
+        // Blacklist helper itself must reject protected types even regardless of isReplaceable()
+        assertTrue(MinionTickTask.isNeverOverwriteMinerBlock(Material.TORCH));
+        assertTrue(MinionTickTask.isNeverOverwriteMinerBlock(Material.WALL_TORCH));
+        assertTrue(MinionTickTask.isNeverOverwriteMinerBlock(Material.OAK_SIGN));
+        assertTrue(MinionTickTask.isNeverOverwriteMinerBlock(Material.RAIL));
+        assertFalse(MinionTickTask.isNeverOverwriteMinerBlock(Material.SEAGRASS));
+        assertFalse(MinionTickTask.isNeverOverwriteMinerBlock(Material.SNOW));
+        assertFalse(MinionTickTask.isNeverOverwriteMinerBlock(Material.WATER));
+    }
+
     private static Location gridOrigin(Map<String, Material> blocks) {
         UUID worldId = UUID.randomUUID();
         World world = (World) Proxy.newProxyInstance(

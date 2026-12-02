@@ -443,7 +443,7 @@ public class MinionTickTask extends BukkitRunnable {
             Material type = block.getType();
             if (isMatchingTargetBlock(type, targetBlock, minion)) {
                 resourceBlocks.add(block);
-            } else if (type.isAir() || !type.isSolid()) {
+            } else if (type.isAir() || (!isNeverOverwriteMinerBlock(type) && block.isReplaceable())) {
                 emptySpots.add(block);
             } else {
                 foreignObstructions++;
@@ -477,6 +477,29 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         setNoSpaceState(minion);
+    }
+
+    public static boolean isNeverOverwriteMinerBlock(Material type) {
+        if (type == null)
+            return true;
+        if (type == Material.TORCH || type == Material.WALL_TORCH
+                || type == Material.RAIL
+                || type == Material.LEVER
+                || type == Material.REDSTONE_WIRE || type == Material.REPEATER
+                || type == Material.COMPARATOR || type == Material.TRIPWIRE
+                || type == Material.TRIPWIRE_HOOK || type == Material.DAYLIGHT_DETECTOR
+                || type == Material.OBSERVER || type == Material.SCULK_SENSOR
+                || type == Material.CALIBRATED_SCULK_SENSOR || type == Material.LIGHTNING_ROD) {
+            return true;
+        }
+        String name = type.name();
+        return name.endsWith("_TORCH")
+                || name.endsWith("_WALL_TORCH")
+                || name.endsWith("_SIGN")
+                || name.endsWith("_RAIL")
+                || name.endsWith("_BUTTON")
+                || name.endsWith("_CARPET")
+                || name.endsWith("_PRESSURE_PLATE");
     }
 
     public static boolean isAdjacentToTreeOrSapling(Block block, List<Block> saplings, List<Block> logs) {
