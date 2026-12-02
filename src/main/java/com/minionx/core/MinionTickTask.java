@@ -4,6 +4,7 @@ import com.minionx.quarantine.QuarantineManager;
 
 import com.minionx.MinionX;
 import com.minionx.api.*;
+import com.minionx.core.tick.MinionWorkSafety;
 import com.minionx.hook.MythicMobsHook;
 
 import com.minionx.visual.MinionAnimation;
@@ -480,65 +481,16 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public static boolean isNeverOverwriteMinerBlock(Material type) {
-        if (type == null)
-            return true;
-        if (type == Material.TORCH || type == Material.WALL_TORCH
-                || type == Material.RAIL
-                || type == Material.LEVER
-                || type == Material.REDSTONE_WIRE || type == Material.REPEATER
-                || type == Material.COMPARATOR || type == Material.TRIPWIRE
-                || type == Material.TRIPWIRE_HOOK || type == Material.DAYLIGHT_DETECTOR
-                || type == Material.OBSERVER || type == Material.SCULK_SENSOR
-                || type == Material.CALIBRATED_SCULK_SENSOR || type == Material.LIGHTNING_ROD) {
-            return true;
-        }
-        String name = type.name();
-        return name.endsWith("_TORCH")
-                || name.endsWith("_WALL_TORCH")
-                || name.endsWith("_SIGN")
-                || name.endsWith("_RAIL")
-                || name.endsWith("_BUTTON")
-                || name.endsWith("_CARPET")
-                || name.endsWith("_PRESSURE_PLATE");
+        return MinionWorkSafety.isNeverOverwriteMinerBlock(type);
     }
 
     public static boolean isAdjacentToTreeOrSapling(Block block, List<Block> saplings, List<Block> logs) {
-        return isWithinTreeSpacing(block, saplings, logs, 1);
+        return MinionWorkSafety.isAdjacentToTreeOrSapling(block, saplings, logs);
     }
 
     public static boolean isWithinTreeSpacing(Block block, List<Block> saplings, List<Block> logs,
             int exclusionRadius) {
-        if (block == null)
-            return false;
-        int radius = Math.max(1, exclusionRadius);
-        int bx = block.getX();
-        int bz = block.getZ();
-
-        if (saplings != null) {
-            for (Block s : saplings) {
-                if (s == null)
-                    continue;
-                if (s.getWorld() != null && !s.getWorld().equals(block.getWorld()))
-                    continue;
-                if (Math.abs(s.getX() - bx) <= radius && Math.abs(s.getZ() - bz) <= radius) {
-                    return true;
-                }
-            }
-        }
-
-        if (logs != null) {
-            for (Block l : logs) {
-                if (l == null)
-                    continue;
-                if (l.getWorld() != null && !l.getWorld().equals(block.getWorld()))
-                    continue;
-                if (Math.abs(l.getX() - bx) <= radius && Math.abs(l.getZ() - bz) <= radius) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return MinionWorkSafety.isWithinTreeSpacing(block, saplings, logs, exclusionRadius);
     }
 
     /**
@@ -975,9 +927,7 @@ public class MinionTickTask extends BukkitRunnable {
                 if (groundType != Material.SOUL_SAND)
                     continue;
             } else {
-                if (groundType == Material.DIRT || groundType == Material.GRASS_BLOCK
-                        || groundType == Material.COARSE_DIRT || groundType == Material.ROOTED_DIRT
-                        || groundType == Material.PODZOL) {
+                if (MinionWorkSafety.isTillable(groundType)) {
                     if (clearableSurface) {
                         untilledDirt.add(cropBlock);
                     }
@@ -1035,11 +985,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private static boolean isReplaceableGroundCover(Material mat) {
-        if (mat == null) return false;
-        String name = mat.name();
-        return mat == Material.SHORT_GRASS || mat == Material.TALL_GRASS || mat == Material.FERN
-                || mat == Material.LARGE_FERN || mat == Material.DEAD_BUSH || mat == Material.SNOW
-                || name.equals("GRASS");
+        return MinionWorkSafety.isReplaceableGroundCover(mat);
     }
 
     private void tillAndPlantSoilCrop(Minion minion, Block target, Material cropMat) {
@@ -1134,9 +1080,7 @@ public class MinionTickTask extends BukkitRunnable {
                 continue;
             }
 
-            if (gMat == Material.DIRT || gMat == Material.GRASS_BLOCK
-                    || gMat == Material.COARSE_DIRT || gMat == Material.ROOTED_DIRT
-                    || gMat == Material.PODZOL || gMat == Material.MOSS_BLOCK) {
+            if (MinionWorkSafety.isValidFruitGround(gMat)) {
                 if (clearableSurface) {
                     untilledStemSoil.add(b);
                     // Vanilla stems grow Pumpkins/Melons onto Dirt/Grass directly as well as Farmland
@@ -1287,10 +1231,7 @@ public class MinionTickTask extends BukkitRunnable {
                 continue;
             }
             Block ground = b.getRelative(BlockFace.DOWN);
-            Material groundMat = ground.getType();
-            boolean validSoil = (groundMat == Material.DIRT || groundMat == Material.GRASS_BLOCK
-                    || groundMat == Material.SAND || groundMat == Material.RED_SAND)
-                    && hasAdjacentWater(ground);
+            boolean validSoil = MinionWorkSafety.isValidCaneGround(ground);
 
             if (!validSoil)
                 continue;
@@ -1912,9 +1853,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     public static boolean isSoilStatic(Material mat) {
-        return mat == Material.DIRT || mat == Material.GRASS_BLOCK || mat == Material.COARSE_DIRT
-                || mat == Material.PODZOL
-                || mat == Material.ROOTED_DIRT || mat == Material.MOSS_BLOCK;
+        return MinionWorkSafety.isSoilStatic(mat);
     }
 
     private boolean isStemCrop(Material mat) {
@@ -1926,12 +1865,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean hasAdjacentWater(Block ground) {
-        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
-            Material relative = ground.getRelative(face).getType();
-            if (relative == Material.WATER)
-                return true;
-        }
-        return false;
+        return MinionWorkSafety.hasAdjacentWater(ground);
     }
 
     private void updateObstructionState(Minion minion, boolean partiallyObstructed) {
@@ -1969,38 +1903,7 @@ public class MinionTickTask extends BukkitRunnable {
      * container types and DoubleChest halves).
      */
     private boolean isStorageBlock(Block block, Minion minion) {
-        if (block == null)
-            return false;
-        if (minion != null && minion.hasLinkedStorage() && minion.getLinkedStorageLocation() != null) {
-            Location sLoc = minion.getLinkedStorageLocation();
-            if (block.getWorld() != null && block.getWorld().equals(sLoc.getWorld())
-                    && block.getX() == sLoc.getBlockX()
-                    && block.getY() == sLoc.getBlockY()
-                    && block.getZ() == sLoc.getBlockZ()) {
-                return true;
-            }
-        }
-        if (minionManager != null && minionManager.isStorageBlock(block.getLocation())) {
-            return true;
-        }
-        if (org.bukkit.Bukkit.getServer() != null) {
-            if (block.getState() instanceof org.bukkit.block.TileState tile
-                    && tile.getPersistentDataContainer().has(
-                            com.minionx.listener.MinionStorageListener.STORAGE_BLOCK_KEY,
-                            org.bukkit.persistence.PersistentDataType.BYTE)) {
-                return true;
-            }
-            if (minionManager != null
-                    && block.getState() instanceof org.bukkit.block.Chest chest
-                    && chest.getInventory().getHolder() instanceof org.bukkit.block.DoubleChest doubleChest) {
-                Location otherHalf = com.minionx.listener.MinionStorageListener.resolveOtherDoubleChestHalf(doubleChest,
-                        block.getLocation());
-                if (otherHalf != null && minionManager.isStorageBlock(otherHalf)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return MinionWorkSafety.isStorageBlock(block, minion, minionManager);
     }
 
     /**
@@ -2009,31 +1912,18 @@ public class MinionTickTask extends BukkitRunnable {
      * directly above a non-Barrel storage chest.
      */
     private boolean isStorageClearanceBlocked(Block block, Minion minion) {
-        if (block == null)
-            return true;
-        if (isStorageBlock(block, minion)) {
-            return true;
-        }
-        Block below = block.getRelative(BlockFace.DOWN);
-        Material belowType = below.getType();
-        if (belowType == Material.CHEST || belowType == Material.TRAPPED_CHEST || belowType == Material.ENDER_CHEST) {
-            return true;
-        }
-        return belowType != Material.BARREL && isStorageBlock(below, minion);
+        return MinionWorkSafety.isStorageClearanceBlocked(block, minion, minionManager);
     }
 
     /**
      * Protects the 1x2 standing column of this minion and any neighboring minion.
      */
     private boolean isMinionOccupiedBlock(Block block) {
-        if (block == null || minionManager == null)
-            return false;
-        return minionManager.getMinionAt(block.getLocation()) != null
-                || minionManager.getMinionAt(block.getRelative(BlockFace.DOWN).getLocation()) != null;
+        return MinionWorkSafety.isMinionOccupiedBlock(block, minionManager);
     }
 
     private boolean isUnsafeSpotForMinionWork(Block block, Minion minion) {
-        return isStorageClearanceBlocked(block, minion) || isMinionOccupiedBlock(block);
+        return MinionWorkSafety.isUnsafeSpotForMinionWork(block, minion, minionManager);
     }
 
     private void triggerOccasionalDialogue(Minion minion) {
