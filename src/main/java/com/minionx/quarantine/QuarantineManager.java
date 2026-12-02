@@ -17,6 +17,7 @@ public class QuarantineManager {
 
     private static volatile boolean quarantined = false;
     private static volatile boolean runtimeAutoQuarantined = false;
+    private static volatile long quarantineExpiryMillis = 0L;
     private static boolean freezeTicks = false;
     private static BukkitTask autoRecoveryTask = null;
 
@@ -111,11 +112,16 @@ public class QuarantineManager {
         return freezeTicks;
     }
 
+    public static long getQuarantineExpiryMillis() {
+        return quarantineExpiryMillis;
+    }
+
     public static void engageRuntimeQuarantine(String reason) {
         if (runtimeAutoQuarantined) {
             return;
         }
         runtimeAutoQuarantined = true;
+        quarantineExpiryMillis = 0L;
         broadcastQuarantineChange(true, reason != null ? reason : "Automatic SQL Outage Protection");
     }
 
@@ -125,12 +131,18 @@ public class QuarantineManager {
         }
         runtimeAutoQuarantined = false;
         if (!quarantined) {
+            quarantineExpiryMillis = 0L;
             broadcastQuarantineChange(false, "Storage Health Auto-Recovery");
         }
     }
 
     public static void setQuarantined(boolean enabled) {
+        setQuarantined(enabled, 0L);
+    }
+
+    public static void setQuarantined(boolean enabled, long expiryMillis) {
         quarantined = enabled;
+        quarantineExpiryMillis = enabled && expiryMillis > 0L ? expiryMillis : 0L;
         if (!enabled) {
             runtimeAutoQuarantined = false;
         }
@@ -145,6 +157,9 @@ public class QuarantineManager {
         if (Bukkit.getServer() != null) {
             if (MinionX.getInstance() != null && MinionX.getInstance().getMinionManager() != null) {
                 for (com.minionx.core.Minion m : MinionX.getInstance().getMinionManager().getActiveLoadedMinions()) {
+                    if (!enabled) {
+                        m.advanceSchedulingGeneration();
+                    }
                     com.minionx.visual.MinionAnimation.syncStatusPose(m);
                 }
             }

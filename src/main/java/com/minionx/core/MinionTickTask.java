@@ -33,6 +33,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+import org.bukkit.configuration.file.FileConfiguration;
 
 /**
  * Global repeating task executing the autonomous action cycle for all active
@@ -64,13 +68,35 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private final MinionManager minionManager;
+    private final Supplier<FileConfiguration> configSupplier;
+    private final LongSupplier clock;
+    private final IntSupplier randomPercentSupplier;
     private final PriorityQueue<ScheduledMinion> actionQueue = new PriorityQueue<>();
     private final Set<UUID> queuedMinionIds = ConcurrentHashMap.newKeySet();
     private final SchedulerTelemetry telemetry = new SchedulerTelemetry();
     private long tickCounter = 0;
 
     public MinionTickTask(MinionManager minionManager) {
+        this(
+                minionManager,
+                () -> MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null,
+                System::currentTimeMillis,
+                () -> ThreadLocalRandom.current().nextInt(100));
+    }
+
+    public MinionTickTask(
+            MinionManager minionManager,
+            Supplier<FileConfiguration> configSupplier,
+            LongSupplier clock,
+            IntSupplier randomPercentSupplier) {
         this.minionManager = minionManager;
+        this.configSupplier = configSupplier != null
+                ? configSupplier
+                : () -> MinionX.getInstance() != null ? MinionX.getInstance().getConfig() : null;
+        this.clock = clock != null ? clock : System::currentTimeMillis;
+        this.randomPercentSupplier = randomPercentSupplier != null
+                ? randomPercentSupplier
+                : () -> ThreadLocalRandom.current().nextInt(100);
     }
 
     public SchedulerTelemetry getTelemetry() {
@@ -161,7 +187,7 @@ public class MinionTickTask extends BukkitRunnable {
             performCompaction();
         }
 
-        long now = System.currentTimeMillis();
+        long now = clock.getAsLong();
 
         while (!actionQueue.isEmpty()) {
             // Budget guards checked before every poll
@@ -240,6 +266,9 @@ public class MinionTickTask extends BukkitRunnable {
             // Re-schedule minion for next cycle if still active and not sleeping
             if (active.contains(minion) && !minion.isFullSleeping()) {
                 long nextDueTime = minion.getLastActionTime() + (long) (minion.getEffectiveActionDelay() * 1000L);
+                if (!executed && nextDueTime <= now) {
+                    nextDueTime = resolveUnexecutedBackoffDueTime(now);
+                }
                 actionQueue.offer(
                         new ScheduledMinion(minion.getMinionId(), nextDueTime, minion.getSchedulingGeneration()));
             } else {
@@ -249,6 +278,16 @@ public class MinionTickTask extends BukkitRunnable {
 
         long tickDuration = System.nanoTime() - startNanos;
         telemetry.recordTick(tickDuration, actionsExecuted, shedActions);
+    }
+
+    private long resolveUnexecutedBackoffDueTime(long now) {
+        if (QuarantineManager.isQuarantined()) {
+            long expiry = QuarantineManager.getQuarantineExpiryMillis();
+            if (expiry > now) {
+                return expiry;
+            }
+        }
+        return now + 1000L;
     }
 
     public boolean tickMinion(Minion minion) {
@@ -270,7 +309,7 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         // Check action cooldown
-        long now = System.currentTimeMillis();
+        long now = clock.getAsLong();
         long delayMillis = (long) (minion.getEffectiveActionDelay() * 1000L);
         long elapsed = now - minion.getLastActionTime();
         if (elapsed < delayMillis) {
@@ -303,9 +342,7 @@ public class MinionTickTask extends BukkitRunnable {
         // quarantine-freeze-ticks is enabled
         if (QuarantineManager.isQuarantined()) {
             MinionAnimation.syncStatusPose(minion);
-            org.bukkit.configuration.file.FileConfiguration qCfg = MinionX.getInstance() != null
-                    ? MinionX.getInstance().getConfig()
-                    : null;
+            FileConfiguration qCfg = configSupplier.get();
             if (qCfg != null && qCfg.getBoolean("settings.quarantine-freeze-ticks", false)) {
                 return false;
             }
@@ -552,7 +589,7 @@ public class MinionTickTask extends BukkitRunnable {
 
         // Filter plantable spots using per-species trunk spacing across the full soil
         // grid
-        long now = System.currentTimeMillis();
+        long now = clock.getAsLong();
         List<Block> nonAdjacentPlantable = new ArrayList<>();
         for (Block spot : plantableSpots) {
             if (!isWithinTreeSpacing(spot, saplingBlocks, logBlocks, exclusionRadius)
@@ -1685,7 +1722,7 @@ public class MinionTickTask extends BukkitRunnable {
                 minion.trackSpawnedMob(spawned.getUniqueId());
                 MinionAnimation.playCombatSpawnAnimation(minion, spawnLoc.getBlock());
                 minion.setLastActionWasPlace(true);
-                minion.setLastActionTime(System.currentTimeMillis());
+                minion.setLastActionTime(clock.getAsLong());
                 minion.setState(MinionState.IDLE);
                 MinionHologram.updateHologram(minion);
                 return;
@@ -1705,7 +1742,7 @@ public class MinionTickTask extends BukkitRunnable {
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
 
             minion.setLastActionWasPlace(false);
-            minion.setLastActionTime(System.currentTimeMillis());
+            minion.setLastActionTime(clock.getAsLong());
             minion.setState(MinionState.IDLE);
             MinionHologram.updateHologram(minion);
             return;
@@ -1715,7 +1752,7 @@ public class MinionTickTask extends BukkitRunnable {
         // WORKING & SHOW STATUS
         if (aliveTrackedMobs.size() >= cap && inRangeMobs.isEmpty()) {
             minion.setState(MinionState.NO_MOBS_IN_RANGE);
-            minion.setLastActionTime(System.currentTimeMillis());
+            minion.setLastActionTime(clock.getAsLong());
             MinionHologram.updateHologram(minion);
             return;
         }
@@ -1733,7 +1770,7 @@ public class MinionTickTask extends BukkitRunnable {
         MinionAnimation.playCombatAttackAnimation(minion, loc.getBlock());
         awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
         minion.setLastActionWasPlace(false);
-        minion.setLastActionTime(System.currentTimeMillis());
+        minion.setLastActionTime(clock.getAsLong());
         minion.setState(MinionState.IDLE);
         MinionHologram.updateHologram(minion);
     }
@@ -1804,7 +1841,7 @@ public class MinionTickTask extends BukkitRunnable {
         target.setType(placeMat);
         MinionAnimation.playPlaceAnimation(minion, target);
         minion.setLastActionWasPlace(true);
-        minion.setLastActionTime(System.currentTimeMillis());
+        minion.setLastActionTime(clock.getAsLong());
         MinionHologram.updateHologram(minion);
     }
 
@@ -1815,7 +1852,7 @@ public class MinionTickTask extends BukkitRunnable {
         awardHarvest(minion, def, 1, xp);
 
         minion.setLastActionWasPlace(false);
-        minion.setLastActionTime(System.currentTimeMillis());
+        minion.setLastActionTime(clock.getAsLong());
         MinionHologram.updateHologram(minion);
     }
 
@@ -1837,7 +1874,7 @@ public class MinionTickTask extends BukkitRunnable {
 
     private void finishCycleState(Minion minion, boolean wasPlace) {
         minion.setLastActionWasPlace(wasPlace);
-        minion.setLastActionTime(System.currentTimeMillis());
+        minion.setLastActionTime(clock.getAsLong());
         minion.setState(MinionState.IDLE);
         if (org.bukkit.Bukkit.getServer() != null) {
             MinionHologram.updateHologram(minion);
@@ -1880,7 +1917,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void setNoSpaceState(Minion minion) {
-        minion.setLastActionTime(System.currentTimeMillis());
+        minion.setLastActionTime(clock.getAsLong());
         if (minion.getState() != MinionState.NO_SPACE) {
             minion.setState(MinionState.NO_SPACE);
             if (org.bukkit.Bukkit.getServer() != null) {
