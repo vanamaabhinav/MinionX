@@ -4,6 +4,7 @@ import com.minionx.quarantine.QuarantineManager;
 
 import com.minionx.MinionX;
 import com.minionx.api.*;
+import com.minionx.core.tick.MinionDropPipeline;
 import com.minionx.core.tick.MinionWorkSafety;
 import com.minionx.hook.MythicMobsHook;
 
@@ -1748,60 +1749,12 @@ public class MinionTickTask extends BukkitRunnable {
     // HELPER METHODS
     // =========================================================================
     private void awardHarvest(Minion minion, MinionDefinition def, int harvestCount, int xpPerCount) {
-        awardCustomDropList(minion, def, def.rollDrops(harvestCount), harvestCount, xpPerCount);
+        MinionDropPipeline.awardHarvest(minion, def, harvestCount, xpPerCount);
     }
 
     private void awardCustomDropList(Minion minion, MinionDefinition def, List<ItemStack> rolled, int harvestCount,
             int xpPerCount) {
-        boolean hasSmelter = minion.hasUpgrade(MinionUpgradeType.AUTO_SMELTER)
-                || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
-
-        List<ItemStack> finalDrops = new ArrayList<>();
-        for (ItemStack item : rolled) {
-            ItemStack drop = item.clone();
-            if (hasSmelter) {
-                drop = CompressionManager.applyAutoSmelt(drop);
-            }
-            finalDrops.add(drop);
-        }
-
-        // Evaluate Spreading & Bonus Drops
-        if (com.minionx.util.FeatureToggle.isUpgradesEnabled()) {
-            CustomUpgrade u1 = minion.getCustomUpgrade1();
-            if (u1 != null && u1.isSpreading()) {
-                for (com.minionx.api.BonusDropEntry b : u1.getSpreadingItems()) {
-                    if (Math.random() < b.getChance()) {
-                        finalDrops.add(b.createItemStack());
-                    }
-                }
-            }
-            CustomUpgrade u2 = minion.getCustomUpgrade2();
-            if (u2 != null && u2.isSpreading()) {
-                for (com.minionx.api.BonusDropEntry b : u2.getSpreadingItems()) {
-                    if (Math.random() < b.getChance()) {
-                        finalDrops.add(b.createItemStack());
-                    }
-                }
-            }
-        }
-
-        int totalXp = (xpPerCount > 0 ? xpPerCount : 1) * harvestCount;
-
-        // Fire MinionHarvestEvent
-        com.minionx.api.event.MinionHarvestEvent event = new com.minionx.api.event.MinionHarvestEvent(minion,
-                finalDrops, totalXp);
-        if (org.bukkit.Bukkit.getServer() != null) {
-            org.bukkit.Bukkit.getPluginManager().callEvent(event);
-            if (event.isCancelled()) {
-                return;
-            }
-        }
-
-        for (ItemStack item : event.getDrops()) {
-            minion.addItem(item);
-        }
-        minion.incrementHarvested(harvestCount);
-        minion.addStoredXp(event.getXpGained());
+        MinionDropPipeline.awardCustomDropList(minion, def, rolled, harvestCount, xpPerCount);
     }
 
     private void executePlace(Minion minion, Block target, Material placeMat) {
@@ -1888,13 +1841,7 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private ItemStack determineDropItem(Minion minion, MinionDefinition def) {
-        ItemStack drop = def.getExactDropItem();
-        boolean hasSmelter = minion.hasUpgrade(MinionUpgradeType.AUTO_SMELTER)
-                || minion.hasUpgradeBehavior(CustomUpgrade.UpgradeBehavior.AUTO_SMELTER);
-        if (hasSmelter) {
-            return CompressionManager.applyAutoSmelt(drop);
-        }
-        return drop;
+        return MinionDropPipeline.determineDropItem(minion, def);
     }
 
     /**
