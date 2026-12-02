@@ -415,9 +415,9 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         switch (def.getArchetype()) {
-            case COMBAT -> tickCombatMinion(minion, def, dropItem);
+            case COMBAT -> tickCombatMinion(minion, def);
             case FORAGING -> tickForagingMinion(minion, def);
-            case FARMING -> tickFarmingMinion(minion, def, dropItem);
+            case FARMING -> tickFarmingMinion(minion, def);
             default -> tickMinerMinion(minion, def);
         }
 
@@ -880,11 +880,11 @@ public class MinionTickTask extends BukkitRunnable {
     // =========================================================================
     // 3. FARMING MINION (Crops, Stems, Sugar Cane, Cactus, Mushrooms, Cocoa Beans)
     // =========================================================================
-    private void tickFarmingMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
+    private void tickFarmingMinion(Minion minion, MinionDefinition def) {
         // Animal Husbandry Farming minions (Cow, Pig, Chicken, Sheep, Rabbit) spawn and
         // harvest mobs
         if (def.getTargetMob() != null && !def.getTargetMob().isEmpty()) {
-            tickCombatMinion(minion, def, dropItem);
+            tickCombatMinion(minion, def);
             return;
         }
 
@@ -1374,7 +1374,8 @@ public class MinionTickTask extends BukkitRunnable {
 
         List<ItemStack> overrideDrops = new ArrayList<>();
         overrideDrops.add(new ItemStack(harvestedType, 1));
-        awardCustomDropList(minion, def, overrideDrops, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
+        MinionDropPipeline.awardCustomDropList(minion, def, overrideDrops, 1,
+                def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
         finishCycleState(minion, false);
     }
 
@@ -1527,7 +1528,7 @@ public class MinionTickTask extends BukkitRunnable {
     // =========================================================================
     // 4. COMBAT & HUSBANDRY MINION (Mobs spawn at Y elevation)
     // =========================================================================
-    private void tickCombatMinion(Minion minion, MinionDefinition def, ItemStack dropItem) {
+    private void tickCombatMinion(Minion minion, MinionDefinition def) {
         Location loc = minion.getLocation();
         if (loc.getWorld() == null)
             return;
@@ -1621,10 +1622,7 @@ public class MinionTickTask extends BukkitRunnable {
             if (spawned != null && spawned.isValid()) {
                 minion.trackSpawnedMob(spawned.getUniqueId());
                 MinionAnimation.playCombatSpawnAnimation(minion, spawnLoc.getBlock());
-                minion.setLastActionWasPlace(true);
-                minion.setLastActionTime(clock.getAsLong());
-                minion.setState(MinionState.IDLE);
-                MinionHologram.updateHologram(minion);
+                finishCycleState(minion, true);
                 return;
             }
             // If physical spawn returned null (e.g. peaceful mode or region deny), fall
@@ -1640,20 +1638,14 @@ public class MinionTickTask extends BukkitRunnable {
             target.remove();
 
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
-
-            minion.setLastActionWasPlace(false);
-            minion.setLastActionTime(clock.getAsLong());
-            minion.setState(MinionState.IDLE);
-            MinionHologram.updateHologram(minion);
+            finishCycleState(minion, false);
             return;
         }
 
         // 3. If all cap mobs exist, but ALL are outside the minion's 5x5 boundary: STOP
         // WORKING & SHOW STATUS
         if (aliveTrackedMobs.size() >= cap && inRangeMobs.isEmpty()) {
-            minion.setState(MinionState.NO_MOBS_IN_RANGE);
-            minion.setLastActionTime(clock.getAsLong());
-            MinionHologram.updateHologram(minion);
+            finishCycleState(minion, minion.wasLastActionPlace(), MinionState.NO_MOBS_IN_RANGE);
             return;
         }
 
@@ -1669,10 +1661,7 @@ public class MinionTickTask extends BukkitRunnable {
         // Perform virtual harvest action so the minion never freezes for players
         MinionAnimation.playCombatAttackAnimation(minion, loc.getBlock());
         awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 3);
-        minion.setLastActionWasPlace(false);
-        minion.setLastActionTime(clock.getAsLong());
-        minion.setState(MinionState.IDLE);
-        MinionHologram.updateHologram(minion);
+        finishCycleState(minion, false);
     }
 
     // =========================================================================
@@ -1682,17 +1671,10 @@ public class MinionTickTask extends BukkitRunnable {
         MinionDropPipeline.awardHarvest(minion, def, harvestCount, xpPerCount);
     }
 
-    private void awardCustomDropList(Minion minion, MinionDefinition def, List<ItemStack> rolled, int harvestCount,
-            int xpPerCount) {
-        MinionDropPipeline.awardCustomDropList(minion, def, rolled, harvestCount, xpPerCount);
-    }
-
     private void executePlace(Minion minion, Block target, Material placeMat) {
         target.setType(placeMat);
         MinionAnimation.playPlaceAnimation(minion, target);
-        minion.setLastActionWasPlace(true);
-        minion.setLastActionTime(clock.getAsLong());
-        MinionHologram.updateHologram(minion);
+        finishCycleState(minion, true, minion.getState());
     }
 
     private void executeMine(Minion minion, Block target, MinionDefinition def, int xp) {
@@ -1700,10 +1682,7 @@ public class MinionTickTask extends BukkitRunnable {
         target.setType(Material.AIR);
 
         awardHarvest(minion, def, 1, xp);
-
-        minion.setLastActionWasPlace(false);
-        minion.setLastActionTime(clock.getAsLong());
-        MinionHologram.updateHologram(minion);
+        finishCycleState(minion, false, minion.getState());
     }
 
     private boolean isMatchingTargetBlock(Material type, Material targetBlock, Minion minion) {
@@ -1723,9 +1702,13 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void finishCycleState(Minion minion, boolean wasPlace) {
+        finishCycleState(minion, wasPlace, MinionState.IDLE);
+    }
+
+    private void finishCycleState(Minion minion, boolean wasPlace, MinionState nextState) {
         minion.setLastActionWasPlace(wasPlace);
         minion.setLastActionTime(clock.getAsLong());
-        minion.setState(MinionState.IDLE);
+        minion.setState(nextState);
         if (org.bukkit.Bukkit.getServer() != null) {
             MinionHologram.updateHologram(minion);
         }
@@ -1745,10 +1728,6 @@ public class MinionTickTask extends BukkitRunnable {
 
     private boolean isMushroom(Material mat) {
         return mat == Material.RED_MUSHROOM || mat == Material.BROWN_MUSHROOM;
-    }
-
-    private boolean hasAdjacentWater(Block ground) {
-        return MinionWorkSafety.hasAdjacentWater(ground);
     }
 
     private void updateObstructionState(Minion minion, boolean partiallyObstructed) {
