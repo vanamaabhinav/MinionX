@@ -362,10 +362,14 @@ public class MinionTickTask extends BukkitRunnable {
         // Check fuel expiration
         if (minion.getFuelId() != null && !minion.isFuelActive()) {
             com.minionx.api.CustomFuel f = com.minionx.api.FuelRegistry.get(minion.getFuelId());
-            com.minionx.api.event.MinionFuelConsumeEvent fuelEvent = new com.minionx.api.event.MinionFuelConsumeEvent(
-                    minion, f, true);
-            org.bukkit.Bukkit.getPluginManager().callEvent(fuelEvent);
-            if (!fuelEvent.isCancelled()) {
+            boolean cancelled = false;
+            if (org.bukkit.Bukkit.getServer() != null) {
+                com.minionx.api.event.MinionFuelConsumeEvent fuelEvent = new com.minionx.api.event.MinionFuelConsumeEvent(
+                        minion, f, true);
+                org.bukkit.Bukkit.getPluginManager().callEvent(fuelEvent);
+                cancelled = fuelEvent.isCancelled();
+            }
+            if (!cancelled) {
                 minion.setFuel((com.minionx.api.CustomFuel) null);
                 MinionHologram.updateHologram(minion);
             }
@@ -1633,9 +1637,10 @@ public class MinionTickTask extends BukkitRunnable {
         if (loc.getWorld() == null)
             return;
 
-        int cap = MinionX.getInstance().getConfig().getInt("settings.combat.max-mobs-per-minion", 5);
-        boolean disableAi = MinionX.getInstance().getConfig().getBoolean("settings.combat.disable-mob-wandering",
-                false);
+        FileConfiguration combatCfg = configSupplier.get();
+        int cap = combatCfg != null ? combatCfg.getInt("settings.combat.max-mobs-per-minion", 5) : 5;
+        boolean disableAi = combatCfg != null
+                && combatCfg.getBoolean("settings.combat.disable-mob-wandering", false);
 
         List<Entity> aliveTrackedMobs = new ArrayList<>();
         List<Entity> inRangeMobs = new ArrayList<>();
@@ -1648,7 +1653,7 @@ public class MinionTickTask extends BukkitRunnable {
             Iterator<UUID> it = minion.getTrackedSpawnedMobs().iterator();
             while (it.hasNext()) {
                 UUID mobId = it.next();
-                Entity e = org.bukkit.Bukkit.getEntity(mobId);
+                Entity e = org.bukkit.Bukkit.getServer() != null ? org.bukkit.Bukkit.getEntity(mobId) : null;
                 if (e == null && loc.getWorld() != null) {
                     try {
                         e = loc.getWorld().getEntity(mobId);
