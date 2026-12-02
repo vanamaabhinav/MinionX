@@ -204,4 +204,19 @@ public final class MinionWorkSafety {
         return isStorageClearanceBlocked(block, minion, minionManager)
                 || isMinionOccupiedBlock(block, minionManager);
     }
+
+    public static boolean hasOrthogonalCactusObstruction(Block target, Minion minion, MinionManager minionManager) {
+        if (target == null) {
+            return true;
+        }
+        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
+            Block neighbor = target.getRelative(face);
+            if (!neighbor.getType().isAir()
+                    || isStorageBlock(neighbor, minion, minionManager)
+                    || isMinionOccupiedBlock(neighbor, minionManager)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

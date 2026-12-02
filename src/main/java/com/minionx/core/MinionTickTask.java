@@ -6,6 +6,7 @@ import com.minionx.MinionX;
 import com.minionx.api.*;
 import com.minionx.core.tick.MinionDropPipeline;
 import com.minionx.core.tick.MinionWorkSafety;
+import com.minionx.core.tick.TallCropSpec;
 import com.minionx.hook.MythicMobsHook;
 
 import com.minionx.visual.MinionAnimation;
@@ -1222,106 +1223,48 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private void tickSugarCaneMinion(Minion minion, MinionDefinition def) {
-        List<Block> cropSpots = minion.getWorkingCropBlocks(); // at Y
-        List<Block> harvestableTops = new ArrayList<>();
-        List<Block> growableBases = new ArrayList<>();
-        List<Block> plantableSpots = new ArrayList<>();
-
-        for (Block b : cropSpots) {
-            if (isUnsafeSpotForMinionWork(b, minion)) {
-                continue;
-            }
-            Block ground = b.getRelative(BlockFace.DOWN);
-            boolean validSoil = MinionWorkSafety.isValidCaneGround(ground);
-
-            if (!validSoil)
-                continue;
-
-            Material mat = b.getType();
-            if (mat == Material.SUGAR_CANE) {
-                Block top1 = b.getRelative(0, 1, 0);
-                Block top2 = b.getRelative(0, 2, 0);
-
-                if (top2.getType() == Material.SUGAR_CANE && !isUnsafeSpotForMinionWork(top2, minion)) {
-                    harvestableTops.add(top2);
-                } else if (top1.getType() == Material.SUGAR_CANE && !isUnsafeSpotForMinionWork(top1, minion)) {
-                    harvestableTops.add(top1);
-                } else if (top1.getType().isAir() && !isUnsafeSpotForMinionWork(top1, minion)) {
-                    growableBases.add(b);
-                }
-            } else if (mat.isAir()) {
-                plantableSpots.add(b);
-            }
-        }
-
-        if (!plantableSpots.isEmpty()) {
-            Block target = getRandomElement(plantableSpots);
-            target.setType(Material.SUGAR_CANE);
-            MinionAnimation.playFarmingPlantAnimation(minion, target);
-            finishCycleState(minion, true);
-            return;
-        }
-
-        if (!growableBases.isEmpty() && (minion.getTotalHarvested() == 0 || growableBases.size() > 1)) {
-            Block base = getRandomElement(growableBases);
-            Block top1 = base.getRelative(0, 1, 0);
-            top1.setType(Material.SUGAR_CANE);
-            MinionAnimation.playFarmingPlantAnimation(minion, top1);
-            finishCycleState(minion, true);
-            return;
-        }
-
-        if (!harvestableTops.isEmpty() && (minion.wasLastActionPlace() || growableBases.isEmpty())) {
-            Block target = getRandomElement(harvestableTops);
-            MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            target.setType(Material.AIR);
-            awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
-            finishCycleState(minion, false);
-            return;
-        }
-
-        if (!growableBases.isEmpty()) {
-            Block base = getRandomElement(growableBases);
-            Block top1 = base.getRelative(0, 1, 0);
-            top1.setType(Material.SUGAR_CANE);
-            MinionAnimation.playFarmingPlantAnimation(minion, top1);
-            finishCycleState(minion, true);
-            return;
-        }
-
-        setNoSpaceState(minion);
+        tickTallCropMinion(minion, def, TallCropSpec.sugarCane());
     }
 
     private void tickCactusMinion(Minion minion, MinionDefinition def) {
+        tickTallCropMinion(minion, def, TallCropSpec.cactus(minionManager));
+    }
+
+    private void tickTallCropMinion(Minion minion, MinionDefinition def, TallCropSpec spec) {
         List<Block> cropSpots = minion.getWorkingCropBlocks(); // at Y
         List<Block> harvestableTops = new ArrayList<>();
         List<Block> growableBases = new ArrayList<>();
         List<Block> plantableSpots = new ArrayList<>();
 
+        Material cropMat = spec.cropMaterial();
+
         for (Block b : cropSpots) {
-            if (isUnsafeSpotForMinionWork(b, minion) || hasOrthogonalCactusObstruction(b, minion)) {
+            if (isUnsafeSpotForMinionWork(b, minion) || !spec.spotPredicate().test(b, minion)) {
                 continue;
             }
             Block ground = b.getRelative(BlockFace.DOWN);
-            Material groundMat = ground.getType();
-            if (groundMat != Material.SAND && groundMat != Material.RED_SAND)
+            if (!spec.groundPredicate().test(ground)) {
                 continue;
-
-            if ((b.getX() + b.getZ()) % 2 != 0)
-                continue;
+            }
 
             Material mat = b.getType();
-            if (mat == Material.CACTUS) {
-                Block top1 = b.getRelative(0, 1, 0);
-                Block top2 = b.getRelative(0, 2, 0);
-
-                if (top2.getType() == Material.CACTUS && !isUnsafeSpotForMinionWork(top2, minion)) {
-                    harvestableTops.add(top2);
-                } else if (top1.getType() == Material.CACTUS && !isUnsafeSpotForMinionWork(top1, minion)) {
-                    harvestableTops.add(top1);
-                } else if (top1.getType().isAir() && !isUnsafeSpotForMinionWork(top1, minion)
-                        && !hasOrthogonalCactusObstruction(top1, minion)) {
-                    growableBases.add(b);
+            if (mat == cropMat) {
+                Block harvestCandidate = null;
+                for (int dy = spec.maxHeight() - 1; dy >= 1; dy--) {
+                    Block segment = b.getRelative(0, dy, 0);
+                    if (segment.getType() == cropMat && !isUnsafeSpotForMinionWork(segment, minion)) {
+                        harvestCandidate = segment;
+                        break;
+                    }
+                }
+                if (harvestCandidate != null) {
+                    harvestableTops.add(harvestCandidate);
+                } else {
+                    Block top1 = b.getRelative(0, 1, 0);
+                    if (top1.getType().isAir() && !isUnsafeSpotForMinionWork(top1, minion)
+                            && spec.growthSegmentPredicate().test(top1, minion)) {
+                        growableBases.add(b);
+                    }
                 }
             } else if (mat.isAir()) {
                 plantableSpots.add(b);
@@ -1329,19 +1272,13 @@ public class MinionTickTask extends BukkitRunnable {
         }
 
         if (!plantableSpots.isEmpty()) {
-            Block target = getRandomElement(plantableSpots);
-            target.setType(Material.CACTUS);
-            MinionAnimation.playFarmingPlantAnimation(minion, target);
-            finishCycleState(minion, true);
+            placeTallCropSegment(minion, getRandomElement(plantableSpots), cropMat);
             return;
         }
 
         if (!growableBases.isEmpty() && (minion.getTotalHarvested() == 0 || growableBases.size() > 1)) {
             Block base = getRandomElement(growableBases);
-            Block top1 = base.getRelative(0, 1, 0);
-            top1.setType(Material.CACTUS);
-            MinionAnimation.playFarmingPlantAnimation(minion, top1);
-            finishCycleState(minion, true);
+            placeTallCropSegment(minion, base.getRelative(0, 1, 0), cropMat);
             return;
         }
 
@@ -1356,24 +1293,17 @@ public class MinionTickTask extends BukkitRunnable {
 
         if (!growableBases.isEmpty()) {
             Block base = getRandomElement(growableBases);
-            Block top1 = base.getRelative(0, 1, 0);
-            top1.setType(Material.CACTUS);
-            MinionAnimation.playFarmingPlantAnimation(minion, top1);
-            finishCycleState(minion, true);
+            placeTallCropSegment(minion, base.getRelative(0, 1, 0), cropMat);
             return;
         }
 
         setNoSpaceState(minion);
     }
 
-    private boolean hasOrthogonalCactusObstruction(Block target, Minion minion) {
-        for (BlockFace face : new BlockFace[] { BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST }) {
-            Block neighbor = target.getRelative(face);
-            if (!neighbor.getType().isAir() || isStorageBlock(neighbor, minion) || isMinionOccupiedBlock(neighbor)) {
-                return true;
-            }
-        }
-        return false;
+    private void placeTallCropSegment(Minion minion, Block target, Material cropMat) {
+        target.setType(cropMat);
+        MinionAnimation.playFarmingPlantAnimation(minion, target);
+        finishCycleState(minion, true);
     }
 
     /**
