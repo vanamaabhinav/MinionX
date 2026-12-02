@@ -287,7 +287,9 @@ public class MinionTickTask extends BukkitRunnable {
         // Location & chunk loaded check
         if (minion.getLocation() == null || minion.getLocation().getWorld() == null
                 || !minion.getLocation().isChunkLoaded()) {
-            minionManager.markUnloaded(minion);
+            if (minionManager != null) {
+                minionManager.markUnloaded(minion);
+            }
             return false;
         }
 
