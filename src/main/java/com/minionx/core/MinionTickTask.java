@@ -579,7 +579,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Setup / Fill-First -> Grow Saplings to Trees -> 2-Action Steady State (Plant <-> Chop)
+        // Setup / Fill-First -> Grow Saplings to Trees -> 2-Action Steady State (Plant
+        // <-> Chop)
         if (!nonAdjacentPlantable.isEmpty()) {
             executePlantSapling(minion, getRandomElement(nonAdjacentPlantable), saplingMat);
             return;
@@ -624,8 +625,10 @@ public class MinionTickTask extends BukkitRunnable {
         boolean generated = false;
 
         if (vanillaType != null) {
-            // Vanilla TreeFeature often rejects baseLoc when a sapling block is still present;
-            // temporarily clear to AIR (like vanilla SaplingBlock.advanceTree) and restore if both attempts fail.
+            // Vanilla TreeFeature often rejects baseLoc when a sapling block is still
+            // present;
+            // temporarily clear to AIR (like vanilla SaplingBlock.advanceTree) and restore
+            // if both attempts fail.
             if (origBaseMat != Material.AIR) {
                 base.setType(Material.AIR, false);
             }
@@ -643,7 +646,8 @@ public class MinionTickTask extends BukkitRunnable {
             });
         }
 
-        // Species-pure compact tree fallback when vanilla generateTree cannot fit (e.g., 2x2 Dark Oak, tight canopy/walls/roofs)
+        // Species-pure compact tree fallback when vanilla generateTree cannot fit
+        // (e.g., 2x2 Dark Oak, tight canopy/walls/roofs)
         if (!generated) {
             recordedBlocks.clear();
             generated = growCompactSameSpeciesTree(minion, base, logMat, leafMat, recordedBlocks);
@@ -668,8 +672,10 @@ public class MinionTickTask extends BukkitRunnable {
 
     /**
      * Builds a compact tree strictly using {@code logMat} and {@code leafMat}
-     * (never substituting another wood species such as Oak for Dark Oak), checking storage chest and
-     * minion clearance while safely replacing non-unsafe foliage or saplings at the trunk.
+     * (never substituting another wood species such as Oak for Dark Oak), checking
+     * storage chest and
+     * minion clearance while safely replacing non-unsafe foliage or saplings at the
+     * trunk.
      */
     public boolean growCompactSameSpeciesTree(Minion minion, Block base, Material logMat, Material leafMat,
             List<Location> recordedOut) {
@@ -714,13 +720,15 @@ public class MinionTickTask extends BukkitRunnable {
     }
 
     private boolean canCompactTreeReplace(Block b, Material allowedMat) {
-        if (b == null) return false;
+        if (b == null)
+            return false;
         Material m = b.getType();
         return m.isAir() || m == allowedMat || !m.isSolid() || isNonPersistentLeaf(b, m);
     }
 
     private static boolean isNonPersistentLeaf(Block block, Material mat) {
-        if (mat == null || !mat.name().endsWith("_LEAVES")) return false;
+        if (mat == null || !mat.name().endsWith("_LEAVES"))
+            return false;
         return !(block.getBlockData() instanceof Leaves leaves && leaves.isPersistent());
     }
 
@@ -955,7 +963,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Setup / Fill-First: till all dirt, plant all spots, and grow every planted crop
+        // Setup / Fill-First: till all dirt, plant all spots, and grow every planted
+        // crop
         // to max age before starting the 2-action Harvest <-> Replant steady state
         if (!untilledDirt.isEmpty()) {
             tillAndPlantSoilCrop(minion, getRandomElement(untilledDirt), cropMat);
@@ -1085,7 +1094,8 @@ public class MinionTickTask extends BukkitRunnable {
             if (MinionWorkSafety.isValidFruitGround(gMat)) {
                 if (clearableSurface) {
                     untilledStemSoil.add(b);
-                    // Vanilla stems grow Pumpkins/Melons onto Dirt/Grass directly as well as Farmland
+                    // Vanilla stems grow Pumpkins/Melons onto Dirt/Grass directly as well as
+                    // Farmland
                     openFruitGrounds.add(b);
                 }
                 continue;
@@ -1108,7 +1118,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Fruits can spawn on Farmland or valid Soil orthogonally adjacent to a stem (mature or attached)
+        // Fruits can spawn on Farmland or valid Soil orthogonally adjacent to a stem
+        // (mature or attached)
         List<Block> adjacentFruitSpots = new ArrayList<>();
         for (Block open : openFruitGrounds) {
             if (isOrthogonallyAdjacentToAny(open, matureStems)) {
@@ -1140,13 +1151,15 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Setup Step 2: Mature all planted stems to max age (7) before producing or harvesting fruits
+        // Setup Step 2: Mature all planted stems to max age (7) before producing or
+        // harvesting fruits
         if (!growingStems.isEmpty() && (minion.getTotalHarvested() == 0 || growingStems.size() > 1)) {
             matureCropFallback(minion, getRandomElement(growingStems));
             return;
         }
 
-        // Setup Step 3: Ensure every mature stem produces an adjacent fruit before entering the steady harvest loop
+        // Setup Step 3: Ensure every mature stem produces an adjacent fruit before
+        // entering the steady harvest loop
         List<Block> stemsNeedingFruit = new ArrayList<>();
         for (Block stem : matureStems) {
             if (!isOrthogonallyAdjacentToAny(stem, fruitBlocks)) {
@@ -1171,7 +1184,8 @@ public class MinionTickTask extends BukkitRunnable {
         if (!fruitBlocks.isEmpty() && (minion.wasLastActionPlace() || adjacentFruitSpots.isEmpty())) {
             Block target = getRandomElement(fruitBlocks);
             MinionAnimation.playFarmingHarvestAnimation(minion, target);
-            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to normal stem at age 7
+            // Break fruit with physics=true so vanilla ATTACHED_*_STEM reverts cleanly to
+            // normal stem at age 7
             target.setType(Material.AIR, true);
             awardHarvest(minion, def, 1, def.getXpPerHarvest() > 0 ? def.getXpPerHarvest() : 1);
             finishCycleState(minion, false);
@@ -1348,7 +1362,8 @@ public class MinionTickTask extends BukkitRunnable {
             }
         }
 
-        // Fill-First: fill every valid mushroom spot before starting Harvest <-> Replant
+        // Fill-First: fill every valid mushroom spot before starting Harvest <->
+        // Replant
         if (!plantableSpots.isEmpty()) {
             Block target = getRandomElement(plantableSpots);
             Material toPlace = unified
@@ -1460,7 +1475,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 2: Fallback - place missing Jungle Log pillar if no open pod faces exist
+        // Priority 2: Fallback - place missing Jungle Log pillar if no open pod faces
+        // exist
         List<Block> spacedFallback = new ArrayList<>();
         for (Block cand : fallbackLogSpots) {
             if (!isWithinTreeSpacing(cand, null, existingLogs, 1) && !hasAdjacentCactus(cand)) {
@@ -1479,7 +1495,8 @@ public class MinionTickTask extends BukkitRunnable {
             return;
         }
 
-        // Priority 3: Mature planted pods to max age before starting harvests during setup
+        // Priority 3: Mature planted pods to max age before starting harvests during
+        // setup
         if (!growingPods.isEmpty() && (minion.getTotalHarvested() == 0 || growingPods.size() > 1)) {
             matureCropFallback(minion, getRandomElement(growingPods));
             return;
@@ -1751,31 +1768,6 @@ public class MinionTickTask extends BukkitRunnable {
 
     private ItemStack determineDropItem(Minion minion, MinionDefinition def) {
         return MinionDropPipeline.determineDropItem(minion, def);
-    }
-
-    /**
-     * Checks whether a block is any linked/registered storage container (including
-     * custom storages.yml
-     * container types and DoubleChest halves).
-     */
-    private boolean isStorageBlock(Block block, Minion minion) {
-        return MinionWorkSafety.isStorageBlock(block, minion, minionManager);
-    }
-
-    /**
-     * Checks whether a block overlaps a storage container OR occupies the Y + 1
-     * clearance slot
-     * directly above a non-Barrel storage chest.
-     */
-    private boolean isStorageClearanceBlocked(Block block, Minion minion) {
-        return MinionWorkSafety.isStorageClearanceBlocked(block, minion, minionManager);
-    }
-
-    /**
-     * Protects the 1x2 standing column of this minion and any neighboring minion.
-     */
-    private boolean isMinionOccupiedBlock(Block block) {
-        return MinionWorkSafety.isMinionOccupiedBlock(block, minionManager);
     }
 
     private boolean isUnsafeSpotForMinionWork(Block block, Minion minion) {
