@@ -7,6 +7,8 @@ icon: comment-dots
 
 MinionX renders floating hologram status text and ambient quips above placed minions while letting server owners tune visual styling, custom dialogue pools, and packet load.
 
+![Zombie Combat Minion Hologram & Dialogue](.gitbook/assets/combat-zombie.png)
+
 ---
 
 ## 1. How to Customize Nametag Formats, Colors & Speech Bubbles
