@@ -2,7 +2,7 @@
 
 # MinionX
 ### Autonomous Minions Plugin for Minecraft Paper / Purpur 1.20.4 – 1.21+
-**An Authentic Hypixel-Inspired Minions Engine**
+**An Autonomous SkyBlock-Inspired Resource Minions Engine**
 
 [![Paper](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Pufferfish-00a8ff?style=for-the-badge&logo=curseforge)](https://papermc.io)
 [![Minecraft Version](https://img.shields.io/badge/Minecraft-1.20.4%20%E2%80%93%201.21+-brightgreen?style=for-the-badge&logo=minecraft)](https://www.minecraft.net)
@@ -120,8 +120,8 @@ Economy exploits and griefing are prevented through layered protections:
 All minions operate on a consistent, predictable work cycle tailored to their archetype:
 
 - **Two-Phase Action Cycle**: Minions alternate between a generation phase and a harvest phase based on their configured action delay.
-  - *Mining & Foraging*: Places target ores, stones, or tree saplings, then breaks or fells them when ready.
-  - *Farming*: Tills land, plants crops, and harvests fully grown crops while replanting automatically.
+  - *Mining & Foraging*: Places target ores/stones, or plants `1×1` species-styled custom mini-trees across `8 / 12 / 24` layout spots and fells whole trees cleanly (`4` logs per harvest).
+  - *Farming*: Tills protected farmland, plants & matures crops (`wheat`, `carrot`, `potato`, `beetroots`, `pumpkin`/`melon` checkerboard, `7`-water/`18`-cane Sugar Cane, Cactus checkerboard, Cocoa Log pillars, all-light Mushrooms, Nether Wart) before entering steady harvest/replant cycles.
   - *Combat & Animals*: Spawns target entities within the working area, then slays them to harvest drops.
 - **Working Radius & Area Boundaries**: Minions operate within a default 5×5 area centered on their placement block. The working area can be expanded to 7×7 or 9×9 using Minion Expander upgrades.
 - **Target Tracking & Status Displays**: Minions scan their defined area before harvesting. If targets wander out of range or are unavailable, the minion pauses and displays a status indicating it is waiting for targets.

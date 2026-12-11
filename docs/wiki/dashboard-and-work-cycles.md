@@ -170,8 +170,8 @@ flowchart LR
 
 ### How Each Included Archetype Operates
 - **`MINER` (`10` Mining Defaults + `2` Showcases):** Places ore or stone blocks on open floor tiles inside its zone, then mines mature tiles into drops (`cobblestone`, `coal`, `iron`, `gold`, `diamond`, `emerald`, `lapis`, `redstone`, `quartz`, `obsidian`, plus multi-drop `amethyst` and `ruby_minion`).
-- **`FARMING` (`15` Crop & Animal Defaults):** Tills farmland and harvests crops (`wheat`, `carrot`, `potato`, `pumpkin`, `melon`, `sugar_cane`, `cactus`, `nether_wart`, `red_mushroom`, `brown_mushroom`), **or** spawns/harvests livestock (`cow`, `pig`, `chicken`, `sheep`, `rabbit`).
-- **`FORAGING` (`6` Tree Defaults):** Plants saplings across its floor grid, grows trees cleanly, and fells wood logs from root to canopy (`oak`, `birch`, `spruce`, `dark_oak`, `acacia`, `jungle`).
+- **`FARMING` (`15` Crop & Animal Defaults):** Keeps dry farmland hydrated for soil and checkerboard stem crops (`wheat`, `carrot`, `potato`, `beetroots`, `pumpkin`, `melon`), grows `7`-water/`18`-cane Sugar Cane, checkerboard Cactus, 3-high Cocoa Log pillars (`cocoa_beans`), all-light unified `mushroom`, and `nether_wart` cleanly (completing full setup before harvesting), **or** spawns/harvests livestock (`cow`, `pig`, `chicken`, `sheep`, `rabbit`).
+- **`FORAGING` (`6` Tree Defaults):** Plants saplings strictly on `8 / 12 / 24` anchor spots (`5×5 / 7×7 / 9×9`), grows `1×1` 4-log species-custom mini-trees, and fells complete trunks and non-persistent canopies cleanly (`oak`, `birch`, `spruce`, `dark_oak`, `acacia`, `jungle`).
 - **`COMBAT` (`6` Mob Defaults + `1` Showcase):** Spawns vanilla mobs or MythicMobs inside its pen up to `settings.combat.max-mobs-per-minion` (`5` default), slays them with its held weapon, and harvests multi-drop loot tables (`zombie`, `skeleton`, `spider`, `creeper`, `enderman`, `blaze`, plus `spider_example`).
 
 ### Working Area Rules & Edge-Case Protections

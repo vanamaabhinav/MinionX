@@ -1,6 +1,6 @@
 # MinionX — Official Consolidated Wiki Index
 
-> **MinionX** (`v1.0.4`) — **Paper, Purpur, and Pufferfish (1.20.4 – 1.21+)**  
+> **MinionX** (`v1.0.5`) — **Paper, Purpur, and Pufferfish (1.20.4 – 1.21+)**  
 > All buyer, server administrator, and Java developer documentation lives inside [`docs/wiki/`](wiki/README.md).
 
 ---

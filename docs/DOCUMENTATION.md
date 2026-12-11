@@ -1,6 +1,6 @@
 # MinionX — Administrator & Developer Documentation
 
-> **MinionX** (`v1.0.4`) — All administrator, storage engine, troubleshooting, and Java Developer API pages have been consolidated into the unified 4-pillar GitBook wiki at [`docs/wiki/`](wiki/README.md).
+> **MinionX** (`v1.0.5`) — All administrator, storage engine, troubleshooting, and Java Developer API pages have been consolidated into the unified 4-pillar GitBook wiki at [`docs/wiki/`](wiki/README.md).
 
 ---
 
