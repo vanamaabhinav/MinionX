@@ -152,6 +152,49 @@ public class MinionManager {
         return Collections.unmodifiableSet(activeLoadedMinions);
     }
 
+    /**
+     * Finds an active farming minion whose horizontal working radius covers {@code blockLoc}
+     * at vertical offset {@code yOffset} relative to the minion center (e.g. -1 for floor, 0 for crop layer).
+     */
+    public Minion findFarmingMinionCoveringBlock(Location blockLoc, int yOffset,
+            java.util.function.Predicate<com.minionx.api.MinionDefinition> filter) {
+        if (blockLoc == null || blockLoc.getWorld() == null) return null;
+        UUID worldUid = blockLoc.getWorld().getUID();
+        if (worldUid == null) worldUid = new UUID(0, 0);
+
+        int bx = blockLoc.getBlockX();
+        int by = blockLoc.getBlockY();
+        int bz = blockLoc.getBlockZ();
+        int chunkX = bx >> 4;
+        int chunkZ = bz >> 4;
+
+        for (int cx = -1; cx <= 1; cx++) {
+            for (int cz = -1; cz <= 1; cz++) {
+                List<Minion> candidates = minionsByChunk.get(new ChunkKey(worldUid, chunkX + cx, chunkZ + cz));
+                if (candidates == null || candidates.isEmpty()) continue;
+                for (Minion minion : candidates) {
+                    Location mLoc = minion.getLocation();
+                    if (mLoc == null || mLoc.getWorld() == null) continue;
+                    if (!mLoc.getWorld().equals(blockLoc.getWorld())) continue;
+                    if (by != mLoc.getBlockY() + yOffset) continue;
+                    int dx = bx - mLoc.getBlockX();
+                    int dz = bz - mLoc.getBlockZ();
+                    if (dx == 0 && dz == 0) continue;
+                    int r = minion.getWorkingRadius();
+                    if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
+
+                    com.minionx.api.MinionDefinition def = minion.getDefinition();
+                    if (def == null || def.getArchetype() != com.minionx.api.MinionArchetype.FARMING) continue;
+                    if (def.getTargetMob() != null && !def.getTargetMob().isEmpty()) continue;
+                    if (filter == null || filter.test(def)) {
+                        return minion;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     public void markChunkLoaded(Chunk chunk) {
         if (chunk == null || chunk.getWorld() == null) return;
         ChunkKey key = new ChunkKey(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
@@ -337,7 +380,9 @@ public class MinionManager {
     }
 
     public ChunkKey getChunkKey(Location loc) {
-        UUID wid = (loc != null && loc.getWorld() != null) ? loc.getWorld().getUID() : new UUID(0, 0);
+        UUID wid = (loc != null && loc.getWorld() != null && loc.getWorld().getUID() != null)
+                ? loc.getWorld().getUID()
+                : new UUID(0, 0);
         int x = loc != null ? (loc.getBlockX() >> 4) : 0;
         int z = loc != null ? (loc.getBlockZ() >> 4) : 0;
         return new ChunkKey(wid, x, z);

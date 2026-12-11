@@ -35,8 +35,12 @@ public record TallCropSpec(
                     Material gm = ground.getType();
                     return gm == Material.SAND || gm == Material.RED_SAND;
                 },
-                (base, minion) -> (base.getX() + base.getZ()) % 2 == 0
-                        && !MinionWorkSafety.hasOrthogonalCactusObstruction(base, minion, minionManager),
+                (base, minion) -> {
+                    int cx = (minion != null && minion.getLocation() != null) ? minion.getLocation().getBlockX() : 0;
+                    int cz = (minion != null && minion.getLocation() != null) ? minion.getLocation().getBlockZ() : 0;
+                    return Math.abs((base.getX() - cx) + (base.getZ() - cz)) % 2 == 0
+                            && !MinionWorkSafety.hasOrthogonalCactusObstruction(base, minion, minionManager);
+                },
                 (segment, minion) -> !MinionWorkSafety.hasOrthogonalCactusObstruction(segment, minion, minionManager),
                 3);
     }

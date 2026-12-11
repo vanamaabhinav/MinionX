@@ -158,24 +158,16 @@ public class MinionLayoutGUI {
             return BlueprintRole.ENCLOSURE_FLOOR;
         }
         if (arch == MinionArchetype.FORAGING) {
-            int exclusion = MinionTickTask.getTreeExclusionRadius(target);
-            int step = exclusion + 1;
-            boolean trunkSpot = step <= 2
-                    ? (Math.abs(dx) % 2 == 0 && Math.abs(dz) % 2 == 0)
-                    : (radius <= 2 ? (Math.abs(dx) == 2 && Math.abs(dz) == 2) : (dx % 3 == 0 && dz % 3 == 0));
-            return trunkSpot ? BlueprintRole.TRUNK_ANCHOR : BlueprintRole.EMPTY_SAFETY_GAP;
+            return isForagingTrunkAnchor(radius, dx, dz) ? BlueprintRole.TRUNK_ANCHOR : BlueprintRole.EMPTY_SAFETY_GAP;
         }
         if (arch == MinionArchetype.FARMING && target != null) {
             if (target == Material.CACTUS) {
                 return (Math.abs(dx + dz) % 2 == 0) ? BlueprintRole.TARGET_SPOT : BlueprintRole.EMPTY_SAFETY_GAP;
             }
             if (target == Material.SUGAR_CANE) {
-                return (Math.abs(dz) % 2 == 1) ? BlueprintRole.WATER_CHANNEL : BlueprintRole.TARGET_SPOT;
+                return isSugarCaneWaterTile(radius, dx, dz) ? BlueprintRole.WATER_CHANNEL : BlueprintRole.TARGET_SPOT;
             }
             if (target == Material.PUMPKIN || target == Material.MELON) {
-                if (isHydrationPocket(radius, dx, dz)) {
-                    return BlueprintRole.WATER_CHANNEL;
-                }
                 return (Math.abs(dx + dz) % 2 == 0) ? BlueprintRole.STEM_SLOT : BlueprintRole.FRUIT_SLOT;
             }
             if (target == Material.COCOA) {
@@ -186,17 +178,50 @@ public class MinionLayoutGUI {
             }
             if (target == Material.WHEAT || target == Material.CARROTS || target == Material.CARROT
                     || target == Material.POTATOES || target == Material.POTATO || target == Material.BEETROOTS) {
-                return isHydrationPocket(radius, dx, dz) ? BlueprintRole.WATER_CHANNEL : BlueprintRole.TARGET_SPOT;
+                return BlueprintRole.TARGET_SPOT;
             }
         }
         return BlueprintRole.TARGET_SPOT;
     }
 
-    private static boolean isHydrationPocket(int radius, int dx, int dz) {
-        if (radius <= 2) {
-            return dx == 2 && dz == 2;
+    /**
+     * Optimal Sugar Cane Ideal Layout water tiles:
+     * 5x5 (radius=2): 6 perimeter water blocks at (0, +-2) and (+-2, +-1) + 1 water under minion (0, 0) = 7 water / 18 cane.
+     * 7x7 (radius=3): adds (+-1, +-3), (+-3, 0), (+-3, +-2) for full 100% irrigation coverage.
+     * 9x9 (radius=4): adds (0, +-4), (+-3, +-4), (+-4, +-1), (+-4, +-3) for full 100% irrigation coverage.
+     */
+    public static boolean isSugarCaneWaterTile(int radius, int dx, int dz) {
+        int adx = Math.abs(dx);
+        int adz = Math.abs(dz);
+        // Core 5x5 optimal water slots: (0, ±2) and (±2, ±1)
+        if ((adx == 0 && adz == 2) || (adx == 2 && adz == 1)) {
+            return true;
         }
-        return Math.abs(dx) == 2 && Math.abs(dz) == 2;
+        if (radius >= 3) {
+            if ((adx == 1 && adz == 3) || (adx == 3 && (adz == 0 || adz == 2))) {
+                return true;
+            }
+        }
+        if (radius >= 4) {
+            if ((adx == 0 && adz == 4) || (adx == 3 && adz == 4) || (adx == 4 && adz % 2 == 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isForagingTrunkAnchor(int radius, int dx, int dz) {
+        if (dx == 0 && dz == 0) {
+            return false;
+        }
+        if (radius == 3) {
+            // 7x7 layout: 8 outer perimeter anchors + 4 inner diagonal anchors = 12 trees (min distance >= 2)
+            return (Math.abs(dx) == 3 && (dz == 0 || Math.abs(dz) == 3))
+                    || (Math.abs(dz) == 3 && dx == 0)
+                    || (Math.abs(dx) == 1 && Math.abs(dz) == 1);
+        }
+        // 5x5 -> 8 trees; 9x9 -> 24 trees
+        return Math.abs(dx) % 2 == 0 && Math.abs(dz) % 2 == 0;
     }
 
     /**
@@ -215,8 +240,8 @@ public class MinionLayoutGUI {
 
         if (arch == MinionArchetype.FORAGING) {
             int spacing = MinionTickTask.getTreeExclusionRadius(target) + 1;
-            lines.add(ColorUtil.color("&8• &7Soil/Grass grid (trunk spacing &f" + spacing + "&7 blocks)"));
-            lines.add(ColorUtil.color("&8• &7Vertical sky headroom; flat &a4 logs/chop"));
+            lines.add(ColorUtil.color("&8• &7Soil/Grass grid (&f1x1&7 custom trees, spacing &f" + spacing + "&7 blocks)"));
+            lines.add(ColorUtil.color("&8• &7Full tree & leaf cleanup; flat &a4 logs/chop"));
         } else if (arch == MinionArchetype.COMBAT || (arch == MinionArchetype.FARMING && def.getTargetMob() != null)) {
             String mobName = def.getTargetMob() != null ? def.getTargetMob() : "Mobs";
             lines.add(ColorUtil.color("&8• &7Solid floor + &e2-3 block wall enclosure"));
@@ -226,23 +251,23 @@ public class MinionLayoutGUI {
                 lines.add(ColorUtil.color("&8• &7Checkerboard Sand (&e1 block gap &7around each)"));
                 lines.add(ColorUtil.color("&8• &7Never place chests beside Cactus slots"));
             } else if (target == Material.SUGAR_CANE) {
-                lines.add(ColorUtil.color("&8• &7Alternating Sand rows + Water channels"));
-                lines.add(ColorUtil.color("&8• &7Harvests top stalks (&a3x Sugar Cane&7)"));
+                lines.add(ColorUtil.color("&8• &7Sand/Dirt next to Water (18 Cane / 7 Water in 5x5)"));
+                lines.add(ColorUtil.color("&8• &7Place Water under Minion (0,0); grows 3-high stalks"));
             } else if (target == Material.PUMPKIN || target == Material.MELON) {
                 String yield = target == Material.MELON ? "5x Melon Slices" : "1x Pumpkin";
-                lines.add(ColorUtil.color("&8• &7Hydrated Farmland + Stems next to open pads"));
+                lines.add(ColorUtil.color("&8• &7Checkerboard Stems + Dirt fruit pads (no water)"));
                 lines.add(ColorUtil.color("&8• &7Breaks fruit only (&a" + yield + "&7)"));
             } else if (target == Material.COCOA) {
-                lines.add(ColorUtil.color("&8• &7Jungle Log pillars with open sides (&eY..Y+2&7)"));
-                lines.add(ColorUtil.color("&8• &7Plants pods on Jungle Logs before adding posts"));
+                lines.add(ColorUtil.color("&8• &7Jungle Log pillars (&eY..Y+2&7) with open pod sides"));
+                lines.add(ColorUtil.color("&8• &7Places missing pillars & grows all pods (&a3x Beans&7)"));
             } else if (target == Material.RED_MUSHROOM || target == Material.BROWN_MUSHROOM) {
-                lines.add(ColorUtil.color("&8• &7Podzol/Mycelium (or Dirt at &eLight <= 5&7)"));
+                lines.add(ColorUtil.color("&8• &7Podzol, Mycelium, Dirt, Grass, or Coarse Dirt"));
                 lines.add(ColorUtil.color("&8• &750% Red / 50% Brown Mushroom (&a1x/harvest&7)"));
             } else if (target == Material.NETHER_WART) {
                 lines.add(ColorUtil.color("&8• &7Soul Sand floor (no water needed)"));
                 lines.add(ColorUtil.color("&8• &7Averages &a2.5 Nether Wart &7per harvest"));
             } else {
-                lines.add(ColorUtil.color("&8• &7Hydrated Farmland + Water pocket"));
+                lines.add(ColorUtil.color("&8• &7Flat Dirt/Farmland floor (no water needed)"));
                 lines.add(ColorUtil.color("&8• &7Keep soil intact at minion foot level (Y-1)"));
             }
         } else {
@@ -336,10 +361,17 @@ public class MinionLayoutGUI {
                     SkullUtil.applySkin(meta, tex);
                 }
                 meta.setDisplayName(ColorUtil.color("&e&lMINION POSITION &8(0, 0)"));
-                meta.setLore(List.of(
-                        ColorUtil.color("&7Place the Minion on a solid block here."),
-                        ColorUtil.color("&7Radius: &f" + minion.getWorkingRadius() + " &7(" + ((minion.getWorkingRadius() * 2) + 1)
-                                + "x" + ((minion.getWorkingRadius() * 2) + 1) + ")")));
+                boolean caneCenter = def != null && def.getTargetBlock() == Material.SUGAR_CANE;
+                meta.setLore(caneCenter
+                        ? List.of(
+                                ColorUtil.color("&bIdeal Layout: &7Place &fWater &7directly under the Minion!"),
+                                ColorUtil.color("&7Hydrates all 4 adjacent Sugar Cane slots around (0, 0)."),
+                                ColorUtil.color("&7Radius: &f" + minion.getWorkingRadius() + " &7(" + ((minion.getWorkingRadius() * 2) + 1)
+                                        + "x" + ((minion.getWorkingRadius() * 2) + 1) + ")"))
+                        : List.of(
+                                ColorUtil.color("&7Place the Minion on a solid block here."),
+                                ColorUtil.color("&7Radius: &f" + minion.getWorkingRadius() + " &7(" + ((minion.getWorkingRadius() * 2) + 1)
+                                        + "x" + ((minion.getWorkingRadius() * 2) + 1) + ")")));
                 head.setItemMeta(meta);
             }
         }
@@ -400,7 +432,10 @@ public class MinionLayoutGUI {
         lore.add(ColorUtil.color("&ePlayer Head&7: Minion center (0, 0)"));
         lore.add(ColorUtil.color("&aTarget Block&7: Crop, Ore, or Sapling anchor"));
         if (def != null && def.getArchetype() == MinionArchetype.FARMING) {
-            lore.add(ColorUtil.color("&bWater Bucket&7: Recommended irrigation spot"));
+            Material target = def.getTargetBlock();
+            if (target == Material.SUGAR_CANE) {
+                lore.add(ColorUtil.color("&bWater Bucket&7: Required water source (incl. under Minion)"));
+            }
             lore.add(ColorUtil.color("&8Gray Pane&7: Required air gap (Cactus / Spacing)"));
         } else if (def != null && def.getArchetype() == MinionArchetype.FORAGING) {
             lore.add(ColorUtil.color("&2Sapling&7: Spaced trunk slot"));

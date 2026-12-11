@@ -30,7 +30,7 @@ public class TallCropCharacterizationTest {
     }
 
     @Test
-    public void testSugarCaneWaterRequirementHeight3HarvestAndNoSpacePinned() {
+    public void testSugarCaneWaterRequirementHeight3SetupHarvestAndNoSpacePinned() {
         Map<String, Material> grid = new HashMap<>();
         World world = worldProxy(grid);
         MinionManager manager = new MinionManager();
@@ -41,16 +41,25 @@ public class TallCropCharacterizationTest {
         cane.setLastActionTime(0L);
         manager.register(cane);
 
-        // No water yet -> NO_SPACE
+        // No water yet -> NO_SPACE (requires adjacent WATER)
         grid.put("1:63:0", Material.SAND);
         task.tickMinion(cane);
         assertEquals(MinionState.NO_SPACE, cane.getState(), "Dry sand must trigger NO_SPACE for sugar cane");
 
-        // Add adjacent water + natural 3-high cane -> harvests top2 first when no plantable/growable bases remain
+        // Add adjacent WATER -> completes height-3 setup before harvesting top2 first
         grid.put("2:63:0", Material.WATER);
-        grid.put("1:64:0", Material.SUGAR_CANE);
-        grid.put("1:65:0", Material.SUGAR_CANE);
-        grid.put("1:66:0", Material.SUGAR_CANE);
+        cane.setLastActionTime(0L);
+        task.tickMinion(cane);
+        assertEquals(Material.SUGAR_CANE, grid.get("1:64:0"), "Hydrated sand base must be planted");
+
+        cane.setLastActionTime(0L);
+        task.tickMinion(cane);
+        assertEquals(Material.SUGAR_CANE, grid.get("1:65:0"), "Height-2 segment must grow before harvest");
+
+        cane.setLastActionTime(0L);
+        task.tickMinion(cane);
+        assertEquals(Material.SUGAR_CANE, grid.get("1:66:0"), "Height-3 segment must grow before harvest");
+        assertEquals(0, cane.getTotalHarvested());
 
         cane.setLastActionTime(0L);
         task.tickMinion(cane);
@@ -94,7 +103,7 @@ public class TallCropCharacterizationTest {
                 "Cactus top1 must respect orthogonal obstruction");
         assertEquals(MinionState.NO_SPACE, cactus.getState());
 
-        // Clear obstruction -> Tick 3 grows top1 -> Tick 4 harvests top1
+        // Clear obstruction -> Tick 3 grows top1 -> Tick 4 grows top2 (height 3) -> Tick 5 harvests top2
         grid.remove("2:65:1");
         cactus.setLastActionTime(0L);
         task.tickMinion(cactus);
@@ -102,8 +111,13 @@ public class TallCropCharacterizationTest {
 
         cactus.setLastActionTime(0L);
         task.tickMinion(cactus);
+        assertEquals(Material.CACTUS, grid.get("2:66:0"));
+        assertEquals(0, cactus.getTotalHarvested());
+
+        cactus.setLastActionTime(0L);
+        task.tickMinion(cactus);
         assertEquals(1, cactus.getTotalHarvested());
-        assertEquals(Material.AIR, grid.get("2:65:0"));
+        assertEquals(Material.AIR, grid.get("2:66:0"));
     }
 
     private static World worldProxy(Map<String, Material> blocks) {

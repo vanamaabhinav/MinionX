@@ -1313,7 +1313,8 @@ public class Minion {
     }
 
     /**
-     * Finds and removes the tracked tree block set containing {@code anyBlockLoc}.
+     * Finds and removes the tracked tree block set anchored at or containing {@code anyBlockLoc}.
+     * Prefers an exact trunk-base match first, then same X/Z column trunks, before generic block matches.
      */
     public List<Location> consumeTrackedTreeAt(Location anyBlockLoc) {
         if (anyBlockLoc == null || trackedTrees.isEmpty()) return null;
@@ -1321,6 +1322,15 @@ public class Minion {
         List<Location> direct = trackedTrees.remove(exactKey);
         if (direct != null) {
             return direct;
+        }
+        int tx = anyBlockLoc.getBlockX();
+        int tz = anyBlockLoc.getBlockZ();
+        for (Map.Entry<String, List<Location>> entry : trackedTrees.entrySet()) {
+            for (Location loc : entry.getValue()) {
+                if (loc != null && loc.getBlockX() == tx && loc.getBlockZ() == tz && sameBlockCoord(loc, anyBlockLoc)) {
+                    return trackedTrees.remove(entry.getKey());
+                }
+            }
         }
         for (Map.Entry<String, List<Location>> entry : trackedTrees.entrySet()) {
             for (Location loc : entry.getValue()) {
