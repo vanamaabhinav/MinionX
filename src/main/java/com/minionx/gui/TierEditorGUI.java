@@ -23,7 +23,7 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public class TierEditorGUI {
 
-    public static final String OVERVIEW_TITLE = ColorUtil.color("&8MinionX - Tier Studio");
+    public static final String OVERVIEW_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Tier Studio");
     public static final String MINION_OVERVIEW_PREFIX = ColorUtil.color("&8Tier Studio: ");
     public static final String EDITOR_TITLE_PREFIX = ColorUtil.color("&8Tier Editor: Tier ");
     public static final String MINION_EDITOR_PREFIX = ColorUtil.color("&8Tier Editor [");

@@ -27,13 +27,13 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public class OperatorGUI {
 
-        public static final String MAIN_TITLE = ColorUtil.color("&8&lMinion&c&lX &8Operator Hub");
-        public static final String MINIONS_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Minions Catalog");
-        public static final String FUELS_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Fuel Supplies");
-        public static final String UPGRADES_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Upgrades & Accessories");
-        public static final String KITS_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Admin Kits");
-        public static final String STORAGES_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Minion Storages");
-        public static final String SKINS_TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Minion Skins");
+        public static final String MAIN_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8Operator Hub");
+        public static final String MINIONS_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Minions Catalog");
+        public static final String FUELS_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Fuel Supplies");
+        public static final String UPGRADES_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Upgrades & Accessories");
+        public static final String KITS_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Admin Kits");
+        public static final String STORAGES_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Minion Storages");
+        public static final String SKINS_TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Minion Skins");
 
         /**
          * Opens the categorized Main Hub interface.
@@ -290,7 +290,7 @@ public class OperatorGUI {
 
                 OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.MINION_TIERS, type);
                 Inventory inv = Bukkit.createInventory(holder, 54,
-                                ColorUtil.color("&8&lMinion&c&lX &8- " + type.getDisplayName() + " Tiers"));
+                                ColorUtil.color(ColorUtil.RAW_NAME + " &8- " + type.getDisplayName() + " Tiers"));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)
@@ -324,7 +324,7 @@ public class OperatorGUI {
         public static void openTierBrowser(Player player, MinionDefinition def) {
                 OperatorHolder holder = new OperatorHolder(OperatorHolder.ViewType.MINION_TIERS, def);
                 Inventory inv = Bukkit.createInventory(holder, 54,
-                                ColorUtil.color("&8&lMinion&c&lX &8- " + def.getDisplayName() + " Tiers"));
+                                ColorUtil.color(ColorUtil.RAW_NAME + " &8- " + def.getDisplayName() + " Tiers"));
 
                 ItemStack border = createPane(Material.BLACK_STAINED_GLASS_PANE, " ");
                 for (int i = 0; i < 54; i++)

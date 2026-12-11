@@ -18,7 +18,7 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public class FuelCreatorGUI {
 
-    public static final String TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Fuel Creator Studio");
+    public static final String TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Fuel Creator Studio");
 
     public static final Material[] PRESET_MATERIALS = {
             Material.BLAZE_POWDER,

@@ -21,7 +21,7 @@ import java.util.List;
 @SuppressWarnings("deprecation")
 public final class UpgradeCreatorGUI {
 
-    public static final String TITLE = ColorUtil.color("&8&lMinion&c&lX &8- Upgrade Creator Studio");
+    public static final String TITLE = ColorUtil.color(ColorUtil.RAW_NAME + " &8- Upgrade Creator Studio");
 
     public static final Material[] PRESET_MATERIALS = {
             Material.HOPPER,
