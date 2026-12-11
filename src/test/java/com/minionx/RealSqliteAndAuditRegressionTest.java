@@ -282,7 +282,7 @@ public class RealSqliteAndAuditRegressionTest {
 
     @Test
     @DisplayName("Phase 4 Regressions: Quarantine bypass alias, auto-quarantine threshold, and strict fuel matching")
-    void testQuarantineBypassAutoEngageAndFuelProtectionPrecision() {
+    void testQuarantineBypassAutoEngageAndFuelProtectionPrecision() throws Exception {
         // 1. Both minionx.admin.bypass and minionx.quarantine.bypass must grant bypass
         Player quarantineBypassPlayer = (Player) Proxy.newProxyInstance(
                 Player.class.getClassLoader(),
@@ -346,5 +346,45 @@ public class RealSqliteAndAuditRegressionTest {
         assertFalse(CustomItemProtectionListener.isCustomFuel(unrelatedCrateKey));
         assertFalse(CustomItemProtectionListener.isCustomFuel(proxyCoalKey),
                 "Unrelated item named 'Coal Crate Key' must not be falsely flagged as MinionX fuel");
+
+        // 4. CONFIRMED payouts remain in audit ledger but must NEVER quarantine healthy minions on load
+        assertTrue(DatabaseStorage.isTerminalOperationState("CONFIRMED"));
+        assertTrue(DatabaseStorage.isTerminalOperationState("COMPLETED"));
+        assertFalse(DatabaseStorage.isTerminalOperationState("ATTEMPTED"));
+
+        YamlConfiguration confirmedCfg = createTestConfig("SQLITE", "confirmed-payout.db", false);
+        UUID healthyId = UUID.randomUUID();
+        UUID ownerUuid = UUID.randomUUID();
+        try (MinionStorage st = new MinionStorage(tempDir, confirmedCfg)) {
+            st.init();
+            DatabaseStorage.MinionSnapshot snap = new DatabaseStorage.MinionSnapshot(
+                    healthyId, ownerUuid, "COBBLESTONE", 1, "world_ok", 0, 64, 0, 0f, 0f,
+                    null, 0L, null, null, null, null, 0.0,
+                    null, null, null, null, null,
+                    1000L, false, 0, 0, null, Collections.emptyList(), Collections.emptyList(),
+                    1L, 0L, "{}"
+            );
+            st.submitMutation(snap, 1L);
+            st.flushPendingMutationsSync();
+            st.recordPendingOperation(new PendingOperation("payout-confirmed-1", healthyId, ownerUuid, "CONFIRMED", 1000L, "50.0"));
+
+            org.bukkit.World okWorld = (org.bukkit.World) Proxy.newProxyInstance(
+                    org.bukkit.World.class.getClassLoader(),
+                    new Class<?>[]{org.bukkit.World.class},
+                    (p, m, a) -> switch (m.getName()) {
+                        case "getName" -> "world_ok";
+                        case "getUID" -> UUID.nameUUIDFromBytes("world_ok".getBytes());
+                        case "isChunkLoaded" -> false;
+                        case "equals" -> a != null && a.length == 1 && a[0] == p;
+                        default -> m.getReturnType() == boolean.class ? false
+                                : m.getReturnType() == int.class ? 0 : null;
+                    });
+            com.minionx.core.MinionManager mgr = new com.minionx.core.MinionManager();
+            st.loadWorldMinions(okWorld, mgr);
+            assertNotNull(mgr.getMinionById(healthyId),
+                    "CONFIRMED payout ledger rows must NEVER quarantine minions on load");
+        } finally {
+            QuarantineManager.liftRuntimeQuarantine();
+        }
     }
 }

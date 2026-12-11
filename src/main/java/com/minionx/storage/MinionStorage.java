@@ -690,13 +690,20 @@ public class MinionStorage implements AutoCloseable {
         }
     }
 
+    private final Set<UUID> loggedQuarantineWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private Set<UUID> resolveQuarantinedMinionIds() {
         Set<UUID> quarantinedMinionIds = new HashSet<>();
         List<PendingOperation> pending = getPendingOperations();
         for (PendingOperation op : pending) {
+            if (DatabaseStorage.isTerminalOperationState(op.state())) {
+                continue;
+            }
             quarantinedMinionIds.add(op.minionId());
-            logWarning("Minion " + op.minionId() + " has pending operation " + op.operationId() +
-                    " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.", null);
+            if (loggedQuarantineWarnings.add(op.minionId())) {
+                logWarning("Minion " + op.minionId() + " has unresolved operation " + op.operationId() +
+                        " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.", null);
+            }
         }
         return quarantinedMinionIds;
     }

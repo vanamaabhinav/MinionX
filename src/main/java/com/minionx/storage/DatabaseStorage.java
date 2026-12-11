@@ -33,6 +33,7 @@ public class DatabaseStorage {
     private final MinionX plugin;
     private final FileConfiguration configOverride;
     private final File dataFolderOverride;
+    private final Set<UUID> loggedQuarantineWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final java.util.logging.Logger loggerOverride;
     private Connection connection;
     private HikariDataSource dataSource;
@@ -1280,14 +1281,26 @@ public class DatabaseStorage {
         }
     }
 
+    public static boolean isTerminalOperationState(String state) {
+        return "CONFIRMED".equalsIgnoreCase(state)
+                || "COMPLETED".equalsIgnoreCase(state)
+                || "PAYOUT_FAILED".equalsIgnoreCase(state)
+                || "ROLLED_BACK".equalsIgnoreCase(state);
+    }
+
     private Set<UUID> resolveQuarantinedMinionIds(Connection conn) {
         Set<UUID> quarantinedMinionIds = new HashSet<>();
         try {
             List<PendingOperation> pending = getPendingOperations(conn);
             for (PendingOperation op : pending) {
+                if (isTerminalOperationState(op.state())) {
+                    continue;
+                }
                 quarantinedMinionIds.add(op.minionId());
-                logWarning("Minion " + op.minionId() + " has pending operation " + op.operationId() +
-                        " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.");
+                if (loggedQuarantineWarnings.add(op.minionId())) {
+                    logWarning("Minion " + op.minionId() + " has unresolved operation " + op.operationId() +
+                            " (" + op.state() + ") by player " + op.playerUuid() + ". Quarantining from active ticking.");
+                }
             }
         } catch (SQLException e) {
             logSevere("Failed to query pending operations during startup!", e);
