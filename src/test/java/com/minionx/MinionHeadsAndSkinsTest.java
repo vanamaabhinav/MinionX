@@ -36,7 +36,7 @@ public class MinionHeadsAndSkinsTest {
         assertTrue(definitions.size() >= 37, "Expected at least 37 builtin minions, found " + definitions.size());
 
         for (MinionDefinition def : definitions) {
-            if (MinionRegistry.isCustom(def.getId()) || "cocoa_beans".equals(def.getId())) continue;
+            if (MinionRegistry.isCustom(def.getId())) continue;
             String defaultHead = def.getDefaultSkullTexture();
             assertNotNull(defaultHead, "Default head texture should not be null for " + def.getId());
             assertFalse(defaultHead.isEmpty(), "Default head texture should not be empty for " + def.getId());
@@ -176,7 +176,7 @@ public class MinionHeadsAndSkinsTest {
             assertValidTextureUrl(skin.getSkullTexture(), "skin:" + skin.getId());
         }
         for (MinionDefinition def : MinionRegistry.getAll()) {
-            if (MinionRegistry.isCustom(def.getId()) || "cocoa_beans".equals(def.getId())) continue;
+            if (MinionRegistry.isCustom(def.getId())) continue;
             assertValidTextureUrl(def.getDefaultSkullTexture(), "def:" + def.getId());
             for (int t = 1; t <= 12; t++) {
                 String tierHead = def.getSkullTexture(t);
@@ -204,6 +204,12 @@ public class MinionHeadsAndSkinsTest {
         try {
             assertFalse(MinionRegistry.isCustom("cobblestone"));
             assertTrue(MinionRegistry.isCustom("ruby_minion"));
+            MinionDefinition amethyst = MinionRegistry.get("amethyst");
+            assertNotNull(amethyst, "Amethyst minion must load from bundled minions.yml");
+            assertValidTextureUrl(amethyst.getSkullTexture(1), "def:amethyst:t1");
+            MinionDefinition cocoaBeans = MinionRegistry.get("cocoa_beans");
+            assertNotNull(cocoaBeans, "Cocoa Beans minion must load from bundled minions.yml");
+            assertValidTextureUrl(cocoaBeans.getSkullTexture(1), "def:cocoa_beans:t1");
             MinionDefinition cobble = MinionRegistry.get("cobblestone");
             assertNotNull(cobble);
             assertEquals(12, cobble.getMaxTier());
@@ -243,6 +249,16 @@ public class MinionHeadsAndSkinsTest {
             com.minionx.core.Minion placed = new com.minionx.core.Minion(
                     java.util.UUID.randomUUID(), MinionType.COBBLESTONE, 1);
             assertEquals("§bCustom Cobble", placed.getDisplayName());
+
+            // Older on-disk minions.yml lacking skull-texture under amethyst must still get amethyst head from minion_heads.yml
+            org.bukkit.configuration.file.YamlConfiguration legacyCfg = new org.bukkit.configuration.file.YamlConfiguration();
+            legacyCfg.set("custom-minions.amethyst.display-name", "&dAmethyst Minion");
+            legacyCfg.set("custom-minions.amethyst.archetype", "MINING");
+            legacyCfg.set("custom-minions.amethyst.target-block", "AMETHYST_CLUSTER");
+            MinionRegistry.load(legacyCfg);
+            MinionDefinition legacyAmethyst = MinionRegistry.get("amethyst");
+            assertNotNull(legacyAmethyst);
+            assertValidTextureUrl(legacyAmethyst.getSkullTexture(1), "legacy:amethyst:t1");
         } finally {
             MinionRegistry.load(null);
         }

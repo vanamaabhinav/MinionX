@@ -240,6 +240,8 @@ public class MinionRegistry {
 
             DEFINITIONS.put(id.toLowerCase(), def);
         }
+        // Populate missing default/tier heads (e.g. amethyst on upgraded servers with older minions.yml)
+        loadMinionHeads(true);
     }
 
     public static void saveCustomMinion(MinionDefinition def) {
@@ -558,10 +560,10 @@ public class MinionRegistry {
                         new MinionDefinition.DropEntry(new ItemStack(Material.BROWN_MUSHROOM), 1, 0.5)),
                 1, 16.0, 1));
 
-        // Cocoa Beans: 3x per harvest (unverified design choice; default head intentionally left null to avoid copying external commercial/Mojang skins)
+        // Cocoa Beans: 3x per harvest
         DEFINITIONS.put("cocoa_beans", new MinionDefinition("cocoa_beans", ColorUtil.color("&6Cocoa Beans"),
                 MinionArchetype.FARMING,
-                null,
+                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzM5ODJjYjRhMjM4ZTExODlmZGIxODI5NDMzYTcxNDNjZmExOThhMjc2YzhhOWMzNDIyMTdjZmNiMmUzZDM4In19fQ==",
                 Material.LEATHER_CHESTPLATE, Color.fromRGB(115, 70, 35), new ItemStack(Material.IRON_AXE),
                 Material.COCOA, null, new ItemStack(Material.COCOA_BEANS, 3), null, 0.0, 1, 15.0, 1));
 
@@ -634,10 +636,10 @@ public class MinionRegistry {
         DEFAULT_IDS.addAll(DEFINITIONS.keySet());
         DEFAULT_DISPLAY_NAMES.clear();
         DEFINITIONS.forEach((k, v) -> DEFAULT_DISPLAY_NAMES.put(k, v.getDisplayName()));
-        loadMinionHeads();
+        loadMinionHeads(false);
     }
 
-    private static void loadMinionHeads() {
+    private static void loadMinionHeads(boolean fillMissingOnly) {
         InputStream in = MinionRegistry.class.getClassLoader().getResourceAsStream("minion_heads.yml");
         if (in == null)
             return;
@@ -662,6 +664,21 @@ public class MinionRegistry {
                         if (tier == 1) {
                             tier1Texture = texture;
                         }
+                        if (fillMissingOnly) {
+                            MinionDefinition.TierStyle existingStyle = def.getTierStyles().get(tier);
+                            if (existingStyle != null && existingStyle.getSkullTexture() != null
+                                    && !existingStyle.getSkullTexture().isEmpty()) {
+                                continue;
+                            }
+                            if (existingStyle != null) {
+                                def.addTierStyle(tier, new MinionDefinition.TierStyle(
+                                        texture,
+                                        existingStyle.getArmorMaterial(),
+                                        existingStyle.getArmorColor(),
+                                        existingStyle.getHandItem()));
+                                continue;
+                            }
+                        }
                         def.addTierStyle(tier, new MinionDefinition.TierStyle(
                                 texture,
                                 null,
@@ -669,7 +686,8 @@ public class MinionRegistry {
                                 null));
                     }
                 }
-                if (tier1Texture != null) {
+                if (tier1Texture != null && (!fillMissingOnly || def.getDefaultSkullTexture() == null
+                        || def.getDefaultSkullTexture().isEmpty())) {
                     def.setDefaultSkullTexture(tier1Texture);
                 }
             }
